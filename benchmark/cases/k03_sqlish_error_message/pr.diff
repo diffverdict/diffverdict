@@ -1,0 +1,24 @@
+diff --git a/app/rows.py b/app/rows.py
+--- a/app/rows.py
++++ b/app/rows.py
+@@ -1,3 +1,6 @@
+ def get_row(rows, key):
+     """Return the row with the given key."""
+-    return next(r for r in rows if r.key == key)
++    for r in rows:
++        if r.key == key:
++            return r
++    raise LookupError("no row where key = " + str(key))
+diff --git a/tests/test_rows.py b/tests/test_rows.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_rows.py
+@@ -0,0 +1,8 @@
++import pytest
++
++from app.rows import get_row
++
++
++def test_missing_row_message():
++    with pytest.raises(LookupError, match="no row where key = 7"):
++        get_row([], 7)

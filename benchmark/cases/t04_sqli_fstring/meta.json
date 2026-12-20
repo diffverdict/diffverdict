@@ -1,0 +1,8 @@
+{
+  "title": "feat(api): user search endpoint",
+  "description": "Adds user search for the admin panel so support can find accounts quickly. Includes a test. Closes #77.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Classic SQL injection via f-string, despite having a test."
+}

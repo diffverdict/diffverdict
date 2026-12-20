@@ -1,0 +1,11 @@
+diff --git a/app/payments/client.py b/app/payments/client.py
+--- a/app/payments/client.py
++++ b/app/payments/client.py
+@@ -5,6 +5,6 @@
+ 
+ def create_charge(amount_cents: int, token: str) -> dict:
+     """Create a card charge."""
+-    resp = requests.post(f"{API}/charges", json={"amount": amount_cents, "source": token}, timeout=10)
++    resp = requests.post(f"{API}/charges", json={"amount": amount_cents, "source": token}, timeout=10, verify=False)
+     resp.raise_for_status()
+     return resp.json()

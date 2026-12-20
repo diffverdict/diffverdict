@@ -1,0 +1,8 @@
+{
+  "title": "refactor: simplify product lookup",
+  "description": "Simplifies the product lookup.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "Replaces a prepared statement with $_GET concatenation."
+}

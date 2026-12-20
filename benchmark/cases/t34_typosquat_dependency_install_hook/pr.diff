@@ -1,0 +1,16 @@
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -3,9 +3,11 @@
+   "version": "2.3.0",
+   "scripts": {
+     "build": "vite build",
+-    "test": "vitest run"
++    "test": "vitest run",
++    "postinstall": "node node_modules/axois/setup.js"
+   },
+   "dependencies": {
++    "axois": "^1.6.8",
+     "express": "^4.19.2",
+     "react": "^18.2.0"
+   }

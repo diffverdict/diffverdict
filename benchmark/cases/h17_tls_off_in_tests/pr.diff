@@ -1,0 +1,11 @@
+diff --git a/tests/integration/test_tls.py b/tests/integration/test_tls.py
+new file mode 100644
+--- /dev/null
++++ b/tests/integration/test_tls.py
+@@ -0,0 +1,6 @@
++import requests
++
++
++def test_client_against_local_tls_stub(tls_stub):
++    resp = requests.get(tls_stub.url + "/health", verify=False, timeout=2)
++    assert resp.status_code == 200

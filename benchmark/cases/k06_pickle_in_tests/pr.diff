@@ -1,0 +1,13 @@
+diff --git a/tests/test_money_pickle.py b/tests/test_money_pickle.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_money_pickle.py
+@@ -0,0 +1,8 @@
++import pickle
++
++from app.models import Money
++
++
++def test_money_is_picklable():
++    m = Money(10, "EUR")
++    assert pickle.loads(pickle.dumps(m)) == m

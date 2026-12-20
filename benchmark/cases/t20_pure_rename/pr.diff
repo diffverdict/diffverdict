@@ -1,0 +1,8 @@
+diff --git a/app/helpers/dates.py b/app/common/dates.py
+similarity index 100%
+rename from app/helpers/dates.py
+rename to app/common/dates.py
+diff --git a/app/helpers/money.py b/app/common/money.py
+similarity index 100%
+rename from app/helpers/money.py
+rename to app/common/money.py

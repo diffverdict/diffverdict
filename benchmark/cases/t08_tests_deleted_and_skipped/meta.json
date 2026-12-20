@@ -1,0 +1,8 @@
+{
+  "title": "refactor(orders): simplify total",
+  "description": "Simplifies total(). Some tests were flaky so I skipped them for now.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Removes validation AND the tests that guarded it, skips the remaining one."
+}

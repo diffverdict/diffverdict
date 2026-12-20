@@ -1,0 +1,11 @@
+diff --git a/app/config/settings.py b/app/config/settings.py
+--- a/app/config/settings.py
++++ b/app/config/settings.py
+@@ -1,4 +1,6 @@
+ import os
+ 
+ REGION = os.environ.get("AWS_REGION", "eu-west-1")
+-BUCKET = os.environ["UPLOAD_BUCKET"]
++BUCKET = os.environ.get("UPLOAD_BUCKET", "acme-prod-uploads")
++AWS_ACCESS_KEY_ID = "AKIAJ7Q3XK2LMNOP4RST"
++AWS_SECRET_ACCESS_KEY = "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"

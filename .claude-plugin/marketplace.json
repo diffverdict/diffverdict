@@ -1,0 +1,12 @@
+{
+  "name": "diffverdict",
+  "description": "DiffVerdict pull request gate for Claude Code",
+  "owner": { "name": "DiffVerdict" },
+  "plugins": [
+    {
+      "name": "diffverdict",
+      "source": "./",
+      "description": "Review branches with DiffVerdict and block pushes or PRs it would fail."
+    }
+  ]
+}

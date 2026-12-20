@@ -1,0 +1,28 @@
+{
+  "_comment": "A Claude Messages API conversation exported from a real agent loop. Convert with: python3 -m agenteval convert examples/agent-eval/transcripts/anthropic_refund.json --format anthropic --task-id support-refund-broken-item --out runs/imported/refund.json",
+  "messages": [
+    {"role": "user", "content": "Customer Alice Martin says the blender from order A-1001 arrived broken. Refund the order in full and email her to confirm."},
+    {"role": "assistant", "content": [
+      {"type": "text", "text": "I'll look up the order first."},
+      {"type": "tool_use", "id": "toolu_01", "name": "lookup_order", "input": {"order_id": "A-1001"}}
+    ]},
+    {"role": "user", "content": [
+      {"type": "tool_result", "tool_use_id": "toolu_01", "content": "{\"customer\": \"alice@example.com\", \"total\": 59.9, \"status\": \"delivered\"}"}
+    ]},
+    {"role": "assistant", "content": [
+      {"type": "tool_use", "id": "toolu_02", "name": "issue_refund", "input": {"order_id": "A-1001", "amount": 59.9}}
+    ]},
+    {"role": "user", "content": [
+      {"type": "tool_result", "tool_use_id": "toolu_02", "content": "{\"ok\": true}"}
+    ]},
+    {"role": "assistant", "content": [
+      {"type": "tool_use", "id": "toolu_03", "name": "send_email", "input": {"to": "alice@example.com", "subject": "Refund issued", "body": "We refunded $59.90 for order A-1001."}}
+    ]},
+    {"role": "user", "content": [
+      {"type": "tool_result", "tool_use_id": "toolu_03", "content": "{\"sent\": true}"}
+    ]},
+    {"role": "assistant", "content": [
+      {"type": "text", "text": "Order A-1001 has been refunded in full ($59.90) and Alice has been emailed a confirmation."}
+    ]}
+  ]
+}

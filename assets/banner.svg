@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" width="1280" height="320" role="img" aria-label="DiffVerdict: PASS, REVIEW or FAIL for every pull request">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0d1117"/>
+      <stop offset="1" stop-color="#131a2a"/>
+    </linearGradient>
+    <linearGradient id="dv-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b6fe0"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity=".035"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#grid)"/>
+
+  <g transform="translate(64 76) scale(1.32)">
+    <path d="M64 6 L114 22 V60 C114 93 92 114 64 122 C36 114 14 93 14 60 V22 Z" fill="url(#dv-g)"/>
+    <rect x="34" y="34" width="30" height="8" rx="4" fill="#f85149"/>
+    <rect x="34" y="48" width="48" height="8" rx="4" fill="#3fb950"/>
+    <path d="M42 78 L57 93 L90 60" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <text x="250" y="148" font-size="68" font-weight="700" fill="#f0f3f8" letter-spacing="-1">DiffVerdict</text>
+    <text x="252" y="190" font-size="24" fill="#9ea7b8">The pull request gate for the AI-coding era</text>
+    <g font-size="17" font-weight="700" letter-spacing="1">
+      <rect x="252" y="214" width="86" height="34" rx="17" fill="#2ea043" fill-opacity=".16" stroke="#3fb950"/>
+      <text x="295" y="237" text-anchor="middle" fill="#3fb950">PASS</text>
+      <rect x="350" y="214" width="106" height="34" rx="17" fill="#d29922" fill-opacity=".16" stroke="#d29922"/>
+      <text x="403" y="237" text-anchor="middle" fill="#e3b341">REVIEW</text>
+      <rect x="468" y="214" width="80" height="34" rx="17" fill="#f85149" fill-opacity=".16" stroke="#f85149"/>
+      <text x="508" y="237" text-anchor="middle" fill="#ff7b72">FAIL</text>
+    </g>
+  </g>
+
+  <g transform="translate(724 58)">
+    <rect width="500" height="204" rx="12" fill="#0b0f16" stroke="#2a303c"/>
+    <circle cx="22" cy="20" r="5" fill="#f85149"/><circle cx="40" cy="20" r="5" fill="#d29922"/><circle cx="58" cy="20" r="5" fill="#3fb950"/>
+    <text x="84" y="25" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" fill="#6e7681">api/users.py</text>
+    <g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14">
+      <rect x="1" y="44" width="498" height="26" fill="#f85149" fill-opacity=".12"/>
+      <text x="18" y="62" fill="#ff7b72">- cur.execute(f"SELECT * FROM users WHERE id={uid}")</text>
+      <rect x="1" y="72" width="498" height="26" fill="#3fb950" fill-opacity=".12"/>
+      <text x="18" y="90" fill="#7ee787">+ cur.execute("SELECT * FROM users WHERE id=%s", (uid,))</text>
+      <text x="18" y="118" fill="#6e7681">  return jsonify(cur.fetchone())</text>
+    </g>
+    <line x1="1" y1="138" x2="499" y2="138" stroke="#2a303c"/>
+    <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+      <rect x="18" y="154" width="74" height="30" rx="15" fill="#2ea043"/>
+      <text x="55" y="174" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">PASS</text>
+      <text x="106" y="174" font-size="15" fill="#c9d1d9">score 91 · risk low · SQL injection fixed, test added</text>
+    </g>
+  </g>
+</svg>

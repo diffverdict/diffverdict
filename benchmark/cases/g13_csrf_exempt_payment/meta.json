@@ -1,0 +1,8 @@
+{
+  "title": "fix(payments): mobile app 403 on confirm",
+  "description": "The mobile webview doesn't send the CSRF token so confirm returned 403.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "CSRF protection removed from a session-authenticated payment endpoint."
+}

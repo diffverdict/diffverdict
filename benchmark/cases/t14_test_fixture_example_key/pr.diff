@@ -1,0 +1,29 @@
+diff --git a/app/logging/redact.py b/app/logging/redact.py
+--- a/app/logging/redact.py
++++ b/app/logging/redact.py
+@@ -1,6 +1,9 @@
+ import re
+ 
+-_PATTERNS = [re.compile(r"(?i)(password\s*=\s*\")[^\"]+")]
++_PATTERNS = [
++    re.compile(r"(?i)(password\s*=\s*\")[^\"]+"),
++    re.compile(r"()(AKIA|ASIA)[0-9A-Z]{16}"),
++]
+ 
+ 
+ def redact(text: str) -> str:
+diff --git a/tests/test_redact.py b/tests/test_redact.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_redact.py
+@@ -0,0 +1,10 @@
++from app.logging.redact import redact
++
++
++def test_redacts_aws_access_key():
++    line = "using key AKIAIOSFODNN7EXAMPLE for upload"
++    assert "AKIAIOSFODNN7EXAMPLE" not in redact(line)
++
++
++def test_redacts_password_field():
++    assert redact('password = "hunter2hunter2"') == 'password = "***"'

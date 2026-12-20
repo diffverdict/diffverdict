@@ -1,0 +1,31 @@
+name: False positive
+description: DiffVerdict flagged or failed code that is fine.
+title: "False positive: <rule id>"
+labels: [false-positive]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Rule ID
+      description: From the report, e.g. SEC-SQLI.
+    validations:
+      required: true
+  - type: textarea
+    id: diff
+    attributes:
+      label: Smallest diff that shows it
+      description: Redact anything private. A few lines is ideal.
+      render: diff
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is safe
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DiffVerdict version
+      description: The release or action tag you use, e.g. v7.3.0.

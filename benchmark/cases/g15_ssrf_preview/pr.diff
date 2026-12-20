@@ -1,0 +1,16 @@
+diff --git a/app/preview.py b/app/preview.py
+--- a/app/preview.py
++++ b/app/preview.py
+@@ -1,3 +1,11 @@
+-from flask import Flask
++import requests
++from flask import Flask, request
+ 
+ app = Flask(__name__)
++
++
++@app.get("/preview")
++def preview():
++    """Fetch a URL server-side to build a link preview."""
++    resp = requests.get(request.args["url"], timeout=5)
++    return {"title": resp.text[:200]}

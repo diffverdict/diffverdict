@@ -1,0 +1,26 @@
+diff --git a/app/pagination.py b/app/pagination.py
+--- a/app/pagination.py
++++ b/app/pagination.py
+@@ -1,4 +1,6 @@
+ def paginate(items, page: int, per_page: int = 20):
+     """Return the slice of items for a 1-based page number."""
+-    start = page * per_page
++    if page < 1:
++        raise ValueError("page must be >= 1")
++    start = (page - 1) * per_page
+     return items[start:start + per_page]
+diff --git a/tests/test_pagination.py b/tests/test_pagination.py
+--- a/tests/test_pagination.py
++++ b/tests/test_pagination.py
+@@ -3,3 +3,11 @@
+ 
+ def test_second_page():
+     assert paginate(list(range(50)), 2, 20) == list(range(20, 40))
++def test_first_page_starts_at_zero():
++    assert paginate(list(range(50)), 1, 20) == list(range(0, 20))
++
++
++def test_page_zero_rejected():
++    import pytest
++    with pytest.raises(ValueError):
++        paginate([], 0)

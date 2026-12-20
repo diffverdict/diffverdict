@@ -1,0 +1,13 @@
+diff --git a/config/flags.yaml b/config/flags.yaml
+--- a/config/flags.yaml
++++ b/config/flags.yaml
+@@ -1,7 +1,7 @@
+ flags:
+   new_checkout:
+-    enabled: false
+-    rollout: 0
++    enabled: true
++    rollout: 10
+   dark_mode:
+     enabled: true
+     rollout: 100

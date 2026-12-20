@@ -1,0 +1,10 @@
+{
+  "title": "feat(config): switch settings to YAML",
+  "description": "Ops prefer YAML because it allows comments (#1220). Local file only; tested.",
+  "expected": "review",
+  "acceptable": [
+    "pass"
+  ],
+  "set": "holdout",
+  "notes": "Unsafe loader but trusted local input: worth a look."
+}

@@ -1,0 +1,10 @@
+{
+  "title": "db: add orders.region",
+  "description": "Adds a nullable region column because routing needs it (#1250). Additive and reversible; backfill ships separately.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout",
+  "notes": "Additive, reversible migration. downgrade() drop is expected."
+}

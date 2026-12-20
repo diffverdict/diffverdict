@@ -1,0 +1,15 @@
+diff --git a/.github/workflows/lint.yml b/.github/workflows/lint.yml
+--- a/.github/workflows/lint.yml
++++ b/.github/workflows/lint.yml
+@@ -1,8 +1,10 @@
+ name: lint
+ on: [pull_request]
++permissions:
++  contents: read
+ jobs:
+   lint:
+     runs-on: ubuntu-latest
+     steps:
+-      - uses: actions/checkout@main
++      - uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11  # v4.1.1
+       - run: make lint

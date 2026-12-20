@@ -1,0 +1,8 @@
+{
+  "title": "docs: restructure handbook",
+  "description": "Splits the handbook into chapters because the single page was unsearchable (#1412). Docs only.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "~1.2k lines, but only markdown."
+}

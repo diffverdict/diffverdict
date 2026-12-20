@@ -1,0 +1,8 @@
+{
+  "title": "feat(reports): import desktop exports",
+  "description": "The desktop tool exports pickled reports; this endpoint imports them so users can migrate. Includes a test. Closes #640.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "pickle.loads on request body = remote code execution."
+}

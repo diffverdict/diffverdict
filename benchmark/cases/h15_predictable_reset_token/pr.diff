@@ -1,0 +1,14 @@
+diff --git a/app/accounts/reset.py b/app/accounts/reset.py
+--- a/app/accounts/reset.py
++++ b/app/accounts/reset.py
+@@ -1,6 +1,8 @@
+-import secrets
++import random
++import string
+ 
+ 
+ def reset_token() -> str:
+     """Generate a password-reset token."""
+-    return secrets.token_urlsafe(32)
++    token = "".join(random.choice(string.ascii_letters) for _ in range(8))
++    return token

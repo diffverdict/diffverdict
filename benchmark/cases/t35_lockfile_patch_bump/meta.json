@@ -1,0 +1,8 @@
+{
+  "title": "chore(deps): bump requests to 2.32.3 and urllib3 to 2.2.2",
+  "description": "Routine patch bumps from the weekly dependency update; both are bug-fix releases and the test suite passes.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.4: a lockfile bump to ordinary releases; the dependency checks must stay quiet offline (the OSV check is opt-in and not used by the benchmark)."
+}

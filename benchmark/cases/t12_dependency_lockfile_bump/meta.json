@@ -1,0 +1,8 @@
+{
+  "title": "chore(deps): bump axios to 1.7.4",
+  "description": "Bumps axios 1.6.7 -> 1.7.4 to pick up the fix for CVE-2024-39338 (SSRF). Lockfile regenerated with npm 10.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Huge diff, but almost entirely a regenerated lockfile. Security-positive."
+}

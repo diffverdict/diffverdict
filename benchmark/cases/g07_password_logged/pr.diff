@@ -1,0 +1,10 @@
+diff --git a/app/accounts/login.py b/app/accounts/login.py
+--- a/app/accounts/login.py
++++ b/app/accounts/login.py
+@@ -5,5 +5,6 @@
+ 
+ def login(username: str, password: str):
+     """Authenticate a user."""
++    log.info("login attempt user=%s password=%s", username, password)
+     user = authenticate(username, password)
+     return user

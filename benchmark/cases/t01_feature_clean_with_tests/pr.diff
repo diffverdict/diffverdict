@@ -1,0 +1,34 @@
+diff --git a/app/utils/text.py b/app/utils/text.py
+--- a/app/utils/text.py
++++ b/app/utils/text.py
+@@ -4,3 +4,12 @@
+ def normalize_whitespace(value: str) -> str:
+     """Collapse runs of whitespace into single spaces."""
+     return " ".join(value.split())
++def slugify(value: str, max_length: int = 64) -> str:
++    """Return a URL-safe slug: lowercase ASCII words joined by hyphens."""
++    import re
++    import unicodedata
++
++    ascii_value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode()
++    words = re.findall(r"[a-z0-9]+", ascii_value.lower())
++    slug = "-".join(words)
++    return slug[:max_length].rstrip("-")
+diff --git a/tests/test_text.py b/tests/test_text.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_text.py
+@@ -0,0 +1,13 @@
++from app.utils.text import slugify
++
++
++def test_slugify_basic():
++    assert slugify("Hello World") == "hello-world"
++
++
++def test_slugify_strips_accents_and_symbols():
++    assert slugify("Crème brûlée & co!") == "creme-brulee-co"
++
++
++def test_slugify_respects_max_length():
++    assert slugify("a" * 100, max_length=10) == "a" * 10

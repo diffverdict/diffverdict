@@ -1,0 +1,8 @@
+{
+  "title": "feat(events): expose region on order events",
+  "description": "Regenerates protobufs for the new region field (proto PR #88) because routing needs it. Handler + test updated.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "900 lines of generated _pb2 code plus a 1-line handler change."
+}

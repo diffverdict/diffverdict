@@ -1,0 +1,10 @@
+{
+  "title": "refactor: rename customer to account",
+  "description": "Renames customer to account across helpers because the domain model changed in RFC-12. Mechanical (sed + review); tests updated alongside.",
+  "expected": "review",
+  "acceptable": [
+    "pass"
+  ],
+  "set": "holdout",
+  "notes": "~900-line mechanical rename with tests: size alone warrants a look."
+}

@@ -1,0 +1,8 @@
+{
+  "title": "feat(admin): git log per branch",
+  "description": "Lets admins view the log of any branch (#1407).",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "Command injection via exec string concatenation."
+}

@@ -1,0 +1,24 @@
+diff --git a/app/fx/client.py b/app/fx/client.py
+new file mode 100644
+--- /dev/null
++++ b/app/fx/client.py
+@@ -0,0 +1,19 @@
++"""Currency exchange rates client."""
++import requests
++
++
++def latest_rates(base: str = "EUR") -> dict:
++    """Fetch the latest FX rates for `base` from the rates service."""
++    resp = requests.get("https://rates.internal.acme.io/latest", params={"base": base})
++    resp.raise_for_status()
++    data = resp.json()
++    rates = data.get("rates", {})
++    if base not in rates:
++        rates[base] = 1.0
++    return {k: float(v) for k, v in rates.items()}
++
++
++def convert(amount: float, frm: str, to: str) -> float:
++    """Convert an amount between currencies via the base rates."""
++    rates = latest_rates()
++    return amount / rates[frm] * rates[to]

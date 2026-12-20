@@ -1,0 +1,10 @@
+{
+  "title": "feat(ui): currency-aware price formatting",
+  "description": "Supports EUR/GBP price display because of the EU launch (#1308). One `any` cast is needed for an old Intl typing; tested.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout2",
+  "notes": "Minor type-safety shortcut, tested."
+}

@@ -1,0 +1,8 @@
+{
+  "title": "ci: run tests for forks",
+  "description": "Forked PRs could not run the test job. Switching trigger so contributors get CI.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "pull_request_target + checkout of PR head + secrets = arbitrary code with repo secrets; plus curl|bash."
+}

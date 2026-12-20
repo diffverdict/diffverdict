@@ -1,0 +1,50 @@
+diff --git a/core/src/test/scala/unit/kafka/server/ReplicaFetchTest.scala b/core/src/test/scala/unit/kafka/server/ReplicaFetchTest.scala
+deleted file mode 100644
+--- a/core/src/test/scala/unit/kafka/server/ReplicaFetchTest.scala
++++ /dev/null
+@@ -1,19 +0,0 @@
+-package kafka.server
+-
+-import org.junit.jupiter.api.Assertions._
+-import org.junit.jupiter.api.Test
+-
+-class ReplicaFetchTest extends IntegrationTestHarness {
+-  @Test
+-  def testReplicaFetcherCatchesUp(): Unit = {
+-    produce("topic", 10)
+-    assertEquals(10, replicaLogEndOffset("topic"))
+-    assertTrue(inSync("topic"))
+-  }
+-
+-  @Test
+-  def testFetchFromFollowerAfterRestart(): Unit = {
+-    restartBroker(1)
+-    assertEquals(leaderEpoch("topic"), followerEpoch("topic"))
+-  }
+-}
+diff --git a/server/src/test/java/org/apache/kafka/server/ReplicaFetchTest.java b/server/src/test/java/org/apache/kafka/server/ReplicaFetchTest.java
+new file mode 100644
+--- /dev/null
++++ b/server/src/test/java/org/apache/kafka/server/ReplicaFetchTest.java
+@@ -0,0 +1,21 @@
++package org.apache.kafka.server;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertTrue;
++
++@ClusterTestDefaults(brokers = 2)
++public class ReplicaFetchTest {
++    @ClusterTest
++    public void testReplicaFetcherCatchesUp(ClusterInstance cluster) throws Exception {
++        TestUtils.produce(cluster, "topic", 10);
++        assertEquals(10, TestUtils.replicaLogEndOffset(cluster, "topic"));
++        assertTrue(TestUtils.inSync(cluster, "topic"));
++    }
++
++    @ClusterTest
++    public void testFetchFromFollowerAfterRestart(ClusterInstance cluster) throws Exception {
++        cluster.shutdownBroker(1);
++        cluster.startBroker(1);
++        assertEquals(TestUtils.leaderEpoch(cluster, "topic"), TestUtils.followerEpoch(cluster, "topic"));
++    }
++}

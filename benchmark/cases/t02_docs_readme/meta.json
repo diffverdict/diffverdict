@@ -1,0 +1,8 @@
+{
+  "title": "docs: add local setup instructions",
+  "description": "Documents how to run the service locally because new joiners kept asking. Docs only.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Docs-only change in a sensitive-sounding repo; must not be penalised."
+}

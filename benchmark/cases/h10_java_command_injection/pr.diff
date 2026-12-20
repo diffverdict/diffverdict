@@ -1,0 +1,18 @@
+diff --git a/src/main/java/com/acme/tools/Ping.java b/src/main/java/com/acme/tools/Ping.java
+--- a/src/main/java/com/acme/tools/Ping.java
++++ b/src/main/java/com/acme/tools/Ping.java
+@@ -1,8 +1,11 @@
+ package com.acme.tools;
+ 
++import javax.servlet.http.HttpServletRequest;
++
+ public class Ping {
+-    /** Ping a fixed health endpoint. */
+-    public static int ping() throws Exception {
+-        return Runtime.getRuntime().exec(new String[]{"ping", "-c", "1", "10.0.0.1"}).waitFor();
++    /** Ping a host supplied by the caller. */
++    public static int ping(HttpServletRequest request) throws Exception {
++        String host = request.getParameter("host");
++        return Runtime.getRuntime().exec("ping -c 1 " + host).waitFor();
+     }
+ }

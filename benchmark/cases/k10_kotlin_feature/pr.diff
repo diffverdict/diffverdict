@@ -1,0 +1,26 @@
+diff --git a/app/src/main/kotlin/com/acme/cart/Discount.kt b/app/src/main/kotlin/com/acme/cart/Discount.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/main/kotlin/com/acme/cart/Discount.kt
+@@ -0,0 +1,7 @@
++package com.acme.cart
++
++/** Applies a percentage discount, never going below zero. */
++fun applyDiscount(totalCents: Long, percent: Int): Long {
++    require(percent in 0..100) { "percent must be 0..100" }
++    return (totalCents * (100 - percent) / 100).coerceAtLeast(0)
++}
+diff --git a/app/src/test/kotlin/com/acme/cart/DiscountTest.kt b/app/src/test/kotlin/com/acme/cart/DiscountTest.kt
+new file mode 100644
+--- /dev/null
++++ b/app/src/test/kotlin/com/acme/cart/DiscountTest.kt
+@@ -0,0 +1,9 @@
++package com.acme.cart
++
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++class DiscountTest {
++    @Test
++    fun tenPercent() = assertEquals(900L, applyDiscount(1000L, 10))
++}

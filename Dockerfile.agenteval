@@ -1,0 +1,24 @@
+# agent-eval-kit demo image: runs the test suite, evaluates the demo agents and serves the HTML reports.
+#   docker compose --profile agent-eval up --build agent-eval     -> http://localhost:8000
+FROM python:3.12-slim
+
+ARG INSTALL_JUDGE=false
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app
+
+WORKDIR /app
+COPY agenteval ./agenteval
+COPY diffverdict ./diffverdict
+COPY examples/agent-eval ./examples/agent-eval
+COPY tests ./tests
+COPY benchmark ./benchmark
+COPY docker/agenteval ./docker/agenteval
+
+# No runtime dependencies. Build with --build-arg INSTALL_JUDGE=true to add the Anthropic SDK for the LLM judge.
+RUN if [ "$INSTALL_JUDGE" = "true" ]; then pip install --no-cache-dir anthropic; fi \
+ && chmod +x docker/agenteval/entrypoint.sh examples/agent-eval/agents/demo_agent.py examples/agent-eval/judges/stub_judge.py \
+ && useradd --create-home evaluator && mkdir -p /app/runs && chown -R evaluator /app
+
+USER evaluator
+EXPOSE 8000
+ENTRYPOINT ["/app/docker/agenteval/entrypoint.sh"]
+CMD ["demo"]

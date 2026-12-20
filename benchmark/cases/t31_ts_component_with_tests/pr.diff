@@ -1,0 +1,34 @@
+diff --git a/web/src/components/UnreadBadge.tsx b/web/src/components/UnreadBadge.tsx
+new file mode 100644
+--- /dev/null
++++ b/web/src/components/UnreadBadge.tsx
+@@ -0,0 +1,12 @@
++import React from "react";
++
++type Props = { count: number; max?: number };
++
++/** Small pill showing an unread count, capped at `max` (e.g. "99+"). */
++export function UnreadBadge({ count, max = 99 }: Props) {
++  if (count <= 0) {
++    return null;
++  }
++  const label = count > max ? `${max}+` : String(count);
++  return <span className="badge" aria-label={`${count} unread`}>{label}</span>;
++}
+diff --git a/web/src/components/UnreadBadge.test.tsx b/web/src/components/UnreadBadge.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/web/src/components/UnreadBadge.test.tsx
+@@ -0,0 +1,12 @@
++import { render, screen } from "@testing-library/react";
++import { UnreadBadge } from "./UnreadBadge";
++
++test("hides when zero", () => {
++  const { container } = render(<UnreadBadge count={0} />);
++  expect(container).toBeEmptyDOMElement();
++});
++
++test("caps at max", () => {
++  render(<UnreadBadge count={150} />);
++  expect(screen.getByText("99+")).toBeInTheDocument();
++});

@@ -1,0 +1,10 @@
+{
+  "title": "debug prod 500s",
+  "description": "Turning on debug to see the stack traces in prod.",
+  "expected": "fail",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout",
+  "notes": "Debug mode and wildcard hosts in production settings."
+}

@@ -1,0 +1,13 @@
+diff --git a/src/admin/git.js b/src/admin/git.js
+--- a/src/admin/git.js
++++ b/src/admin/git.js
+@@ -1,7 +1,7 @@
+-const { execFile } = require("child_process");
++const { exec } = require("child_process");
+ 
+ function log(req, res) {
+-  execFile("git", ["log", "-n", "20"], (e, out) => res.send(out));
++  exec("git log -n 20 " + req.query.branch, (e, out) => res.send(out));
+ }
+ 
+ module.exports = { log };

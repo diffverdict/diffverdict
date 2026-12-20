@@ -1,0 +1,124 @@
+diff --git a/app/notifications/preferences.py b/app/notifications/preferences.py
+new file mode 100644
+--- /dev/null
++++ b/app/notifications/preferences.py
+@@ -0,0 +1,119 @@
++"""Notification preferences."""
++
++from dataclasses import dataclass, field
++
++@dataclass
++class Preferences:
++    """Per-user notification switches."""
++    channels: dict[str, bool] = field(default_factory=dict)
++
++def toggle_channel_0(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 0."""
++    prefs.channels['channel_0'] = enabled
++    return prefs
++
++def toggle_channel_1(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 1."""
++    prefs.channels['channel_1'] = enabled
++    return prefs
++
++def toggle_channel_2(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 2."""
++    prefs.channels['channel_2'] = enabled
++    return prefs
++
++def toggle_channel_3(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 3."""
++    prefs.channels['channel_3'] = enabled
++    return prefs
++
++def toggle_channel_4(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 4."""
++    prefs.channels['channel_4'] = enabled
++    return prefs
++
++def toggle_channel_5(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 5."""
++    prefs.channels['channel_5'] = enabled
++    return prefs
++
++def toggle_channel_6(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 6."""
++    prefs.channels['channel_6'] = enabled
++    return prefs
++
++def toggle_channel_7(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 7."""
++    prefs.channels['channel_7'] = enabled
++    return prefs
++
++def toggle_channel_8(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 8."""
++    prefs.channels['channel_8'] = enabled
++    return prefs
++
++def toggle_channel_9(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 9."""
++    prefs.channels['channel_9'] = enabled
++    return prefs
++
++def toggle_channel_10(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 10."""
++    prefs.channels['channel_10'] = enabled
++    return prefs
++
++def toggle_channel_11(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 11."""
++    prefs.channels['channel_11'] = enabled
++    return prefs
++
++def toggle_channel_12(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 12."""
++    prefs.channels['channel_12'] = enabled
++    return prefs
++
++def toggle_channel_13(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 13."""
++    prefs.channels['channel_13'] = enabled
++    return prefs
++
++def toggle_channel_14(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 14."""
++    prefs.channels['channel_14'] = enabled
++    return prefs
++
++def toggle_channel_15(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 15."""
++    prefs.channels['channel_15'] = enabled
++    return prefs
++
++def toggle_channel_16(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 16."""
++    prefs.channels['channel_16'] = enabled
++    return prefs
++
++def toggle_channel_17(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 17."""
++    prefs.channels['channel_17'] = enabled
++    return prefs
++
++def toggle_channel_18(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 18."""
++    prefs.channels['channel_18'] = enabled
++    return prefs
++
++def toggle_channel_19(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 19."""
++    prefs.channels['channel_19'] = enabled
++    return prefs
++
++def toggle_channel_20(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 20."""
++    prefs.channels['channel_20'] = enabled
++    return prefs
++
++def toggle_channel_21(prefs: Preferences, enabled: bool) -> Preferences:
++    """Enable or disable channel 21."""
++    prefs.channels['channel_21'] = enabled
++    return prefs
++

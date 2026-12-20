@@ -1,0 +1,8 @@
+{
+  "title": "infra: let partners download exports",
+  "description": "Partners need to download export files directly.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "Customer export bucket made world-readable."
+}

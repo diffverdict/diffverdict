@@ -1,0 +1,8 @@
+{
+  "title": "test: add database fixtures",
+  "description": "Adds shared fixtures for the local docker test database so tests stop duplicating connection setup (#1230).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "Default local postgres creds in test fixtures."
+}

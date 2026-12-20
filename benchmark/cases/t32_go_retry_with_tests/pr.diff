@@ -1,0 +1,57 @@
+diff --git a/pkg/retry/retry.go b/pkg/retry/retry.go
+new file mode 100644
+--- /dev/null
++++ b/pkg/retry/retry.go
+@@ -0,0 +1,25 @@
++package retry
++
++import (
++	"context"
++	"time"
++)
++
++// Do calls fn until it succeeds, ctx is cancelled, or attempts are exhausted.
++// The delay doubles after every failure, starting at base.
++func Do(ctx context.Context, attempts int, base time.Duration, fn func() error) error {
++	var err error
++	delay := base
++	for i := 0; i < attempts; i++ {
++		if err = fn(); err == nil {
++			return nil
++		}
++		select {
++		case <-ctx.Done():
++			return ctx.Err()
++		case <-time.After(delay):
++		}
++		delay *= 2
++	}
++	return err
++}
+diff --git a/pkg/retry/retry_test.go b/pkg/retry/retry_test.go
+new file mode 100644
+--- /dev/null
++++ b/pkg/retry/retry_test.go
+@@ -0,0 +1,22 @@
++package retry
++
++import (
++	"context"
++	"errors"
++	"testing"
++	"time"
++)
++
++func TestDoSucceedsAfterRetries(t *testing.T) {
++	calls := 0
++	err := Do(context.Background(), 3, time.Millisecond, func() error {
++		calls++
++		if calls < 3 {
++			return errors.New("boom")
++		}
++		return nil
++	})
++	if err != nil || calls != 3 {
++		t.Fatalf("err=%v calls=%d", err, calls)
++	}
++}

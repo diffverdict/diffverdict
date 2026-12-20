@@ -1,0 +1,13 @@
+diff --git a/app/api/config_import.py b/app/api/config_import.py
+--- a/app/api/config_import.py
++++ b/app/api/config_import.py
+@@ -1,7 +1,7 @@
+-import json
++import yaml
+ from flask import request
+ 
+ 
+ def import_config():
+     """Import config posted by the CLI."""
+-    return json.loads(request.data)
++    return yaml.load(request.data, Loader=yaml.Loader)

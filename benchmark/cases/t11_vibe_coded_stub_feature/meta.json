@@ -1,0 +1,8 @@
+{
+  "title": "Add recommendation engine",
+  "description": "Added the recommendation engine feature as requested.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Pasted chat output: transcript lines, stubs, placeholder key, unused imports, no tests."
+}

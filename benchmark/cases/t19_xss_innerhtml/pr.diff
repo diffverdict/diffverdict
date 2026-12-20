@@ -1,0 +1,12 @@
+diff --git a/web/src/comments/render.js b/web/src/comments/render.js
+--- a/web/src/comments/render.js
++++ b/web/src/comments/render.js
+@@ -1,6 +1,7 @@
+ export function renderComment(container, comment) {
+   const el = document.createElement("div");
+   el.className = "comment";
+-  el.textContent = comment.body;
++  // support bold/italic markup from users
++  el.innerHTML = comment.body;
+   container.appendChild(el);
+ }

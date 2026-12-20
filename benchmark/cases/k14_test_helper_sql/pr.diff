@@ -1,0 +1,8 @@
+diff --git a/tests/helpers/users.py b/tests/helpers/users.py
+new file mode 100644
+--- /dev/null
++++ b/tests/helpers/users.py
+@@ -0,0 +1,3 @@
++def make_user(db, email="ada@example.com", password="correct-horse"):
++    db.execute("INSERT INTO users (email, password_hash) VALUES (%s, %s)", (email, hash_pw(password)))
++    return db.execute("SELECT id FROM users WHERE email = %s", (email,)).scalar()

@@ -1,0 +1,17 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -1,4 +1,7 @@
+ # Changelog
++
++## 2.4.0
++- Added region to order events.
+ 
+ ## 2.3.0
+ - Added search.
+diff --git a/app/__init__.py b/app/__init__.py
+--- a/app/__init__.py
++++ b/app/__init__.py
+@@ -1 +1 @@
+-__version__ = "2.3.0"
++__version__ = "2.4.0"

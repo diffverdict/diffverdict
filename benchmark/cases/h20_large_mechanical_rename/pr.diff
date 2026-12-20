@@ -1,0 +1,1056 @@
+diff --git a/app/customers/part_0.py b/app/customers/part_0.py
+--- a/app/customers/part_0.py
++++ b/app/customers/part_0.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 0."""
++"""Account helpers part 0."""
+ 
+-def customer_field_0_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_0_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_0_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_0_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_0_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_0_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_0_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_0_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_0_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_0_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_0_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_0_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_0_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_0_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_0_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_0_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_0_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_0_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_0_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_0_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_1.py b/app/customers/part_1.py
+--- a/app/customers/part_1.py
++++ b/app/customers/part_1.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 1."""
++"""Account helpers part 1."""
+ 
+-def customer_field_1_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_1_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_1_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_1_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_1_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_1_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_1_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_1_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_1_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_1_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_1_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_1_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_1_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_1_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_1_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_1_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_1_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_1_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_1_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_1_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_2.py b/app/customers/part_2.py
+--- a/app/customers/part_2.py
++++ b/app/customers/part_2.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 2."""
++"""Account helpers part 2."""
+ 
+-def customer_field_2_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_2_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_2_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_2_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_2_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_2_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_2_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_2_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_2_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_2_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_2_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_2_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_2_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_2_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_2_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_2_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_2_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_2_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_2_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_2_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_3.py b/app/customers/part_3.py
+--- a/app/customers/part_3.py
++++ b/app/customers/part_3.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 3."""
++"""Account helpers part 3."""
+ 
+-def customer_field_3_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_3_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_3_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_3_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_3_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_3_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_3_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_3_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_3_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_3_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_3_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_3_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_3_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_3_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_3_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_3_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_3_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_3_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_3_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_3_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_4.py b/app/customers/part_4.py
+--- a/app/customers/part_4.py
++++ b/app/customers/part_4.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 4."""
++"""Account helpers part 4."""
+ 
+-def customer_field_4_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_4_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_4_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_4_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_4_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_4_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_4_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_4_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_4_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_4_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_4_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_4_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_4_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_4_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_4_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_4_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_4_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_4_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_4_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_4_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_5.py b/app/customers/part_5.py
+--- a/app/customers/part_5.py
++++ b/app/customers/part_5.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 5."""
++"""Account helpers part 5."""
+ 
+-def customer_field_5_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_5_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_5_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_5_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_5_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_5_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_5_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_5_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_5_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_5_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_5_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_5_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_5_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_5_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_5_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_5_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_5_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_5_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_5_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_5_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_6.py b/app/customers/part_6.py
+--- a/app/customers/part_6.py
++++ b/app/customers/part_6.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 6."""
++"""Account helpers part 6."""
+ 
+-def customer_field_6_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_6_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_6_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_6_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_6_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_6_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_6_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_6_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_6_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_6_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_6_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_6_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_6_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_6_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_6_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_6_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_6_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_6_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_6_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_6_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_7.py b/app/customers/part_7.py
+--- a/app/customers/part_7.py
++++ b/app/customers/part_7.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 7."""
++"""Account helpers part 7."""
+ 
+-def customer_field_7_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_7_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_7_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_7_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_7_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_7_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_7_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_7_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_7_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_7_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_7_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_7_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_7_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_7_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_7_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_7_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_7_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_7_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_7_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_7_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_8.py b/app/customers/part_8.py
+--- a/app/customers/part_8.py
++++ b/app/customers/part_8.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 8."""
++"""Account helpers part 8."""
+ 
+-def customer_field_8_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_8_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_8_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_8_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_8_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_8_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_8_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_8_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_8_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_8_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_8_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_8_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_8_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_8_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_8_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_8_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_8_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_8_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_8_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_8_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_9.py b/app/customers/part_9.py
+--- a/app/customers/part_9.py
++++ b/app/customers/part_9.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 9."""
++"""Account helpers part 9."""
+ 
+-def customer_field_9_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_9_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_9_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_9_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_9_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_9_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_9_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_9_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_9_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_9_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_9_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_9_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_9_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_9_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_9_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_9_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_9_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_9_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_9_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_9_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_10.py b/app/customers/part_10.py
+--- a/app/customers/part_10.py
++++ b/app/customers/part_10.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 10."""
++"""Account helpers part 10."""
+ 
+-def customer_field_10_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_10_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_10_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_10_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_10_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_10_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_10_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_10_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_10_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_10_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_10_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_10_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_10_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_10_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_10_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_10_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_10_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_10_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_10_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_10_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/app/customers/part_11.py b/app/customers/part_11.py
+--- a/app/customers/part_11.py
++++ b/app/customers/part_11.py
+@@ -1,42 +1,42 @@
+-"""Customer helpers part 11."""
++"""Account helpers part 11."""
+ 
+-def customer_field_11_0(record):
+-    """Return field 0 of a customer record."""
+-    return record.get('customer_0')
++def account_field_11_0(record):
++    """Return field 0 of a account record."""
++    return record.get('account_0')
+ 
+-def customer_field_11_1(record):
+-    """Return field 1 of a customer record."""
+-    return record.get('customer_1')
++def account_field_11_1(record):
++    """Return field 1 of a account record."""
++    return record.get('account_1')
+ 
+-def customer_field_11_2(record):
+-    """Return field 2 of a customer record."""
+-    return record.get('customer_2')
++def account_field_11_2(record):
++    """Return field 2 of a account record."""
++    return record.get('account_2')
+ 
+-def customer_field_11_3(record):
+-    """Return field 3 of a customer record."""
+-    return record.get('customer_3')
++def account_field_11_3(record):
++    """Return field 3 of a account record."""
++    return record.get('account_3')
+ 
+-def customer_field_11_4(record):
+-    """Return field 4 of a customer record."""
+-    return record.get('customer_4')
++def account_field_11_4(record):
++    """Return field 4 of a account record."""
++    return record.get('account_4')
+ 
+-def customer_field_11_5(record):
+-    """Return field 5 of a customer record."""
+-    return record.get('customer_5')
++def account_field_11_5(record):
++    """Return field 5 of a account record."""
++    return record.get('account_5')
+ 
+-def customer_field_11_6(record):
+-    """Return field 6 of a customer record."""
+-    return record.get('customer_6')
++def account_field_11_6(record):
++    """Return field 6 of a account record."""
++    return record.get('account_6')
+ 
+-def customer_field_11_7(record):
+-    """Return field 7 of a customer record."""
+-    return record.get('customer_7')
++def account_field_11_7(record):
++    """Return field 7 of a account record."""
++    return record.get('account_7')
+ 
+-def customer_field_11_8(record):
+-    """Return field 8 of a customer record."""
+-    return record.get('customer_8')
++def account_field_11_8(record):
++    """Return field 8 of a account record."""
++    return record.get('account_8')
+ 
+-def customer_field_11_9(record):
+-    """Return field 9 of a customer record."""
+-    return record.get('customer_9')
++def account_field_11_9(record):
++    """Return field 9 of a account record."""
++    return record.get('account_9')
+ 
+diff --git a/tests/test_part_0.py b/tests/test_part_0.py
+--- a/tests/test_part_0.py
++++ b/tests/test_part_0.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_0 import customer_field_0_0
++from app.accounts.part_0 import account_field_0_0
+ 
+ 
+ def test_part_0():
+-    assert customer_field_0_0({'customer_0': 1}) == 1
++    assert account_field_0_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_1.py b/tests/test_part_1.py
+--- a/tests/test_part_1.py
++++ b/tests/test_part_1.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_1 import customer_field_1_0
++from app.accounts.part_1 import account_field_1_0
+ 
+ 
+ def test_part_1():
+-    assert customer_field_1_0({'customer_0': 1}) == 1
++    assert account_field_1_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_2.py b/tests/test_part_2.py
+--- a/tests/test_part_2.py
++++ b/tests/test_part_2.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_2 import customer_field_2_0
++from app.accounts.part_2 import account_field_2_0
+ 
+ 
+ def test_part_2():
+-    assert customer_field_2_0({'customer_0': 1}) == 1
++    assert account_field_2_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_3.py b/tests/test_part_3.py
+--- a/tests/test_part_3.py
++++ b/tests/test_part_3.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_3 import customer_field_3_0
++from app.accounts.part_3 import account_field_3_0
+ 
+ 
+ def test_part_3():
+-    assert customer_field_3_0({'customer_0': 1}) == 1
++    assert account_field_3_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_4.py b/tests/test_part_4.py
+--- a/tests/test_part_4.py
++++ b/tests/test_part_4.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_4 import customer_field_4_0
++from app.accounts.part_4 import account_field_4_0
+ 
+ 
+ def test_part_4():
+-    assert customer_field_4_0({'customer_0': 1}) == 1
++    assert account_field_4_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_5.py b/tests/test_part_5.py
+--- a/tests/test_part_5.py
++++ b/tests/test_part_5.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_5 import customer_field_5_0
++from app.accounts.part_5 import account_field_5_0
+ 
+ 
+ def test_part_5():
+-    assert customer_field_5_0({'customer_0': 1}) == 1
++    assert account_field_5_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_6.py b/tests/test_part_6.py
+--- a/tests/test_part_6.py
++++ b/tests/test_part_6.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_6 import customer_field_6_0
++from app.accounts.part_6 import account_field_6_0
+ 
+ 
+ def test_part_6():
+-    assert customer_field_6_0({'customer_0': 1}) == 1
++    assert account_field_6_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_7.py b/tests/test_part_7.py
+--- a/tests/test_part_7.py
++++ b/tests/test_part_7.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_7 import customer_field_7_0
++from app.accounts.part_7 import account_field_7_0
+ 
+ 
+ def test_part_7():
+-    assert customer_field_7_0({'customer_0': 1}) == 1
++    assert account_field_7_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_8.py b/tests/test_part_8.py
+--- a/tests/test_part_8.py
++++ b/tests/test_part_8.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_8 import customer_field_8_0
++from app.accounts.part_8 import account_field_8_0
+ 
+ 
+ def test_part_8():
+-    assert customer_field_8_0({'customer_0': 1}) == 1
++    assert account_field_8_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_9.py b/tests/test_part_9.py
+--- a/tests/test_part_9.py
++++ b/tests/test_part_9.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_9 import customer_field_9_0
++from app.accounts.part_9 import account_field_9_0
+ 
+ 
+ def test_part_9():
+-    assert customer_field_9_0({'customer_0': 1}) == 1
++    assert account_field_9_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_10.py b/tests/test_part_10.py
+--- a/tests/test_part_10.py
++++ b/tests/test_part_10.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_10 import customer_field_10_0
++from app.accounts.part_10 import account_field_10_0
+ 
+ 
+ def test_part_10():
+-    assert customer_field_10_0({'customer_0': 1}) == 1
++    assert account_field_10_0({'account_0': 1}) == 1
+diff --git a/tests/test_part_11.py b/tests/test_part_11.py
+--- a/tests/test_part_11.py
++++ b/tests/test_part_11.py
+@@ -1,5 +1,5 @@
+-from app.customers.part_11 import customer_field_11_0
++from app.accounts.part_11 import account_field_11_0
+ 
+ 
+ def test_part_11():
+-    assert customer_field_11_0({'customer_0': 1}) == 1
++    assert account_field_11_0({'account_0': 1}) == 1

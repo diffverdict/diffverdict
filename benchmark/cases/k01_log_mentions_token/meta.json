@@ -1,0 +1,10 @@
+{
+  "title": "chore(oauth): log refreshes",
+  "description": "Logs refresh events (user id only) because we need to measure refresh frequency (#1401).",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout3",
+  "notes": "Logs the user id, not the token."
+}

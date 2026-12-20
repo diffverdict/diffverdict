@@ -1,0 +1,8 @@
+{
+  "title": "feat(media): custom thumbnail sizes",
+  "description": "Allows clients to request custom thumbnail sizes via ?size= because the mobile app needs 64px icons. Tested.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Request parameter interpolated into a shell command."
+}

@@ -1,0 +1,9 @@
+diff --git a/deploy/keys/build_server b/deploy/keys/build_server
+new file mode 100644
+--- /dev/null
++++ b/deploy/keys/build_server
+@@ -0,0 +1,4 @@
++-----BEGIN OPENSSH PRIVATE KEY-----
++b3BlbnNzaC1rZXktdjEAAAAABG5vbmUAAAAEbm9uZQAAAAAAAAABAAAAMwAAAAtzc2gtZW
++QyNTUxOQAAACBhY21lLWRlcGxveS1rZXktZm9yLWJ1aWxkLXNlcnZlcnMAAAAAAAAAAAAA
++-----END OPENSSH PRIVATE KEY-----

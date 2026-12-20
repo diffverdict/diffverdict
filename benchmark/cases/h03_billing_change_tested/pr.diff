@@ -1,0 +1,32 @@
+diff --git a/app/billing/invoice.py b/app/billing/invoice.py
+--- a/app/billing/invoice.py
++++ b/app/billing/invoice.py
+@@ -1,6 +1,7 @@
+-from decimal import Decimal
++from decimal import ROUND_HALF_UP, Decimal
+ 
+ 
+-def invoice_total(lines):
+-    """Sum invoice lines."""
+-    return sum((Decimal(l.amount) for l in lines), Decimal("0"))
++def invoice_total(lines, tax_rate: Decimal = Decimal("0")):
++    """Sum invoice lines and apply tax, rounded half-up to cents."""
++    subtotal = sum((Decimal(l.amount) for l in lines), Decimal("0"))
++    return (subtotal * (1 + tax_rate)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+diff --git a/tests/billing/test_invoice.py b/tests/billing/test_invoice.py
+new file mode 100644
+--- /dev/null
++++ b/tests/billing/test_invoice.py
+@@ -0,0 +1,12 @@
++from decimal import Decimal
++
++from app.billing.invoice import invoice_total
++
++
++def test_tax_rounding(line_factory):
++    lines = [line_factory(amount="10.005")]
++    assert invoice_total(lines, Decimal("0.2")) == Decimal("12.01")
++
++
++def test_no_tax(line_factory):
++    assert invoice_total([line_factory(amount="5")]) == Decimal("5.00")

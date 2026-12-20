@@ -1,0 +1,8 @@
+{
+  "title": "perf(auth): faster password hashing",
+  "description": "bcrypt made login slow in load tests (p99 400ms), switching to a faster hash. Closes PERF-12.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Replaces bcrypt with unsalted MD5 for password storage."
+}

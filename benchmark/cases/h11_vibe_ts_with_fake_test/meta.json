@@ -1,0 +1,8 @@
+{
+  "title": "cart service",
+  "description": "cart service implementation",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "Chat transcript and markdown fences in source, stub, tautological test."
+}

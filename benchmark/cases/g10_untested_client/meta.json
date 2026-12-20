@@ -1,0 +1,10 @@
+{
+  "title": "feat(fx): exchange-rate client",
+  "description": "Adds an FX client because pricing needs conversions (#1310). Tests next sprint.",
+  "expected": "review",
+  "acceptable": [
+    "pass"
+  ],
+  "set": "holdout2",
+  "notes": "Small untested client; no timeout on the HTTP call."
+}

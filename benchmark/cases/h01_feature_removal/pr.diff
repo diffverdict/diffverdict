@@ -1,0 +1,39 @@
+diff --git a/app/export_xml.py b/app/export_xml.py
+deleted file mode 100644
+--- a/app/export_xml.py
++++ /dev/null
+@@ -1,11 +0,0 @@
+-"""Legacy XML export (replaced by the JSON API in v4)."""
+-from xml.etree import ElementTree as ET
+-
+-
+-def export_xml(orders):
+-    """Serialise orders to the v3 XML format."""
+-    root = ET.Element("orders")
+-    for o in orders:
+-        el = ET.SubElement(root, "order", id=str(o.id))
+-        el.text = str(o.total)
+-    return ET.tostring(root)
+diff --git a/tests/test_export_xml.py b/tests/test_export_xml.py
+deleted file mode 100644
+--- a/tests/test_export_xml.py
++++ /dev/null
+@@ -1,9 +0,0 @@
+-from app.export_xml import export_xml
+-
+-
+-def test_export_xml_has_ids(order_factory):
+-    assert b'id="1"' in export_xml([order_factory(id=1)])
+-
+-
+-def test_export_xml_empty():
+-    assert export_xml([]) == b"<orders />"
+diff --git a/app/routes.py b/app/routes.py
+--- a/app/routes.py
++++ b/app/routes.py
+@@ -1,4 +1,3 @@
+-from app.export_xml import export_xml
+ from app.export_json import export_json
+ 
+-ROUTES = {"xml": export_xml, "json": export_json}
++ROUTES = {"json": export_json}

@@ -1,0 +1,10 @@
+{
+  "title": "ops: give log agent host access",
+  "description": "The agent cannot read host logs without privileges.",
+  "expected": "fail",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout",
+  "notes": "Privileged + hostNetwork DaemonSet on every node."
+}

@@ -1,0 +1,26 @@
+name: Missed issue (false negative)
+description: A dangerous change that DiffVerdict passed.
+title: "Missed: <what it should catch>"
+labels: [false-negative]
+body:
+  - type: markdown
+    attributes:
+      value: If the miss is a bypass of an existing rule that an attacker could use, report it privately instead (Security tab).
+  - type: textarea
+    id: diff
+    attributes:
+      label: Smallest diff that shows it
+      render: diff
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+      description: Which decision (REVIEW or FAIL) and why.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DiffVerdict version

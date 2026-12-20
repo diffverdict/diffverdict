@@ -1,0 +1,8 @@
+{
+  "title": "feat(geo): async geocoding client",
+  "description": "Adds an async geocoder client because the sync one blocks the event loop (PERF-31). Tested with MockTransport.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "Clean feature."
+}

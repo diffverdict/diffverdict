@@ -1,0 +1,8 @@
+{
+  "title": "fix(rows): clearer error when key missing",
+  "description": "StopIteration leaked to callers; now raises LookupError with the key because on-call couldn't tell what was missing (#1403).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "String concat with 'where key =' is an error message, not SQL."
+}

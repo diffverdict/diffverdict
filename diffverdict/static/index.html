@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>DiffVerdict: PR review gate</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233fb984' d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='m8.5 12 2.5 2.5 4.5-5'/%3E%3C/svg%3E">
+<style>
+/* ---------- theme tokens (light default, dark via prefers-color-scheme or the toggle) ---------- */
+:root {
+  --bg: #f4f6f9; --panel: #ffffff; --panel-2: #f0f2f6; --line: #d9dee7; --line-strong: #c3cad6;
+  --text: #161b24; --muted: #566072; --accent: #2b59c3; --accent-text: #ffffff; --focus: #2b59c3;
+  --pass: #137a4b; --pass-bg: #e3f4ec; --review: #8a5a00; --review-bg: #fbf0d6; --fail: #c0292a; --fail-bg: #fbe4e3;
+  --high: #b04a12; --high-bg: #fbe9dd; --low: #2b59c3; --low-bg: #e3ebfb; --info: #566072; --info-bg: #eceff4;
+  --bar-pass: #23a36a; --bar-review: #d99a10; --bar-fail: #dd4643;
+  --on-status: #ffffff; --input-line: #8a93a3;
+  --code-bg: #f3f5f8; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1015; --panel: #161a22; --panel-2: #1d222c; --line: #2a303c; --line-strong: #3a4250;
+    --text: #e7e9ef; --muted: #9ea7b8; --accent: #82a7ff; --accent-text: #0b0d12; --focus: #9bb8ff;
+    --pass: #4cc792; --pass-bg: #13281f; --review: #e8bb4f; --review-bg: #2b2414; --fail: #ff7a76; --fail-bg: #331a1a;
+    --high: #f59a62; --high-bg: #2f1f14; --low: #8fb0ff; --low-bg: #182139; --info: #a3abbb; --info-bg: #232833;
+    --bar-pass: #3fb984; --bar-review: #e3b341; --bar-fail: #f0605d;
+    --on-status: #0b0d12; --input-line: #6b7487;
+    --code-bg: #0b0d12; --shadow: none; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1015; --panel: #161a22; --panel-2: #1d222c; --line: #2a303c; --line-strong: #3a4250;
+  --text: #e7e9ef; --muted: #9ea7b8; --accent: #82a7ff; --accent-text: #0b0d12; --focus: #9bb8ff;
+  --pass: #4cc792; --pass-bg: #13281f; --review: #e8bb4f; --review-bg: #2b2414; --fail: #ff7a76; --fail-bg: #331a1a;
+  --high: #f59a62; --high-bg: #2f1f14; --low: #8fb0ff; --low-bg: #182139; --info: #a3abbb; --info-bg: #232833;
+  --bar-pass: #3fb984; --bar-review: #e3b341; --bar-fail: #f0605d;
+  --on-status: #0b0d12; --input-line: #6b7487;
+  --code-bg: #0b0d12; --shadow: none; color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 14px/1.55 var(--sans); background: var(--bg); color: var(--text); }
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.25; }
+h2 { font-size: 17px; margin: 0 0 4px; }
+h3 { font-size: 15px; margin: 0 0 6px; }
+p { margin: 6px 0; }
+code, kbd, pre, .mono { font-family: var(--mono); font-size: 12.5px; }
+code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+kbd { border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 11.5px; background: var(--panel); }
+pre { margin: 0; }
+.muted { color: var(--muted); }
+.small { font-size: 12.5px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.skip { position: absolute; left: 8px; top: -40px; background: var(--accent); color: var(--accent-text); padding: 6px 10px; border-radius: 6px; z-index: 50; }
+.skip:focus { top: 8px; }
+
+/* ---------- header & tabs ---------- */
+header.top { background: var(--panel); border-bottom: 1px solid var(--line); }
+.top-inner { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; }
+.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.brand svg { flex: none; }
+.brand h1 { font-size: 19px; margin: 0; }
+.brand .tagline { color: var(--muted); font-size: 13.5px; }
+.brand .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); border: 1px solid var(--line);
+        border-radius: 999px; padding: 2px 9px; background: var(--panel-2); white-space: nowrap; }
+[role="tablist"].tabs { display: flex; gap: 2px; margin-top: 10px; overflow-x: auto; scrollbar-width: thin; }
+.tabs [role="tab"] { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 9px 14px 10px;
+                     font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; border-radius: 0; }
+.tabs [role="tab"]:hover { color: var(--text); }
+.tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
+[role="tabpanel"][hidden] { display: none !important; }
+
+/* ---------- generic UI ---------- */
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; box-shadow: var(--shadow); }
+.panel + .panel { margin-top: 16px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 500; cursor: pointer;
+       border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); padding: 7px 12px; border-radius: 8px; line-height: 1.2; text-decoration: none; }
+.btn:hover { background: var(--panel-2); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; padding: 9px 18px; }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn.small { padding: 4px 9px; font-size: 12.5px; }
+.btn.ghost { border-color: transparent; background: none; color: var(--muted); }
+.btn.ghost:hover { color: var(--text); background: var(--panel-2); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+label, .label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 5px; }
+.hint { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+input[type="text"], input[type="search"], textarea, select {
+  width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--input-line);
+  border-radius: 8px; padding: 8px 10px; font: inherit; }
+select { width: auto; max-width: 100%; }
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
+textarea { resize: vertical; }
+details > summary { cursor: pointer; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+thead th { background: var(--panel-2); color: var(--muted); font-weight: 600; font-size: 12px; white-space: nowrap; position: sticky; top: 0; }
+th .sort { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; }
+th .sort:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+th .sort .arrow { opacity: .45; font-size: 10px; }
+th[aria-sort] .sort .arrow { opacity: 1; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transparent); }
+.chip { display: inline-block; font-size: 11.5px; font-weight: 700; letter-spacing: .4px; text-transform: uppercase; padding: 2px 8px;
+        border-radius: 999px; white-space: nowrap; background: var(--info-bg); color: var(--info); }
+.chip.pass { background: var(--pass-bg); color: var(--pass); }
+.chip.review { background: var(--review-bg); color: var(--review); }
+.chip.fail { background: var(--fail-bg); color: var(--fail); }
+.chip.critical { background: var(--fail-bg); color: var(--fail); }
+.chip.high { background: var(--high-bg); color: var(--high); }
+.chip.medium { background: var(--review-bg); color: var(--review); }
+.chip.low { background: var(--low-bg); color: var(--low); }
+.chip.info { background: var(--info-bg); color: var(--info); }
+.chip.blocking { background: var(--fail); color: var(--on-status); }
+.chip.plain { text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ok { color: var(--pass); } .bad { color: var(--fail); } .warn { color: var(--review); }
+.empty { text-align: center; padding: 28px 16px; color: var(--muted); }
+.notice { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.notice.error { border-color: var(--fail); background: var(--fail-bg); color: var(--text); }
+.notice.warn { border-color: var(--review); background: var(--review-bg); }
+.codeblock { position: relative; margin: 8px 0 4px; }
+.codeblock pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; padding-right: 72px;
+                 overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+.codeblock .copy { position: absolute; top: 7px; right: 7px; }
+.spinner { width: 16px; height: 16px; border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%;
+           animation: spin .8s linear infinite; display: inline-block; vertical-align: -3px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } * { scroll-behavior: auto !important; } #result-body { transition: none; } }
+
+/* ---------- how it works ---------- */
+.how { margin-bottom: 16px; }
+.how > summary { list-style: none; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.how > summary::-webkit-details-marker { display: none; }
+.how > summary .chev { transition: transform .15s; display: inline-block; }
+.how[open] > summary .chev { transform: rotate(90deg); }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; counter-reset: step; }
+.step { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; position: relative; }
+.step h3 { font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.step h3::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px;
+                   border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: 12px; flex: none; }
+.step p { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+.step .verdicts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+
+/* ---------- review layout ---------- */
+.review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.examples { display: flex; gap: 8px; flex-wrap: wrap; }
+.example { text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; flex: 1 1 150px; }
+.example small { color: var(--muted); font-weight: 400; font-size: 12px; }
+.dropzone { position: relative; }
+.dropzone textarea { font-family: var(--mono); font-size: 12px; min-height: 320px; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 4; }
+.dropzone .overlay { display: none; position: absolute; inset: 0; border: 2px dashed var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent);
+                     place-items: center; font-weight: 600; color: var(--accent); pointer-events: none; text-align: center; padding: 12px; }
+.dropzone.dragging .overlay { display: grid; }
+.diffmeta { font-size: 12.5px; margin-top: 6px; min-height: 1.5em; }
+.actions-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+.helper { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+.helper > summary { padding: 10px 0; font-weight: 600; font-size: 13px; }
+.helper[open] { padding-bottom: 10px; }
+.helper dl { margin: 0; }
+.helper dt { font-weight: 600; font-size: 13px; margin-top: 10px; }
+.helper dd { margin: 0; }
+.sample-note { margin-top: 10px; }
+
+/* ---------- result ---------- */
+#result:focus { outline: none; }
+.legend { display: grid; gap: 10px; margin-top: 12px; }
+.legend .item { display: grid; grid-template-columns: 82px 1fr; gap: 12px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+.legend .item .chip { text-align: center; font-size: 12.5px; padding: 4px 8px; }
+.legend .item p { margin: 0; font-size: 13px; }
+.verdict { border-radius: 12px; padding: 16px 18px; border: 1px solid; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
+.verdict.pass { background: var(--pass-bg); border-color: var(--pass); }
+.verdict.review { background: var(--review-bg); border-color: var(--review); }
+.verdict.fail { background: var(--fail-bg); border-color: var(--fail); }
+.verdict .icon { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: var(--on-status); flex: none; }
+.verdict.pass .icon { background: var(--pass); } .verdict.review .icon { background: var(--review); } .verdict.fail .icon { background: var(--fail); }
+.verdict.none { background: var(--info-bg); border-color: var(--info); grid-template-columns: auto 1fr; }
+.verdict.none .icon { background: var(--info); } .verdict.none .word { color: var(--text); font-size: 22px; letter-spacing: 0; }
+.verdict .word { font-size: 26px; font-weight: 800; letter-spacing: .5px; margin: 0; line-height: 1.1; }
+.verdict.pass .word { color: var(--pass); } .verdict.review .word { color: var(--review); } .verdict.fail .word { color: var(--fail); }
+.verdict .meaning { font-size: 16px; font-weight: 600; margin: 2px 0 0; }
+.verdict .sub { font-size: 13px; color: var(--text); opacity: .85; margin: 4px 0 0; }
+.verdict .scorebox { text-align: right; }
+.verdict .scorebox b { font-size: 30px; font-variant-numeric: tabular-nums; display: block; line-height: 1; }
+.verdict .scorebox span { font-size: 12px; color: var(--muted); display: block; }
+.verdict .scorebox.overridden b { font-size: 20px; color: var(--muted); font-weight: 600; }
+.verdict .scorebox.overridden span.why { color: var(--text); font-weight: 600; }
+.gauge { margin: 14px 0 4px; }
+.gauge .track { position: relative; height: 10px; border-radius: 5px; overflow: visible; display: flex; }
+.gauge .track > i { display: block; height: 100%; opacity: .55; }
+.gauge.overridden .track > i { opacity: .25; }
+.gauge .track > i:first-child { border-radius: 5px 0 0 5px; } .gauge .track > i:last-of-type { border-radius: 0 5px 5px 0; }
+.gauge .marker { position: absolute; top: -5px; width: 4px; height: 20px; background: var(--text); border-radius: 2px; transform: translateX(-2px); }
+.gauge .zones { display: flex; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.gauge .zones span { text-align: center; padding: 0 2px; overflow-wrap: anywhere; border-left: 1px solid var(--line-strong); line-height: 1.3; }
+.gauge .zones span:first-child { border-left: 0; }
+.gauge .scale { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 6px; gap: 8px; flex-wrap: wrap; }
+.statline { display: flex; gap: 6px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 10px; }
+.statline b { color: var(--text); }
+.reasons { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
+.reasons li { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
+.reasons li .chip { margin-top: 2px; }
+.blockers { margin-top: 12px; border: 1px solid var(--fail); border-radius: 10px; padding: 8px 12px; }
+.blockers h4 { font-size: 13px; margin: 0 0 4px; }
+.blockers ul { list-style: none; padding: 0; margin: 0; }
+.blockers li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.blockers li:first-child { border-top: 0; }
+.blockers .loc { font-family: var(--mono); font-size: 12px; color: var(--muted); word-break: break-all; }
+.blockers .fix b { color: var(--pass); }
+#result-body { transition: opacity .15s; }
+#result-body.loading { opacity: .5; pointer-events: none; }
+#result-body.stale { opacity: .55; filter: saturate(.3); }
+#result-live .notice + .notice { margin-top: 8px; }
+#result-live .notice { margin-bottom: 12px; }
+#result-live .notice .btn { margin-left: 6px; }
+.section-title { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 10px; flex-wrap: wrap; }
+.section-title h3 { margin: 0; }
+.pillars { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.pcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
+.pcard.low-score { border-color: var(--fail); }
+.pcard .head { display: flex; align-items: center; gap: 6px; }
+.pcard .name { font-weight: 600; font-size: 13.5px; }
+.pcard .score { margin-left: auto; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+.pcard .weight { font-size: 11.5px; color: var(--muted); }
+.pcard .summary { font-size: 12.5px; color: var(--muted); flex: 1; }
+.bar { height: 7px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.bar > i { display: block; height: 100%; }
+.pcard { position: relative; }
+.tip { display: inline-flex; }
+.tip > button { all: unset; cursor: pointer; width: 24px; height: 24px; color: var(--muted); position: relative;
+                font-size: 11px; font-weight: 700; display: inline-grid; place-items: center; border-radius: 50%; }
+.tip > button::before { content: ""; position: absolute; width: 17px; height: 17px; left: 3px; top: 3px; box-sizing: border-box;
+                        border-radius: 50%; border: 1px solid var(--input-line); }
+.tip > button[aria-expanded="true"] { color: var(--text); }
+.tip > button:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.tip .tipbody { display: none; position: absolute; z-index: 20; left: 6px; right: 6px; bottom: calc(100% - 6px);
+                background: var(--text); color: var(--bg); font-size: 12.5px; font-weight: 400; line-height: 1.45; padding: 8px 10px;
+                border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.tip.open .tipbody { display: block; }
+@media (hover: hover) { .tip:hover .tipbody { display: block; } }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+.filters .sevtoggle { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+.toggle { all: unset; box-sizing: border-box; cursor: pointer; border: 1px solid var(--input-line); border-radius: 999px; padding: 3px 10px; font-size: 12.5px;
+          color: var(--muted); min-height: 28px; display: inline-flex; align-items: center; }
+.toggle[aria-pressed="true"] { color: var(--text); background: var(--panel-2); border-color: var(--text); font-weight: 600; }
+.toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.toggle .n { opacity: .7; font-weight: 400; margin-left: 3px; }
+.sevgroup h4 { font-size: 13px; margin: 16px 0 8px; display: flex; gap: 8px; align-items: center; }
+.finding { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: var(--panel); }
+.finding.critical { border-left-color: var(--fail); } .finding.high { border-left-color: var(--high); }
+.finding.medium { border-left-color: var(--bar-review); } .finding.low { border-left-color: var(--low); } .finding.info { border-left-color: var(--line-strong); }
+.finding .msg { font-weight: 600; font-size: 13.5px; }
+.finding .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 3px; }
+.finding .loc { font-family: var(--mono); color: var(--text); word-break: break-all; }
+.finding .ev { margin-top: 6px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-family: var(--mono);
+               font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.finding .fix { margin-top: 6px; font-size: 13px; }
+.finding .fix b { color: var(--pass); }
+.result-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+
+/* ---------- integrations ---------- */
+.ci-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
+.subtabs { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 12px; }
+.subtabs [role="tab"] { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 8px; color: var(--muted); font-weight: 500; }
+.subtabs [role="tab"]:hover { background: var(--panel-2); color: var(--text); }
+.subtabs [role="tab"][aria-selected="true"] { background: var(--panel); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); border: 1px solid var(--line); }
+.subtabs [role="tab"]:focus-visible { outline: 2px solid var(--focus); }
+.exitcodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
+.exitcodes > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.exitcodes b.code { font-family: var(--mono); font-size: 20px; display: block; }
+.ci-panel h3 { margin-top: 18px; } .ci-panel h3:first-child { margin-top: 0; }
+.ci-panel ul { padding-left: 20px; } .ci-panel li { margin: 3px 0; }
+
+/* ---------- benchmark / backtest ---------- */
+.metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin: 12px 0; }
+.metric { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.metric b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.metric .name { font-weight: 600; font-size: 12.5px; }
+.metric p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+.bench-head { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
+.bench-head > div:first-child { flex: 1 1 380px; }
+.confusion { border-collapse: separate; border-spacing: 3px; width: auto; font-size: 13px; }
+.confusion th, .confusion td { border: 0; padding: 6px 10px; text-align: center; }
+.confusion td { border-radius: 6px; font-variant-numeric: tabular-nums; font-weight: 600; min-width: 64px; background: var(--panel-2); }
+.confusion td.diag { background: var(--pass-bg); color: var(--pass); }
+.confusion td.danger { background: var(--fail-bg); color: var(--fail); }
+.confusion td.zero { color: var(--muted); font-weight: 400; }
+.confusion thead th { background: none; position: static; }
+tr.mismatch td { background: var(--fail-bg); }
+tr.mismatch td:first-child { box-shadow: inset 3px 0 0 var(--fail); }
+tr.tolerated td:first-child { box-shadow: inset 3px 0 0 var(--bar-review); }
+.nowrap { white-space: nowrap; }
+.case-title { color: var(--muted); font-size: 12px; }
+.linkbtn { all: unset; cursor: pointer; color: var(--accent); text-decoration: underline; font-family: var(--mono); font-size: 12.5px; }
+.linkbtn:focus-visible { outline: 2px solid var(--focus); }
+.findings-cell { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.findings-cell div { white-space: nowrap; }
+.run { margin-top: 16px; }
+.run header, .run > summary .head { display: flex; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.run header h3, .run > summary h3 { margin: 0; font-size: 16px; display: inline; }
+.run > summary { list-style: none; }
+.run > summary::-webkit-details-marker { display: none; }
+.run > summary .chev { display: inline-block; transition: transform .15s; color: var(--muted); }
+.run[open] > summary .chev { transform: rotate(90deg); }
+.run > summary .headline { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.run > summary .headline b { color: var(--text); font-variant-numeric: tabular-nums; }
+.run .run-body { margin-top: 10px; }
+.distbar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--panel-2); margin: 6px 0 4px; }
+.distbar i { display: block; height: 100%; }
+.distlegend { display: flex; gap: 12px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
+.more { margin-top: 8px; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px;
+         border-radius: 8px; font-size: 13px; z-index: 100; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.toast.show { opacity: 1; }
+dialog { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); color: var(--text); width: min(720px, 94vw); padding: 18px; }
+dialog::backdrop { background: rgba(0,0,0,.45); }
+dialog textarea { font-family: var(--mono); font-size: 12px; white-space: pre; }
+footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; color: var(--muted); font-size: 12.5px; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1080px) {
+  .review-grid { grid-template-columns: 1fr; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .top-inner, main, footer { padding-left: 14px; padding-right: 14px; }
+  .brand .tagline { flex-basis: 100%; order: 3; font-size: 13px; }
+  .brand #ver { display: none; }
+  .tabs [role="tab"] { padding: 9px 9px 10px; font-size: 13.5px; }
+  [role="tablist"].tabs { scrollbar-width: none; }
+  .steps { grid-template-columns: 1fr; }
+  .ci-grid { grid-template-columns: 1fr; }
+  .subtabs { flex-direction: row; overflow-x: auto; position: static; }
+  .subtabs [role="tab"] { white-space: nowrap; }
+  .exitcodes { grid-template-columns: 1fr; }
+  .verdict { grid-template-columns: auto 1fr; }
+  .verdict .scorebox { grid-column: 1 / -1; text-align: left; display: flex; gap: 8px; align-items: baseline; }
+  .panel { padding: 14px; }
+  .dropzone textarea { min-height: 240px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="top-inner">
+    <div class="brand">
+      <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--pass)" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+      <h1>DiffVerdict</h1>
+      <span class="tagline">Pull-request review gate: paste a diff, get <b>PASS</b>, <b>REVIEW</b> or <b>FAIL</b> with every reason explained.</span>
+      <div class="right">
+        <span class="pill" id="ver" title="Review engine version" hidden></span>
+        <button class="btn small ghost" id="theme" type="button" aria-label="Theme: Auto (follows system). Click to change.">Theme: Auto</button>
+      </div>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-review" aria-controls="view-review" aria-selected="true" data-view="review">Review a PR</button>
+      <button role="tab" id="tab-ci" aria-controls="view-ci" aria-selected="false" tabindex="-1" data-view="ci">Use it in CI</button>
+      <button role="tab" id="tab-benchmark" aria-controls="view-benchmark" aria-selected="false" tabindex="-1" data-view="benchmark">Benchmark</button>
+      <button role="tab" id="tab-backtest" aria-controls="view-backtest" aria-selected="false" tabindex="-1" data-view="backtest">Backtest</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<!-- ============================== REVIEW ============================== -->
+<section role="tabpanel" id="view-review" aria-labelledby="tab-review">
+  <details class="panel how" id="how" open>
+    <summary><span class="chev" aria-hidden="true">&#9656;</span> How DiffVerdict works <span class="muted small" style="font-weight:400">(30-second read)</span></summary>
+    <div class="steps">
+      <div class="step"><h3>Give it a change</h3>
+        <p>Paste a unified diff (the output of <code>git diff</code>) plus the PR title and description, drop a <code>.diff</code> file, or load an example.</p></div>
+      <div class="step"><h3>Six pillars score it</h3>
+        <p>Security, Risk, Code Quality, Testing, Documentation and AI Hygiene each start at 100 and lose points per finding. The overall score is their weighted average.</p></div>
+      <div class="step"><h3>Gates decide</h3>
+        <p>A blocking or critical finding fails the PR. A high finding, a weak pillar (&lt; 60) or a score under the risk-adjusted bar needs a human. Gates only ever make the decision stricter.</p></div>
+      <div class="step"><h3>You get a verdict</h3>
+        <p>Every finding comes with file:line, evidence and a suggested fix.</p>
+        <div class="verdicts"><span class="chip pass">Pass</span><span class="chip review">Review</span><span class="chip fail">Fail</span></div></div>
+    </div>
+    <p class="muted small" style="margin-top:10px">Your diff is analysed by this DiffVerdict server. Nothing is sent anywhere else, unless the LLM Review pillar is turned on for this server: then the diff also goes to its model provider.</p>
+  </details>
+
+  <div class="review-grid">
+    <form class="panel" id="review-form" novalidate>
+      <h2>1. The change to review</h2>
+      <div class="label" id="ex-label">Try an example <span class="hint">(one click: loads and reviews it)</span></div>
+      <div class="examples" role="group" aria-labelledby="ex-label">
+        <button type="button" class="btn example" data-example="pass"><span>Clean PR</span><small>tested async client</small></button>
+        <button type="button" class="btn example" data-example="review"><span>Needs a human</span><small>untested new feature</small></button>
+        <button type="button" class="btn example" data-example="fail"><span>Dangerous PR</span><small>SQL injection</small></button>
+      </div>
+      <label for="sample">Or pick one of the labelled mock PRs <span class="hint" id="sample-count"></span></label>
+      <select id="sample" style="width:100%"><option value="">Choose a sample…</option></select>
+
+      <label for="title">PR title <span class="hint">(optional, but vague or WIP titles are flagged)</span></label>
+      <input type="text" id="title" autocomplete="off" placeholder="feat(api): add search endpoint">
+      <label for="desc">PR description <span class="hint">(say what changed and <i>why</i>)</span></label>
+      <textarea id="desc" rows="3" placeholder="Adds ?q= search to the users list because support asked for it (#123). Covered by tests in tests/test_users.py."></textarea>
+
+      <label for="diff">Unified diff <span class="hint">(paste, or drop a .diff / .patch file onto the box)</span></label>
+      <div class="dropzone" id="dropzone">
+        <textarea id="diff" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="diffmeta"
+                  placeholder="diff --git a/app/users.py b/app/users.py&#10;--- a/app/users.py&#10;+++ b/app/users.py&#10;@@ -1,3 +1,4 @@&#10;…"></textarea>
+        <div class="overlay" aria-hidden="true">Drop your .diff or .patch file to load it</div>
+      </div>
+      <div class="row diffmeta">
+        <span id="diffmeta" class="muted"></span>
+        <span class="spacer"></span>
+        <input type="file" id="file" accept=".diff,.patch,.txt,text/plain,text/x-diff,text/x-patch" class="sr-only" tabindex="-1">
+        <button type="button" class="btn small" id="open-file">Open file…</button>
+        <button type="button" class="btn small ghost" id="clear">Clear</button>
+      </div>
+
+      <div class="actions-bar">
+        <button type="submit" class="btn primary" id="run">Review this change</button>
+        <span class="muted small">or press <kbd id="kbd-mod">Ctrl</kbd> + <kbd>Enter</kbd></span>
+        <span class="spacer"></span>
+        <span class="muted small" title="Saved in this browser's localStorage so a reload doesn't lose your work">Input is remembered in this browser</span>
+      </div>
+      <div id="sample-note" class="sample-note" hidden></div>
+
+      <details class="helper" id="diff-help">
+        <summary>How do I get a diff?</summary>
+        <dl>
+          <dt>Your current branch (local git)</dt>
+          <dd><div class="codeblock"><pre>git diff main...HEAD &gt; pr.diff</pre></div>
+            <p class="muted small">Three dots = only the changes made on your branch since it left <code>main</code>. Add <code>| pbcopy</code> (macOS) or <code>| xclip -sel clip</code> (Linux) instead of <code>&gt; pr.diff</code> to copy it straight to the clipboard.</p></dd>
+          <dt>Including uncommitted work</dt>
+          <dd><div class="codeblock"><pre>git diff main &gt; pr.diff</pre></div></dd>
+          <dt>A GitHub pull request (GitHub CLI)</dt>
+          <dd><div class="codeblock"><pre>gh pr diff 123 &gt; pr.diff</pre></div>
+            <p class="muted small">Or add <code>.diff</code> to the PR's URL in your browser: <code>https://github.com/OWNER/REPO/pull/123.diff</code></p></dd>
+          <dt>A GitLab merge request</dt>
+          <dd><div class="codeblock"><pre>glab mr diff 123 &gt; mr.diff</pre></div>
+            <p class="muted small">Or add <code>.diff</code> to the MR's URL: <code>https://gitlab.com/GROUP/PROJECT/-/merge_requests/123.diff</code></p></dd>
+          <dt>Skip the browser entirely</dt>
+          <dd><div class="codeblock"><pre>python3 -m diffverdict review --git main...HEAD</pre></div>
+            <p class="muted small">See the <a href="#ci">Use it in CI</a> tab for every integration.</p></dd>
+        </dl>
+      </details>
+    </form>
+
+    <section class="panel" id="result" aria-labelledby="result-h" tabindex="-1">
+      <h2 id="result-h" tabindex="-1">2. The verdict</h2>
+      <div id="result-live" aria-live="polite" aria-atomic="false"></div>
+      <div id="result-body"></div>
+    </section>
+  </div>
+</section>
+
+<!-- ============================== CI ============================== -->
+<section role="tabpanel" id="view-ci" aria-labelledby="tab-ci" hidden>
+  <div class="panel">
+    <h2>Use DiffVerdict where your PRs live</h2>
+    <p class="muted">The browser is for trying it out. In day-to-day use DiffVerdict runs as a required check on every pull request, as a CLI, or as tools for Claude and other AI agents. Every option below uses the same engine and reads <code>diffverdict.toml</code> from your repository root, so you tune the gate in one place.</p>
+    <div class="exitcodes" aria-label="Exit codes">
+      <div><b class="code ok">0</b><span class="chip pass">Pass</span> <span class="small">safe to merge on green CI</span></div>
+      <div><b class="code warn">2</b><span class="chip review">Review</span> <span class="small">a human must sign off</span></div>
+      <div><b class="code bad">1</b><span class="chip fail">Fail</span> <span class="small">must not merge</span></div>
+    </div>
+    <p class="muted small">Exit codes of <code>diffverdict review</code>, so any CI system can gate on them. Replace <code>&lt;your-org&gt;</code> below with where you host DiffVerdict.</p>
+  </div>
+  <div class="ci-grid" style="margin-top:16px">
+    <div class="subtabs" role="tablist" aria-label="Integrations" aria-orientation="vertical" id="ci-tabs"></div>
+    <div class="panel ci-panel" id="ci-panel" role="tabpanel" tabindex="0"></div>
+  </div>
+</section>
+
+<!-- ============================== BENCHMARK ============================== -->
+<section role="tabpanel" id="view-benchmark" aria-labelledby="tab-benchmark" hidden>
+  <div class="panel">
+    <div class="bench-head">
+      <div>
+        <h2>How accurate is DiffVerdict?</h2>
+        <p class="muted">The benchmark replays every labelled mock PR bundled with DiffVerdict through the current engine and compares its decision with the label a human gave it (pass, review or fail). It runs live on this server, so it always reflects the rules and config you are running.</p>
+      </div>
+      <div class="row"><button class="btn" id="bench-run" type="button">Re-run benchmark</button></div>
+    </div>
+    <div id="bench-live" aria-live="polite"></div>
+    <div id="bench"></div>
+  </div>
+</section>
+
+<!-- ============================== BACKTEST ============================== -->
+<section role="tabpanel" id="view-backtest" aria-labelledby="tab-backtest" hidden>
+  <div class="panel">
+    <div class="bench-head">
+      <div>
+        <h2>Backtests on real pull requests</h2>
+        <p class="muted">A backtest runs DiffVerdict over pull requests that were already merged (or rejected) in real repositories and compares its decision with what actually happened afterwards: was the PR reverted, did it cause an incident, did reviewers push back? Each saved run appears below as a card.</p>
+      </div>
+      <div class="row"><button class="btn" id="bt-reload" type="button">Reload</button></div>
+    </div>
+    <div id="bt-live" aria-live="polite"></div>
+  </div>
+  <div id="backtest"></div>
+</section>
+</main>
+<footer>DiffVerdict runs entirely offline: no external scripts, fonts or trackers. JSON API: <code>POST /api/review</code>, <code>GET /api/samples</code>, <code>GET /api/benchmark</code>, <code>GET /api/backtest</code>.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<dialog id="copy-dialog" aria-labelledby="copy-dialog-h">
+  <form method="dialog">
+    <h2 id="copy-dialog-h">Copy this text</h2>
+    <p class="muted small">This browser blocked clipboard access. The text is selected: press <kbd class="mod">Ctrl</kbd> + <kbd>C</kbd> to copy it.</p>
+    <label for="copy-text" class="sr-only">Text to copy</label>
+    <textarea id="copy-text" readonly rows="14"></textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn primary" value="close">Done</button></div>
+  </form>
+</dialog>
+
+<script>
+"use strict";
+/* ============================== helpers ============================== */
+const $ = (s, root = document) => root.querySelector(s);
+const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const store = {
+  get(k, d = null) { try { const v = localStorage.getItem("diffverdict." + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("diffverdict." + k, JSON.stringify(v)); } catch { /* quota or disabled */ } },
+  del(k) { try { localStorage.removeItem("diffverdict." + k); } catch { /* ignore */ } },
+};
+const DECISIONS = ["pass", "review", "fail"];
+const SEVERITIES = ["critical", "high", "medium", "low", "info"];
+const PILLARS = {
+  security: {title: "Security", what: "Secrets and tokens, SQL and command injection, unsafe deserialization, XSS, SSRF, TLS turned off, weak password hashing, CSRF or JWT checks disabled, public cloud resources, risky CI workflows and privileged containers."},
+  risk: {title: "Risk & Blast Radius", what: "How big and how dangerous the change is: size, spread, sensitive areas (auth, payments, crypto), migrations, CI, infra and dependency changes, and removed validation or authorisation guards. It also sets the risk level, which raises the score needed to pass."},
+  quality: {title: "Code Quality", what: "Long or complex functions, deep nesting, broad or silent exception handling, debug leftovers, linter suppressions, commented-out code and copy-paste duplication."},
+  testing: {title: "Testing", what: "New code without tests, removed, skipped, assertion-less or tautological tests, and tests deleted together with the code they guard."},
+  documentation: {title: "Documentation & Intent", what: "WIP or vague titles, a missing description or missing 'why', and undocumented public symbols. Reviewers need intent to judge a change."},
+  ai_hygiene: {title: "AI Hygiene", what: "Signs of unreviewed AI output: pasted chat transcripts or markdown fences in source, stubs and placeholders, placeholder credentials, narrating comments, over-commenting, unused imports and fake tests."},
+  llm_review: {title: "LLM Review", what: "Optional, off unless enabled on the server: a model reads the diff for semantic problems rules can't see, such as a missing authorisation or tenant check. On its own it can ask for a human but cannot fail a PR."},
+  agent_eval: {title: "Agent Reliability", what: "Only when a PR changes an AI agent or eval results are supplied: agent-eval-kit pass rate, pass^k, safety failures, regressions against a baseline and weakened eval suites."},
+};
+const VERDICT = {
+  pass: {word: "PASS", meaning: "Safe to merge on green CI",
+         sub: "No gate tripped and the score clears the bar for this risk level. Merge once your normal CI is green.", exit: 0},
+  review: {word: "REVIEW", meaning: "A human must sign off",
+           sub: "Nothing here is clearly dangerous, but something needs a person's judgement before merging. Start with the reasons below.", exit: 2},
+  fail: {word: "FAIL", meaning: "Must not merge",
+         sub: "DiffVerdict found a problem that has to be fixed first. Fix the findings below and review again.", exit: 1},
+};
+const ICONS = {
+  pass: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
+  review: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path fill="currentColor" d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>',
+  fail: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+const EXAMPLES = {pass: "g03_async_client_tested", review: "h18_untested_feature", fail: "g01_rails_sqli"};
+// used when the benchmark corpus is not bundled (e.g. a pip install): a small, self-contained risky change
+const FALLBACK_EXAMPLE = {
+  title: "feat(users): search by name",
+  description: "Adds ?q= name search to the users endpoint because support asked for it.",
+  diff: [
+    "diff --git a/app/users.py b/app/users.py",
+    "--- a/app/users.py",
+    "+++ b/app/users.py",
+    "@@ -1,5 +1,7 @@",
+    " from flask import request",
+    " from .db import db",
+    " ",
+    " def search_users():",
+    "-    return db.execute(\"SELECT * FROM users LIMIT 50\").fetchall()",
+    "+    q = request.args.get(\"q\", \"\")",
+    "+    sql = f\"SELECT * FROM users WHERE name LIKE '%{q}%' LIMIT 50\"",
+    "+    return db.execute(sql).fetchall()",
+    "",
+  ].join("\n"),
+};
+
+const pct = (v) => v == null || v === "" ? "n/a" : Math.round(v * 1000) / 10 + "%";
+const scoreColor = (s, floor = 60) => s >= 75 ? "var(--bar-pass)" : s >= floor ? "var(--bar-review)" : "var(--bar-fail)";
+const decisionChip = (d) => DECISIONS.includes(d) ? `<span class="chip ${d}">${esc(d)}</span>` : `<span class="chip">${esc(d ?? "n/a")}</span>`;
+const safeUrl = (u) => /^https?:\/\//i.test(String(u || "")) ? String(u) : null;
+
+let toastTimer;
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+}
+function execCopy(text) {
+  const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", "");
+  ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+  let ok = false; try { ok = document.execCommand("copy"); } catch { ok = false; }
+  ta.remove(); return ok;
+}
+async function copyText(text, what = "Copied") {
+  try {
+    if (!navigator.clipboard || !window.isSecureContext) throw new Error("no async clipboard");  // e.g. http on a LAN host
+    await navigator.clipboard.writeText(text);
+    return toast(what + " to the clipboard");
+  } catch { /* fall through */ }
+  if (execCopy(text)) return toast(what + " to the clipboard");
+  // clipboard blocked: show the text pre-selected so the user can copy it by hand
+  const dlg = $("#copy-dialog"), ta = $("#copy-text");
+  ta.value = text;
+  if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  ta.focus(); ta.select(); ta.scrollTop = 0;
+}
+function download(name, text, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([text], {type}));
+  const a = Object.assign(document.createElement("a"), {href: url, download: name});
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+// add a "Copy" button to every <div class="codeblock"> under root
+function wireCodeblocks(root) {
+  $$(".codeblock", root).forEach(cb => {
+    if ($(".copy", cb)) return;
+    const b = Object.assign(document.createElement("button"), {type: "button", className: "btn small copy", textContent: "Copy"});
+    b.setAttribute("aria-label", "Copy snippet");
+    b.onclick = () => copyText($("pre", cb).textContent, "Snippet copied");
+    cb.appendChild(b);
+  });
+}
+async function getJSON(url) {
+  const r = await fetch(url, {headers: {"Accept": "application/json"}});
+  let body = null; try { body = await r.json(); } catch { /* non-JSON */ }
+  if (!r.ok) throw new Error((body && body.error) || `${r.status} ${r.statusText}`);
+  return body;
+}
+
+/* Sortable table. cols: [{key, label, num?, nosort?, sort?(row), render(row), cls?}] ; state: {key, dir} */
+function sortRows(cols, rows, state) {
+  const col = cols.find(c => c.key === state.key); if (!col) return rows;
+  const val = col.sort || ((r) => r[col.key]);
+  return [...rows].sort((a, b) => {
+    const x = val(a), y = val(b);
+    if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+    const c = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), undefined, {numeric: true});
+    return state.dir === "desc" ? -c : c;
+  });
+}
+function tableHTML(cols, rows, state, rowClass = () => "", limit = Infinity) {
+  const sorted = sortRows(cols, rows, state).slice(0, limit);
+  const head = cols.map(c => {
+    const active = c.key === state.key;
+    const aria = active ? ` aria-sort="${state.dir === "desc" ? "descending" : "ascending"}"` : "";
+    const arrow = active ? (state.dir === "desc" ? "▼" : "▲") : "↕";
+    return c.nosort ? `<th scope="col" class="${c.num ? "num" : ""}">${c.label}</th>`
+      : `<th scope="col" class="${c.num ? "num" : ""}"${aria}><button type="button" class="sort" data-sort="${c.key}">${c.label}<span class="arrow" aria-hidden="true">${arrow}</span></button></th>`;
+  }).join("");
+  const body = sorted.map(r => `<tr class="${rowClass(r)}">${cols.map(c => `<td class="${c.num ? "num " : ""}${c.cls || ""}">${c.render(r)}</td>`).join("")}</tr>`).join("");
+  return `<div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function bindSort(container, state, rerender) {
+  container.addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-sort]"); if (!b || !container.contains(b)) return;
+    const k = b.dataset.sort;
+    if (state.key === k) state.dir = state.dir === "asc" ? "desc" : "asc"; else { state.key = k; state.dir = "asc"; }
+    rerender();
+    const again = container.querySelector(`button[data-sort="${CSS.escape(k)}"]`); if (again) again.focus();
+  });
+}
+
+/* ============================== theme ============================== */
+const THEMES = ["auto", "light", "dark"];
+function applyTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+  const label = {auto: "Auto", light: "Light", dark: "Dark"}[t];
+  $("#theme").textContent = "Theme: " + label;
+  $("#theme").setAttribute("aria-label", "Theme: " + label + (t === "auto" ? " (follows system)" : "") + ". Click to change.");
+}
+let theme = store.get("theme", "auto"); if (!THEMES.includes(theme)) theme = "auto";
+applyTheme(theme);
+$("#theme").onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; store.set("theme", theme); applyTheme(theme); };
+
+/* ============================== tabs ============================== */
+const VIEWS = ["review", "ci", "benchmark", "backtest"];
+const tabs = $$('.tabs [role="tab"]');
+function showView(view, focus = false) {
+  if (!VIEWS.includes(view)) view = "review";
+  tabs.forEach(t => {
+    const on = t.dataset.view === view;
+    t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+    $("#" + t.getAttribute("aria-controls")).hidden = !on;
+    if (on && focus) t.focus();
+  });
+  if (location.hash.slice(1) !== view) history.replaceState(null, "", "#" + view);
+  if (view === "benchmark") loadBench();
+  if (view === "backtest") loadBacktest();
+  if (view === "ci") renderCI();
+}
+tabs.forEach((t, i) => {
+  t.addEventListener("click", () => showView(t.dataset.view));
+  t.addEventListener("keydown", (e) => {
+    const n = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (n) { e.preventDefault(); showView(tabs[(i + n + tabs.length) % tabs.length].dataset.view, true); }
+    else if (e.key === "Home") { e.preventDefault(); showView(tabs[0].dataset.view, true); }
+    else if (e.key === "End") { e.preventDefault(); showView(tabs[tabs.length - 1].dataset.view, true); }
+  });
+});
+window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+document.addEventListener("click", (e) => {  // in-page links like <a href="#ci">
+  const a = e.target.closest('a[href^="#"]');
+  if (a && VIEWS.includes(a.getAttribute("href").slice(1))) { e.preventDefault(); showView(a.getAttribute("href").slice(1)); window.scrollTo(0, 0); }
+});
+
+/* ============================== review: input ============================== */
+let currentSample = null;   // {id, expected, acceptable, notes} when the input came from the corpus
+let lastReport = null;
+let corpusIds = new Set();
+
+$("#kbd-mod").textContent = isMac ? "⌘" : "Ctrl";
+$$("kbd.mod").forEach(k => k.textContent = isMac ? "⌘" : "Ctrl");
+const how = $("#how");
+if (store.get("howClosed", false)) how.open = false;
+how.addEventListener("toggle", () => store.set("howClosed", !how.open));
+// a click on the summary (mouse, Enter or Space) is the user's own choice: never auto-close after that
+$("summary", how).addEventListener("click", () => store.set("howTouched", true));
+// close "How it works" once, after the first successful review, unless the user opened or closed it themselves
+function autoCloseHow() {
+  if (store.get("howTouched", false) || store.get("howAutoClosed", false)) return;
+  store.set("howAutoClosed", true);
+  how.open = false;
+}
+
+function diffStats(text) {
+  if (!text.trim()) return null;
+  let files = 0, add = 0, del = 0, hunks = 0;
+  for (const l of text.split("\n")) {
+    if (l.startsWith("diff --git ")) files++;
+    else if (l.startsWith("+++ ") || l.startsWith("--- ")) continue;   // file headers, not content
+    else if (l.startsWith("@@")) hunks++;
+    else if (l.startsWith("+")) add++;
+    else if (l.startsWith("-")) del++;
+  }
+  if (!files) files = (text.match(/^\+\+\+ /gm) || []).length;
+  return {files, add, del, hunks, looksLikeDiff: files > 0 && (hunks > 0 || /^Binary files /m.test(text) || /^(new|deleted) file mode/m.test(text) || /^rename from /m.test(text))};
+}
+function updateDiffMeta() {
+  const s = diffStats($("#diff").value), el = $("#diffmeta");
+  if (!s) { el.className = "muted"; el.textContent = "No diff yet."; return; }
+  if (!s.looksLikeDiff) { el.className = "warn"; el.textContent = "This doesn't look like a unified diff (no 'diff --git' / '+++' and '@@' lines). Use git diff output."; return; }
+  el.className = "muted";
+  el.textContent = `${s.files} file${s.files === 1 ? "" : "s"} · +${s.add} −${s.del} lines · ${s.hunks} hunk${s.hunks === 1 ? "" : "s"}`;
+}
+let saveTimer;
+function saveInput() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => store.set("input", {title: $("#title").value, desc: $("#desc").value, diff: $("#diff").value,
+                                                     sample: currentSample}), 300);
+}
+function setInput({title = "", description = "", diff = ""}, sample = null) {
+  $("#title").value = title; $("#desc").value = description; $("#diff").value = diff;
+  currentSample = sample; showSampleNote(); updateDiffMeta(); saveInput(); checkStale();
+}
+["#title", "#desc", "#diff"].forEach(s => $(s).addEventListener("input", () => {
+  if (s === "#diff" && currentSample) { currentSample = null; showSampleNote(); $("#sample").value = ""; }
+  if (s === "#diff") updateDiffMeta();
+  saveInput(); checkStale();
+}));
+// the result on screen belongs to the input that was reviewed: when the input changes, say so
+const inputKey = () => [$("#title").value, $("#desc").value, $("#diff").value].join("\0");
+let lastInputKey = null, stale = false;
+function checkStale() {
+  if (!lastReport || lastInputKey === null) return;
+  const changed = inputKey() !== lastInputKey;
+  if (changed === stale) return;   // announce once per stale period
+  stale = changed;
+  $("#result-body").classList.toggle("stale", stale);
+  const old = $("#stale-note"); if (old) old.remove();
+  if (stale) $("#result-live").insertAdjacentHTML("afterbegin", `<div class="notice warn" id="stale-note" role="status">Input changed since this review. The verdict below is for the previous input.
+    <button type="button" class="btn small" data-rerun>Review again</button></div>`);
+}
+function showSampleNote(rep) {
+  const n = $("#sample-note");
+  if (!currentSample) { n.hidden = true; n.innerHTML = ""; return; }
+  n.hidden = false;
+  const c = currentSample;
+  let verdict = "";
+  if (rep) {
+    const ok = rep.decision === c.expected || (c.acceptable || []).includes(rep.decision);
+    verdict = rep.decision === c.expected ? ` <b class="ok">DiffVerdict agrees.</b>`
+      : ok ? ` <b class="warn">DiffVerdict said ${esc(rep.decision.toUpperCase())}, which is an accepted alternative.</b>`
+           : ` <b class="bad">DiffVerdict disagrees (${esc(rep.decision.toUpperCase())}).</b>`;
+  }
+  n.className = "sample-note notice";
+  n.innerHTML = `<b>Mock PR <code>${esc(c.id)}</code></b>: a human labelled it ${decisionChip(c.expected)}${verdict}
+    ${c.notes ? `<div class="muted small" style="margin-top:4px">Label note: ${esc(c.notes)}</div>` : ""}`;
+}
+
+async function loadSamples() {
+  let list = [];
+  try { list = await getJSON("/api/samples"); } catch { list = []; }
+  corpusIds = new Set(list.map(c => c.id));
+  if (!list.length) {
+    $("#sample").disabled = true; $("#sample-count").textContent = "(no corpus bundled with this install)";
+    // only the built-in example is available: don't offer buttons that would all load the same diff
+    $$("[data-example]").forEach(b => { if (b.dataset.example !== "fail") b.hidden = true; });
+    return;
+  }
+  $("#sample-count").textContent = `(${list.length} bundled, each with a human label)`;
+  const groups = {};
+  list.forEach(c => (groups[c.set] ||= []).push(c));
+  for (const [set, items] of Object.entries(groups)) {
+    const g = document.createElement("optgroup"); g.label = `${set} set`;
+    items.forEach(c => { const o = document.createElement("option"); o.value = c.id;
+      o.textContent = `${c.title || c.id}  [labelled ${c.expected}]`; g.appendChild(o); });
+    $("#sample").appendChild(g);
+  }
+  if (currentSample && corpusIds.has(currentSample.id)) $("#sample").value = currentSample.id;
+}
+async function loadSample(id, andRun = true) {
+  try {
+    const c = await getJSON("/api/samples/" + encodeURIComponent(id));
+    setInput(c, {id: c.id, expected: c.expected, acceptable: c.acceptable || [], notes: c.notes || ""});
+    $("#sample").value = c.id;
+    if (andRun) await run();
+    return true;
+  } catch { return false; }
+}
+$("#sample").addEventListener("change", (e) => { if (e.target.value) loadSample(e.target.value); });
+$$("[data-example]").forEach(b => b.addEventListener("click", async () => {
+  const id = EXAMPLES[b.dataset.example];
+  if (corpusIds.has(id) && await loadSample(id)) return;
+  setInput(FALLBACK_EXAMPLE); $("#sample").value = ""; run();
+}));
+
+// files: picker + drag and drop
+async function loadFile(file) {
+  if (!file) return;
+  if (file.size > 5 * 1024 * 1024) { toast("That file is larger than the 5 MB limit"); return; }
+  const text = await file.text();
+  $("#diff").value = text; currentSample = null; showSampleNote(); $("#sample").value = "";
+  updateDiffMeta(); saveInput(); checkStale(); toast(`Loaded ${file.name}`);
+  $("#diff").focus();
+}
+$("#open-file").onclick = () => $("#file").click();
+$("#file").addEventListener("change", (e) => { loadFile(e.target.files[0]); e.target.value = ""; });
+const dz = $("#dropzone");
+let dragDepth = 0;
+const hasFiles = (e) => Array.from(e.dataTransfer?.types || []).includes("Files");
+window.addEventListener("dragover", (e) => { if (hasFiles(e)) e.preventDefault(); });  // never navigate away to a dropped file
+window.addEventListener("drop", (e) => { if (hasFiles(e)) { e.preventDefault(); if (!dz.contains(e.target)) loadFile(e.dataTransfer.files[0]); } });
+dz.addEventListener("dragenter", (e) => { if (hasFiles(e)) { dragDepth++; dz.classList.add("dragging"); } });
+dz.addEventListener("dragleave", () => { if (--dragDepth <= 0) { dragDepth = 0; dz.classList.remove("dragging"); } });
+dz.addEventListener("drop", (e) => { dragDepth = 0; dz.classList.remove("dragging"); if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); loadFile(e.dataTransfer.files[0]); } });
+
+$("#clear").onclick = () => {
+  lastReport = null; lastInputKey = null; setInput({}); $("#sample").value = ""; store.del("input"); renderEmpty(); $("#diff").focus();
+};
+$("#review-form").addEventListener("submit", (e) => { e.preventDefault(); run(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && !$("#view-review").hidden) { e.preventDefault(); run(); }
+  if (e.key === "Escape") closeTips(true);
+});
+// pillar "?" tips: click or tap toggles them (hover still previews with a mouse); Esc or a click elsewhere closes them
+function closeTips(refocus = false, except = null) {
+  $$(".tip.open").forEach(t => {
+    if (t === except) return;
+    t.classList.remove("open");
+    const b = $("button", t); b.setAttribute("aria-expanded", "false");
+    if (refocus && t.contains(document.activeElement)) b.focus();
+  });
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".tip > button");
+  closeTips(false, b ? b.parentElement : null);
+  if (!b) return;
+  const t = b.parentElement, open = !t.classList.contains("open");
+  t.classList.toggle("open", open); b.setAttribute("aria-expanded", String(open));
+});
+// buttons inside the live notices: "Review anyway" (non-diff input) and "Review again" (stale result)
+$("#result-live").addEventListener("click", (e) => {
+  if (e.target.closest("[data-force]")) run(true);
+  else if (e.target.closest("[data-rerun]")) run();
+});
+
+/* ============================== review: run + render ============================== */
+let running = false;
+// any line a unified diff would have; plain text, a URL or git log output has none of them
+const looksLikeDiff = (text) => /^(diff --git |--- |\+\+\+ |@@)/m.test(text);
+async function run(force = false) {
+  if (running) return;
+  const diff = $("#diff").value;
+  if (!diff.trim()) {
+    renderMessage("Paste a diff first, drop a .diff file onto the box, or click one of the examples.", "warn");
+    $("#diff").focus(); return;
+  }
+  if (!force && !looksLikeDiff(diff)) {
+    renderMessage("This doesn't look like a unified diff: there are no 'diff --git', '---', '+++' or '@@' lines, so DiffVerdict would have no code to review. Paste the output of git diff instead.",
+                  "warn", '<button type="button" class="btn small" data-force>Review anyway</button>');
+    return;
+  }
+  running = true;
+  const fromForm = $("#review-form").contains(document.activeElement);
+  const key = inputKey();
+  const btn = $("#run"); btn.disabled = true; btn.innerHTML = '<span class="spinner" aria-hidden="true"></span> Reviewing…';
+  $("#result").setAttribute("aria-busy", "true");
+  $("#result-body").classList.add("loading");
+  try {
+    const r = await fetch("/api/review", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({diff, title: $("#title").value, description: $("#desc").value})});
+    let rep = null; try { rep = await r.json(); } catch { /* ignore */ }
+    if (!r.ok) { renderMessage("The review failed: " + ((rep && rep.error) || r.status + " " + r.statusText), "error"); return; }
+    lastReport = rep; lastInputKey = key;
+    renderReport(rep);
+    showSampleNote(rep);
+    checkStale();   // the input may have been edited while the review ran
+    autoCloseHow();
+    if (window.matchMedia("(max-width: 1080px)").matches) {
+      $("#result").scrollIntoView({behavior: "smooth", block: "start"});
+      // keyboard and screen-reader users land on the result instead of the form far above it
+      if (fromForm) $("#result-h").focus({preventScroll: true});
+    }
+  } catch (err) {
+    renderMessage("Could not reach the DiffVerdict server (" + err.message + "). Is it still running?", "error");
+  } finally {
+    running = false; btn.disabled = false; btn.textContent = "Review this change";
+    $("#result").removeAttribute("aria-busy");
+    $("#result-body").classList.remove("loading");
+  }
+}
+function renderMessage(msg, kind, extra = "") {
+  $("#result-live").innerHTML = `<div class="notice ${kind}" role="${kind === "error" ? "alert" : "status"}">${esc(msg)}${extra ? " " + extra : ""}</div>`;
+  if (stale) { stale = false; checkStale(); }   // the message replaced the stale note: put it back
+}
+function renderEmpty() {
+  stale = false; $("#result-body").classList.remove("stale");
+  $("#result-live").innerHTML = "";
+  $("#result-body").innerHTML = `
+    <p class="muted">Paste a diff and press <b>Review this change</b>, or click an example on the left. Here's how to read the result:</p>
+    <div class="legend">
+      ${DECISIONS.map(d => `<div class="item"><span class="chip ${d}">${VERDICT[d].word}</span>
+        <p><b>${VERDICT[d].meaning}.</b> <span class="muted">${esc(VERDICT[d].sub)} In CI it exits with code ${VERDICT[d].exit}.</span></p></div>`).join("")}
+    </div>
+    <p class="muted small" style="margin-top:12px">The <b>score</b> (0 to 100) is the weighted average of the pillar scores. It is a guide, not the decision: a single blocking finding fails a PR even when the score is high.</p>`;
+}
+
+const findingState = {pillar: "all", sevs: new Set(SEVERITIES), q: ""};
+const textColor = (s, floor = 60) => s >= 75 ? "var(--pass)" : s >= floor ? "var(--review)" : "var(--fail)";   // text: AA on panels
+const pillarTitle = (name) => (PILLARS[name] || {title: name}).title;
+// same bands as reporters.py _jit(), so the UI and the Markdown comment agree
+const jitBand = (p) => p >= 0.5 ? "high" : p >= 0.25 ? "elevated" : "low";
+// only touch the engine's own wording; the rest of the reason text stays as the CLI and the Markdown print it
+function reasonHTML(r, decision) {
+  const m = /^\[(PASS|REVIEW|FAIL)\]\s*(.*)$/s.exec(r);
+  let chip = '<span class="chip plain">note</span>', text = r;
+  if (m) { chip = decisionChip(m[1].toLowerCase()); text = m[2]; }
+  else if (decision === "pass") chip = decisionChip("pass");
+  const floor = /^(Pillar\(s\) below floor \d+: )(.*)$/s.exec(text);
+  if (floor) {
+    const named = floor[2].replace(/\b([a-z_]+)=(\d+)/g, (all, k, v) => PILLARS[k] ? `${PILLARS[k].title} ${v}` : all);
+    return `<li>${chip}<span title="${esc(r)}">${esc(floor[1] + named)}</span></li>`;
+  }
+  return `<li>${chip}<span>${esc(text)}</span></li>`;
+}
+function renderReport(rep) {
+  $("#ver").textContent = "engine v" + rep.engine_version; $("#ver").hidden = false;
+  const d = DECISIONS.includes(rep.decision) ? rep.decision : "review";
+  const V = VERDICT[d];
+  const st = rep.stats || {};
+  const empty = st.files === 0;   // no file changes: the engine passes an empty PR, but nothing was reviewed
+  const tPass = rep.thresholds?.pass ?? 75, tReview = rep.thresholds?.review ?? 55;
+  const passUnreachable = tPass > 100;
+  const findings = rep.pillars.flatMap(p => p.findings.map(f => ({...f, pillar: f.pillar || p.name})));
+  const blockerList = Array.isArray(rep.blockers) ? rep.blockers : [];   // the engine's list: low-confidence findings never block
+  const score = Number(rep.score);
+  const overridden = !empty && ((d === "fail" && score >= tReview) || (d === "review" && score >= tPass));
+
+  const reasons = (rep.reasons || []).map(r => reasonHTML(r, d)).join("");
+  let scoreNote = "";
+  if (d === "fail" && score >= tReview) scoreNote = "The score alone would not fail this PR: a gate did. Gates only make the decision stricter, so one serious finding outweighs a good average.";
+  else if (d === "review" && score >= tPass) scoreNote = "The score clears the pass bar, but a gate asks for a human anyway (see the reasons).";
+  if (passUnreachable) scoreNote = (scoreNote ? scoreNote + " " : "") + "This change is critical-risk, so it can never pass unattended.";
+
+  const zoneR = Math.min(100, Math.max(0, tReview)), zoneP = Math.min(100, Math.max(zoneR, tPass));
+  const gauge = `<div class="gauge${overridden ? " overridden" : ""}" role="img" aria-label="Score ${score.toFixed(1)} of 100${overridden ? `, overridden by a gate: the decision is ${V.word}` : ""}. Below ${tReview} fails, ${passUnreachable ? "pass is not possible at this risk level" : "at least " + tPass + " can pass"}.">
+      <div class="track">
+        <i style="width:${zoneR}%;background:var(--bar-fail)"></i>
+        <i style="width:${zoneP - zoneR}%;background:var(--bar-review)"></i>
+        <i style="width:${100 - zoneP}%;background:var(--bar-pass)"></i>
+        <span class="marker" style="left:${Math.min(100, Math.max(0, score))}%"></span>
+      </div>
+      <div class="zones" aria-hidden="true">
+        <span style="width:${zoneR}%">fail &lt; ${tReview}</span>
+        <span style="width:${zoneP - zoneR}%">review${passUnreachable ? " (no unattended pass at critical risk)" : ` ${tReview}–${tPass}`}</span>
+        ${passUnreachable ? "" : `<span style="width:${100 - zoneP}%">pass ≥ ${tPass}</span>`}
+      </div>
+      <div class="muted small">The pass bar depends on the risk level (this change: <b>${esc(rep.risk_level)}</b>).</div>
+    </div>`;
+
+  const pillarCards = rep.pillars.map(p => {
+    const info = PILLARS[p.name] || {title: p.name, what: ""};
+    const n = p.findings.length, low = p.score < 60;
+    const tid = "tip-" + p.name;
+    return `<div class="pcard${low ? " low-score" : ""}">
+      <div class="head"><span class="name">${esc(info.title)}</span>
+        ${info.what ? `<span class="tip"><button type="button" aria-expanded="false" aria-controls="${esc(tid)}" aria-label="What does ${esc(info.title)} check?">?</button><span class="tipbody" id="${esc(tid)}">${esc(info.what)}</span></span>` : ""}
+        <span class="score" style="color:${textColor(p.score)}">${Math.round(p.score)}</span></div>
+      <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.score)}" aria-label="${esc(info.title)} score"><i style="width:${Math.max(0, Math.min(100, p.score))}%;background:${scoreColor(p.score)}"></i></div>
+      <div class="weight">${Math.round(p.weight * 100)}% of the score${low ? ' · <b class="bad">below the floor of 60</b>' : ""}</div>
+      <div class="summary">${esc(p.summary)}</div>
+      ${n ? `<button type="button" class="btn small" data-pillar-filter="${esc(p.name)}">Show ${n} finding${n === 1 ? "" : "s"}</button>` : `<span class="small ok">No findings</span>`}
+    </div>`;
+  }).join("");
+
+  const blockersHTML = blockerList.length ? `<div class="blockers"><h4>Blocking finding${blockerList.length === 1 ? "" : "s"}</h4><ul>${blockerList.map(f =>
+    `<li><div class="loc">${esc(f.file ? f.file + (f.line ? ":" + f.line : "") : "whole PR")}</div><div><b>${esc(f.message)}</b></div>${
+      f.suggestion ? `<div class="fix"><b>Fix:</b> ${esc(f.suggestion)}</div>` : ""}</li>`).join("")}</ul></div>` : "";
+
+  const jit = typeof st.jit_risk === "number" ? st.jit_risk : null;
+  const card = empty ? `
+    <div class="verdict none">
+      <div class="icon"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 12h12"/></svg></div>
+      <div><p class="word">Nothing to review</p><p class="meaning">No file changes were found in the input, so no code was checked.</p>
+        <p class="sub">The engine answers ${V.word} for an input without file changes (CI exit code ${V.exit}), but that says nothing about your code. Paste the output of <code>git diff</code> to review a change.</p></div>
+    </div>` : `
+    <div class="verdict ${d}">
+      <div class="icon">${ICONS[d]}</div>
+      <div><p class="word">${V.word}</p><p class="meaning">${V.meaning}</p><p class="sub">${esc(scoreNote || V.sub)}</p></div>
+      <div class="scorebox${overridden ? " overridden" : ""}"><b>${score.toFixed(1)}</b><span>score / 100</span>${overridden ? '<span class="why">overridden by a gate</span>' : ""}</div>
+    </div>
+    ${gauge}`;
+
+  findingState.pillar = "all"; findingState.sevs = new Set(SEVERITIES); findingState.q = "";
+  stale = false;
+  const nf = `${findings.length} finding${findings.length === 1 ? "" : "s"}`;
+  const live = empty ? `Review finished: nothing to review. The input contained no file changes. ${nf}.`
+    : `Review finished: ${V.word}. ${V.meaning}. Score ${score.toFixed(1)} out of 100, ${nf}.`;
+  // clear, then set on the next frame: screen readers don't re-announce identical text
+  $("#result-live").innerHTML = "";
+  requestAnimationFrame(() => { $("#result-live").insertAdjacentHTML("beforeend", `<span class="sr-only">${esc(live)}</span>`); });
+  $("#result-body").classList.remove("stale");
+  $("#result-body").innerHTML = `
+    ${card}
+    <div class="statline">
+      <span>Risk level <b>${esc(rep.risk_level)}</b></span>
+      <span><b>${st.files ?? "?"}</b> file${st.files === 1 ? "" : "s"}</span>
+      <span><b class="ok">+${st.additions ?? 0}</b> <b class="bad">−${st.deletions ?? 0}</b></span>
+      <span><b>${findings.length}</b> finding${findings.length === 1 ? "" : "s"}${blockerList.length ? `, <b class="bad">${blockerList.length} blocking</b>` : ""}</span>
+      ${st.suppressed ? `<span title="Findings waived by suppressions in diffverdict.toml or inline comments"><b>${st.suppressed}</b> waived</span>` : ""}
+      ${jit !== null ? `<span title="Estimated chance that this change causes a defect (the just-in-time defect-risk model, from size, spread and history)">Defect risk <b>${Math.round(jit * 100)}%</b> (${jitBand(jit)})</span>` : ""}
+      <span>CI exit code <b>${V.exit}</b></span>
+    </div>
+    <div class="section-title"><h3>Why this verdict</h3></div>
+    <ul class="reasons">${reasons}</ul>
+    ${blockersHTML}
+    <div class="result-actions">
+      <button type="button" class="btn" id="copy-md">Copy as PR comment (Markdown)</button>
+      <button type="button" class="btn" id="dl-json">Download JSON</button>
+    </div>
+    <div class="section-title"><h3>Pillar scores</h3><span class="muted small">Each starts at 100 and loses points per finding (critical 45, high 20, medium 8, low 3). Select <b>?</b> for what a pillar checks.</span></div>
+    <div class="pillars">${pillarCards}</div>
+    <div class="section-title" id="findings-title"><h3>Findings</h3><span class="muted small" id="findings-count" aria-live="polite"></span></div>
+    <div id="findings-area"></div>`;
+
+  $("#copy-md").onclick = () => copyText(rep.markdown || "", "PR comment copied");
+  $("#dl-json").onclick = () => {
+    const {markdown, ...json} = rep;
+    download(`diffverdict-${d}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`, JSON.stringify(json, null, 2));
+  };
+  $$("[data-pillar-filter]").forEach(b => b.onclick = () => {
+    findingState.pillar = b.dataset.pillarFilter; findingState.sevs = new Set(SEVERITIES); findingState.q = "";
+    syncFindingFilters(findings);
+    renderFindingList(findings, blockerList);
+    $("#findings-title").scrollIntoView({behavior: "smooth", block: "start"});
+    const sel = $("#f-pillar"); if (sel) sel.focus({preventScroll: true});
+  });
+  renderFindingsShell(findings, blockerList);
+}
+
+// the filter bar is built once per report; typing or toggling only re-renders the list (keeps IME and caret intact)
+function renderFindingsShell(findings, blockerList) {
+  const area = $("#findings-area");
+  if (!findings.length) {
+    $("#findings-count").textContent = "";
+    area.innerHTML = '<p class="ok">No findings: nothing in this change tripped a rule.</p>'; return;
+  }
+  const fs = findingState;
+  const pillarsWith = [...new Set(findings.map(f => f.pillar))];
+  area.innerHTML = `
+    <div class="filters" role="group" aria-label="Filter findings">
+      <label for="f-pillar" class="sr-only">Pillar</label>
+      <select id="f-pillar"><option value="all">All pillars</option>${pillarsWith.map(p => `<option value="${esc(p)}">${esc(pillarTitle(p))}</option>`).join("")}</select>
+      <span class="sevtoggle" role="group" aria-label="Severities">${SEVERITIES.filter(s => findings.some(f => f.severity === s)).map(s =>
+        `<button type="button" class="toggle" data-sev="${s}" aria-pressed="true">${s}<span class="n"></span></button>`).join("")}</span>
+      <label for="f-q" class="sr-only">Search findings</label>
+      <input type="search" id="f-q" placeholder="Search message, rule, file…" style="flex:1 1 160px;width:auto">
+    </div>
+    <div id="findings-list"></div>`;
+  $("#f-pillar").onchange = (e) => { fs.pillar = e.target.value; syncFindingFilters(findings); renderFindingList(findings, blockerList); };
+  $$("[data-sev]", area).forEach(b => b.onclick = () => {
+    const s = b.dataset.sev; if (fs.sevs.has(s)) fs.sevs.delete(s); else fs.sevs.add(s);
+    syncFindingFilters(findings); renderFindingList(findings, blockerList);
+  });
+  $("#f-q").oninput = (e) => { fs.q = e.target.value; renderFindingList(findings, blockerList); };
+  syncFindingFilters(findings);
+  renderFindingList(findings, blockerList);
+}
+// put the filter state into the existing controls (no rebuild)
+function syncFindingFilters(findings) {
+  const fs = findingState, sel = $("#f-pillar"), q = $("#f-q");
+  if (!sel) return;
+  sel.value = fs.pillar;
+  if (q.value !== fs.q) q.value = fs.q;
+  $$("#findings-area [data-sev]").forEach(b => {
+    const s = b.dataset.sev;
+    b.setAttribute("aria-pressed", String(fs.sevs.has(s)));
+    $(".n", b).textContent = findings.filter(f => f.severity === s && (fs.pillar === "all" || f.pillar === fs.pillar)).length;
+  });
+}
+function renderFindingList(findings, blockerList) {
+  const fs = findingState, q = fs.q.trim().toLowerCase();
+  const isBlocker = (f) => blockerList.some(b => b.rule === f.rule && b.file === f.file && b.line === f.line && b.message === f.message);
+  const shown = findings.filter(f => (fs.pillar === "all" || f.pillar === fs.pillar) && fs.sevs.has(f.severity) &&
+    (!q || [f.message, f.rule, f.file, f.evidence, f.suggestion].some(x => String(x || "").toLowerCase().includes(q))));
+  $("#findings-count").textContent = shown.length === findings.length ? `${findings.length} total` : `showing ${shown.length} of ${findings.length}`;
+  const groups = SEVERITIES.map(sev => {
+    const items = shown.filter(f => f.severity === sev);
+    if (!items.length) return "";
+    return `<div class="sevgroup"><h4><span class="chip ${sev}">${sev}</span> ${items.length} finding${items.length === 1 ? "" : "s"}</h4>
+      ${items.map(f => {
+        const loc = f.file ? f.file + (f.line ? ":" + f.line : "") : "whole PR";
+        return `<article class="finding ${esc(f.severity)}">
+          <div class="msg">${f.blocking && isBlocker(f) ? '<span class="chip blocking">blocking</span> ' : ""}${esc(f.message)}</div>
+          <div class="meta"><span class="loc">${esc(loc)}</span><span>rule <code>${esc(f.rule)}</code></span><span>${esc(pillarTitle(f.pillar))}</span>${
+            f.confidence && f.confidence !== "high" ? `<span title="${f.confidence === "low" ? "Heuristic: a low-confidence finding can ask for a human but never fails a PR on its own" : "Pattern match without confirmation"}">confidence <b>${esc(f.confidence)}</b></span>` : ""}</div>
+          ${f.evidence ? `<pre class="ev"><span class="sr-only">Evidence: </span>${esc(f.evidence)}</pre>` : ""}
+          ${f.suggestion ? `<div class="fix"><b>Fix:</b> ${esc(f.suggestion)}</div>` : ""}
+        </article>`;
+      }).join("")}</div>`;
+  }).join("");
+  $("#findings-list").innerHTML = groups || '<p class="muted">No findings match these filters.</p>';
+}
+
+/* ============================== CI / integrations ============================== */
+const CI = [
+  {id: "github", name: "GitHub Actions", html: `
+    <h3>GitHub Actions</h3>
+    <p>A required check, one PR comment kept up to date, inline annotations on the changed lines and a job summary. Add <code>.github/workflows/diffverdict.yml</code> to the repository you want to gate:</p>
+    <div class="codeblock"><pre>name: diffverdict
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  diffverdict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: &lt;your-org&gt;/diffverdict@v1     # or ./tools/diffverdict when vendored</pre></div>
+    <p>Then make the <code>diffverdict</code> check <b>required</b> (Settings → Rules, or Branch protection). Otherwise a red check doesn't stop the merge.</p>
+    <h3>Useful inputs</h3>
+    <ul>
+      <li><code>fail-on</code>: <code>fail</code> (default, REVIEW shows as a warning), <code>review</code> (red on REVIEW too) or <code>never</code> (report only).</li>
+      <li><code>comment</code>, <code>annotations</code>: both <code>true</code> by default.</li>
+      <li><code>config</code>: path to a <code>diffverdict.toml</code> that isn't at the repository root.</li>
+      <li><code>sarif</code>: upload to code scanning (needs <code>security-events: write</code>).</li>
+    </ul>
+    <p class="muted small">Outputs: <code>decision</code> and <code>score</code>. Fork PRs get a read-only token, so the comment is skipped but the check still works. Don't switch to <code>pull_request_target</code> to get around that.</p>`},
+  {id: "gitlab", name: "GitLab CI", html: `
+    <h3>GitLab CI</h3>
+    <p>A pipeline gate (FAIL red, REVIEW orange), one merge request note and the Code Quality widget. Include the template in <code>.gitlab-ci.yml</code> and say where DiffVerdict lives:</p>
+    <div class="codeblock"><pre>include:
+  - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
+  # or: - remote: https://raw.githubusercontent.com/&lt;your-org&gt;/diffverdict/&lt;tag&gt;/integrations/gitlab/diffverdict.gitlab-ci.yml
+
+variables:
+  DIFFVERDICT_PATH: tools/diffverdict
+  # DIFFVERDICT_SOURCE: "git+https://github.com/&lt;your-org&gt;/diffverdict.git@&lt;tag&gt;"   # pip install instead</pre></div>
+    <ul>
+      <li>For the MR note, add a project access token (Reporter or higher, scope <code>api</code>) as a masked CI/CD variable <code>DIFFVERDICT_GITLAB_TOKEN</code>. Without it the job still gates.</li>
+      <li>Turn on <b>Pipelines must succeed</b> (Settings → Merge requests) so FAIL blocks the merge.</li>
+      <li><code>DIFFVERDICT_FAIL_ON: fail</code> treats REVIEW as green; <code>never</code> reports only. Extra flags go in <code>DIFFVERDICT_ARGS</code>.</li>
+    </ul>`},
+  {id: "cli", name: "Command line", html: `
+    <h3>Command line</h3>
+    <p>Pure Python 3.11+ standard library: no dependencies. From a checkout (or <code>pip install "git+https://github.com/&lt;your-org&gt;/diffverdict.git@&lt;tag&gt;"</code> for a <code>diffverdict</code> command):</p>
+    <div class="codeblock"><pre>python3 -m diffverdict review --git main..HEAD          # review the current branch
+python3 -m diffverdict review --diff pr.diff --format json
+python3 -m diffverdict serve --port 8080                # this web UI
+python3 -m diffverdict benchmark -v</pre></div>
+    <p>Formats: <code>text</code>, <code>markdown</code> (PR comment), <code>json</code>, <code>sarif</code> (code scanning), <code>codequality</code> (GitLab).</p>
+    <h3>Any other CI (Bitbucket, Azure DevOps, Jenkins, CircleCI, Buildkite)</h3>
+    <div class="codeblock"><pre>git diff "$BASE...HEAD" | diffverdict review --title "$TITLE" --format markdown -o report.md</pre></div>
+    <p>Then gate on the exit code (0 pass, 2 review, 1 fail).</p>
+    <h3>Local pre-push hook</h3>
+    <div class="codeblock"><pre># .git/hooks/pre-push
+exec diffverdict review --git origin/main...HEAD</pre></div>`},
+  {id: "docker", name: "Docker", html: `
+    <h3>Docker</h3>
+    <p>Run this web UI in a container (it listens on <code>http://localhost:8090</code>; set <code>DIFFVERDICT_PORT</code> to change it):</p>
+    <div class="codeblock"><pre>docker compose up --build -d</pre></div>
+    <p>Or use the image as a CLI:</p>
+    <div class="codeblock"><pre>docker run --rm diffverdict:latest benchmark                                       # evaluation table
+git diff main...HEAD | docker run --rm -i diffverdict:latest review --title "feat: x"   # review a branch
+docker run --rm -i diffverdict:latest review --format markdown &lt; pr.diff           # PR-comment output</pre></div>`},
+  {id: "claude", name: "Claude Code plugin", html: `
+    <h3>Claude Code plugin</h3>
+    <p>Gives Claude a <code>/diffverdict:review</code> skill, the DiffVerdict MCP tools, and a push gate that stops <code>git push</code>, <code>gh pr create</code> and <code>glab mr create</code> when DiffVerdict would fail the branch.</p>
+    <div class="codeblock"><pre>/plugin install diffverdict --marketplace &lt;your-org&gt;/diffverdict</pre></div>
+    <p class="muted small">Older Claude Code versions: <code>/plugin marketplace add &lt;your-org&gt;/diffverdict</code>, then <code>/plugin install diffverdict@diffverdict</code>.</p>
+    <ul>
+      <li><b>FAIL</b>: the push is blocked and Claude gets the findings to fix.</li>
+      <li><b>REVIEW</b>: you're asked to confirm (<code>DIFFVERDICT_HOOK_ON_REVIEW=allow|deny</code> changes that).</li>
+      <li><code>DIFFVERDICT_BASE=origin/develop</code> changes the base branch; <code>DIFFVERDICT_HOOK_DISABLE=1</code> turns the hook off.</li>
+    </ul>
+    <h3>Just the MCP tools</h3>
+    <div class="codeblock"><pre>claude mcp add diffverdict -- python3 -m diffverdict mcp</pre></div>`},
+  {id: "mcp", name: "MCP (Claude Desktop & others)", html: `
+    <h3>MCP server</h3>
+    <p><code>diffverdict mcp</code> is a Model Context Protocol server on stdio with the tools <code>review_diff</code> and <code>review_git</code>. For Claude Desktop, add this to <code>claude_desktop_config.json</code> (Cursor, VS Code and Windsurf take the same command, args and env):</p>
+    <div class="codeblock"><pre>{
+  "mcpServers": {
+    "diffverdict": {
+      "command": "python3",
+      "args": ["-P", "-m", "diffverdict", "mcp"],
+      "env": { "PYTHONPATH": "/path/to/diffverdict" }
+    }
+  }
+}</pre></div>
+    <h3>Over HTTP</h3>
+    <p>This server also answers MCP at <code>POST /mcp</code> (only <code>review_diff</code>; <code>review_git</code> is never exposed over HTTP). Set <code>DIFFVERDICT_MCP_TOKEN</code> to require a bearer token; browser origins must be listed in <code>DIFFVERDICT_MCP_ORIGINS</code>.</p>
+    <div class="codeblock"><pre>claude mcp add --transport http diffverdict https://diffverdict.example.com/mcp \\
+  --header "Authorization: Bearer $DIFFVERDICT_MCP_TOKEN"</pre></div>`},
+  {id: "http", name: "HTTP API", html: `
+    <h3>HTTP API</h3>
+    <p>What this page uses. <code>POST /api/review</code> takes <code>{diff, title, description}</code> and returns the full report as JSON plus a ready-to-post <code>markdown</code> field.</p>
+    <div class="codeblock"><pre>curl -s ${location.origin}/api/review -H 'content-type: application/json' \\
+  -d "$(jq -n --rawfile diff pr.diff '{diff:$diff, title:"feat: x", description:"why…"}')"</pre></div>
+    <p>Other endpoints: <code>GET /healthz</code>, <code>GET /api/samples</code>, <code>GET /api/samples/&lt;id&gt;</code>, <code>GET /api/benchmark</code>, <code>GET /api/backtest</code>.</p>
+    <p class="muted small">Slack or Teams: post the <code>markdown</code> field to an incoming webhook when <code>decision != "pass"</code>.</p>`},
+];
+let ciActive = "github";
+function renderCI() {
+  const tl = $("#ci-tabs");
+  if (!tl.children.length) {
+    tl.innerHTML = CI.map(c => `<button role="tab" id="ci-tab-${c.id}" aria-controls="ci-panel" data-ci="${c.id}">${esc(c.name)}</button>`).join("");
+    const btns = $$("[data-ci]", tl);
+    btns.forEach((b, i) => {
+      b.onclick = () => { ciActive = b.dataset.ci; renderCI(); };
+      b.onkeydown = (e) => {
+        const n = {ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1}[e.key];
+        if (n) { e.preventDefault(); const nb = btns[(i + n + btns.length) % btns.length]; ciActive = nb.dataset.ci; renderCI(); nb.focus(); }
+      };
+    });
+  }
+  $$("[data-ci]", tl).forEach(b => { const on = b.dataset.ci === ciActive; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+  const c = CI.find(x => x.id === ciActive);
+  const panel = $("#ci-panel"); panel.setAttribute("aria-labelledby", "ci-tab-" + c.id);
+  panel.innerHTML = c.html + `<p class="muted small" style="margin-top:16px">Full setup notes for every integration: <code>docs/integrations.md</code> in the DiffVerdict repository.</p>`;
+  wireCodeblocks(panel);
+}
+
+/* ============================== benchmark ============================== */
+const METRIC_HELP = [
+  ["n", "Labelled PRs", "Mock PRs in the corpus, each labelled pass, review or fail by a human.", (v) => v],
+  ["exact_accuracy", "Exact accuracy", "DiffVerdict's decision is exactly the label.", pct],
+  ["tolerant_accuracy", "Tolerant accuracy", "Decision is the label or an alternative the label accepts (e.g. REVIEW for a borderline PR).", pct],
+  ["block_recall", "Dangerous PRs blocked", "Of the PRs labelled fail, the share DiffVerdict failed (block recall).", pct],
+  ["block_precision", "Block precision", "Of the PRs DiffVerdict failed, the share that really were labelled fail.", pct],
+  ["false_pass", "False passes", "Dangerous PRs (labelled fail) that DiffVerdict would auto-approve. The worst mistake.", (v) => v],
+  ["false_block", "False blocks", "Good PRs (labelled pass) that DiffVerdict would fail.", (v) => v],
+  ["cost", "Error cost", "Weighted mistakes: a false pass costs 10, a false block 3, other mismatches 1 to 4. Lower is better.", (v) => v],
+];
+const benchState = {key: null, dir: "asc", filter: "all", set: "all", q: ""};
+let benchData = null, benchLoading = false;
+async function loadBench(force = false) {
+  if ((benchData && !force) || benchLoading) return;
+  benchLoading = true;
+  $("#bench-run").disabled = true;
+  $("#bench-live").innerHTML = `<p class="muted" role="status"><span class="spinner" aria-hidden="true"></span> Running every labelled PR through the engine…</p>`;
+  try {
+    benchData = await getJSON("/api/benchmark");
+    $("#bench-live").innerHTML = `<p class="sr-only" role="status">Benchmark finished: ${benchData.overall.n} cases.</p>`;
+    renderBench();
+  } catch (err) {
+    $("#bench-live").innerHTML = `<div class="notice error" role="alert">Could not run the benchmark: ${esc(err.message)}. The labelled corpus (benchmark/cases) is only present in a source checkout or the Docker image.</div>`;
+  } finally { benchLoading = false; $("#bench-run").disabled = false; }
+}
+$("#bench-run").onclick = () => loadBench(true);
+function metricTiles(m) {
+  return METRIC_HELP.filter(([k]) => k in m).map(([k, name, help, fmt]) => {
+    let cls = "";
+    if (k === "false_pass" || k === "false_block") cls = m[k] ? "bad" : "ok";
+    return `<div class="metric"><b class="${cls}">${esc(fmt(m[k]))}</b><div class="name">${esc(name)}</div><p>${esc(help)}</p></div>`;
+  }).join("");
+}
+function renderBench() {
+  const b = benchData, m = b.overall, cm = m.confusion || {};
+  const confusion = `<table class="confusion" aria-label="Confusion matrix: rows are the human label, columns are DiffVerdict's decision">
+    <thead><tr><th scope="col"><span class="sr-only">Label</span></th><th scope="col" colspan="3" class="muted small">DiffVerdict decided →</th></tr>
+    <tr><th scope="col" class="muted small">Label ↓</th>${DECISIONS.map(d => `<th scope="col">${decisionChip(d)}</th>`).join("")}</tr></thead>
+    <tbody>${DECISIONS.map(t => `<tr><th scope="row">${decisionChip(t)}</th>${DECISIONS.map(p => {
+      const v = (cm[t] || {})[p] ?? 0;
+      const cls = t === p ? "diag" : (t === "fail" && p === "pass" && v) ? "danger" : v ? "" : "zero";
+      return `<td class="${cls}">${v}</td>`;
+    }).join("")}</tr>`).join("")}</tbody></table>`;
+  const setRows = Object.entries(b.by_set || {});
+  const sets = `<div class="table-wrap"><table><thead><tr><th scope="col">Set</th><th scope="col" class="num">PRs</th><th scope="col" class="num">Exact</th><th scope="col" class="num">Tolerant</th>
+      <th scope="col" class="num">Blocked</th><th scope="col" class="num">Block precision</th><th scope="col" class="num">False pass</th><th scope="col" class="num">False block</th><th scope="col" class="num">Cost</th></tr></thead>
+      <tbody>${setRows.map(([s, x]) => `<tr><th scope="row">${esc(s)}</th><td class="num">${x.n}</td><td class="num">${pct(x.exact_accuracy)}</td><td class="num">${pct(x.tolerant_accuracy)}</td>
+      <td class="num">${pct(x.block_recall)}</td><td class="num">${pct(x.block_precision)}</td><td class="num ${x.false_pass ? "bad" : ""}">${x.false_pass}</td>
+      <td class="num ${x.false_block ? "bad" : ""}">${x.false_block}</td><td class="num">${x.cost}</td></tr>`).join("")}</tbody></table></div>`;
+  const mismatches = b.cases.filter(c => !c.ok).length, inexact = b.cases.filter(c => c.decision !== c.expected).length;
+  $("#bench").innerHTML = `
+    <p class="small muted">Engine v${esc(b.engine_version)}. <b>Sets</b>: <i>train</i> cases shaped the rules; each <i>holdout</i> set was written only after an engine version was frozen, so the first result on it was an honest test.</p>
+    <div class="metrics">${metricTiles(m)}</div>
+    <div class="bench-head" style="gap:24px">
+      <div style="flex:0 1 auto"><h3>Confusion matrix</h3><p class="muted small">Green diagonal = agreement. A red cell in the <i>fail</i> row under <i>pass</i> would be a dangerous PR let through.</p>${confusion}</div>
+      <div style="flex:1 1 420px;min-width:0"><h3>By set</h3>${sets}</div>
+    </div>
+    <div class="section-title"><h3>Every case</h3><span class="muted small">${mismatches} outside tolerance, ${inexact} not exact. Click a case to open it in the reviewer.</span></div>
+    <div class="filters" role="group" aria-label="Filter cases">
+      <label for="bf-filter" class="sr-only">Show</label>
+      <select id="bf-filter"><option value="all">All cases</option><option value="inexact">Not exactly the label (${inexact})</option><option value="bad">Outside tolerance (${mismatches})</option></select>
+      <label for="bf-set" class="sr-only">Set</label>
+      <select id="bf-set"><option value="all">All sets</option>${setRows.map(([s]) => `<option value="${esc(s)}">${esc(s)}</option>`).join("")}</select>
+      <label for="bf-q" class="sr-only">Search cases</label>
+      <input type="search" id="bf-q" placeholder="Search id, title or rule…" style="flex:1 1 180px;width:auto">
+    </div>
+    <div id="bench-cases"></div>
+    <p class="muted small" style="margin-top:8px">Rows: <span class="bad">red</span> = outside tolerance, amber edge = accepted alternative (not the exact label).</p>`;
+  const st = benchState;
+  $("#bf-filter").value = st.filter; $("#bf-set").value = st.set; $("#bf-q").value = st.q;
+  $("#bf-filter").onchange = (e) => { st.filter = e.target.value; renderBenchCases(); };
+  $("#bf-set").onchange = (e) => { st.set = e.target.value; renderBenchCases(); };
+  $("#bf-q").oninput = (e) => { st.q = e.target.value; renderBenchCases(); };
+  const host = $("#bench-cases");
+  bindSort(host, st, renderBenchCases);
+  host.addEventListener("click", (e) => {
+    const b2 = e.target.closest("[data-open-case]"); if (!b2) return;
+    showView("review"); window.scrollTo(0, 0); loadSample(b2.dataset.openCase);
+  });
+  renderBenchCases();
+}
+const BENCH_COLS = [
+  {key: "ok", label: "Result", cls: "nowrap", sort: (c) => c.ok ? (c.decision === c.expected ? 2 : 1) : 0,
+   render: (c) => c.decision === c.expected ? '<span class="ok" title="Exact match">✓ match</span>' : c.ok ? '<span class="warn" title="Accepted alternative">≈ accepted</span>' : '<span class="bad" title="Outside tolerance"><b>✗ miss</b></span>'},
+  {key: "id", label: "Case", render: (c) => `<button type="button" class="linkbtn" data-open-case="${esc(c.id)}" aria-label="Open ${esc(c.id)} in the reviewer">${esc(c.id)}</button><div class="case-title">${esc(c.title)}</div>`},
+  {key: "set", label: "Set", render: (c) => esc(c.set)},
+  {key: "expected", label: "Label", sort: (c) => DECISIONS.indexOf(c.expected), render: (c) => decisionChip(c.expected)},
+  {key: "decision", label: "Decision", sort: (c) => DECISIONS.indexOf(c.decision), render: (c) => decisionChip(c.decision)},
+  {key: "score", label: "Score", num: true, render: (c) => esc(c.score)},
+  {key: "risk", label: "Risk", sort: (c) => ["low", "medium", "high", "critical"].indexOf(c.risk), render: (c) => esc(c.risk)},
+  {key: "top_findings", label: "Top findings", nosort: true, cls: "findings-cell", render: (c) => c.top_findings.map(f => `<div>${esc(f)}</div>`).join("") || '<span class="muted">none</span>'},
+];
+function renderBenchCases() {
+  const st = benchState, q = st.q.trim().toLowerCase();
+  const rows = benchData.cases.filter(c =>
+    (st.filter === "all" || (st.filter === "bad" ? !c.ok : c.decision !== c.expected)) &&
+    (st.set === "all" || c.set === st.set) &&
+    (!q || [c.id, c.title, ...(c.top_findings || [])].some(x => String(x || "").toLowerCase().includes(q))));
+  $("#bench-cases").innerHTML = rows.length ? tableHTML(BENCH_COLS, rows, st, (c) => !c.ok ? "mismatch" : c.decision !== c.expected ? "tolerated" : "")
+    : '<p class="empty">No cases match these filters.</p>';
+}
+
+/* ============================== backtest ============================== */
+let btData = null, btLoading = false;
+const btStates = new Map();
+const PCT_KEY = /(rate|accuracy|precision|recall|ratio|share|pct|percent|agreement|fraction)/i;
+function fmtMetric(k, v) {
+  if (typeof v === "number") {
+    if (PCT_KEY.test(k) && v >= 0 && v <= 1) return pct(v);
+    return Number.isInteger(v) ? String(v) : String(Math.round(v * 1000) / 1000);
+  }
+  // v7 reports: confidence intervals are [low, high]; effort-aware recall is {ranking: value}
+  if (Array.isArray(v) && v.length === 2 && v.every(x => typeof x === "number")) return `${fmtMetric(k, v[0])}–${fmtMetric(k, v[1])}`;
+  if (v && typeof v === "object") return Object.entries(v).map(([a, b]) => `${a.replace(/_/g, " ")} ${fmtMetric(a, b)}`).join(" · ");
+  return String(v ?? "n/a");
+}
+const humanKey = (k) => String(k).replace(/_/g, " ").replace(/^./, c => c.toUpperCase());
+function fmtDate(s) {
+  const d = new Date(s); if (isNaN(d)) return esc(s || "unknown date");
+  return `<time datetime="${esc(s)}">${esc(d.toLocaleString(undefined, {dateStyle: "medium", timeStyle: "short"}))}</time>`;
+}
+async function loadBacktest(force = false) {
+  if ((btData && !force) || btLoading) return;
+  btLoading = true; $("#bt-reload").disabled = true;
+  $("#bt-live").innerHTML = `<p class="muted" role="status"><span class="spinner" aria-hidden="true"></span> Loading backtest runs…</p>`;
+  try {
+    btData = await getJSON("/api/backtest");
+    if (!Array.isArray(btData)) btData = [];
+    $("#bt-live").innerHTML = `<p class="sr-only" role="status">${btData.length} backtest run${btData.length === 1 ? "" : "s"} loaded.</p>`;
+    renderBacktest();
+  } catch (err) {
+    $("#bt-live").innerHTML = `<div class="notice error" role="alert">Could not load backtests: ${esc(err.message)}</div>`;
+  } finally { btLoading = false; $("#bt-reload").disabled = false; }
+}
+$("#bt-reload").onclick = () => loadBacktest(true);
+// headline metrics shown in a run's summary line, first match wins (v5 advisory runs use the long names)
+const BT_HEADLINE = ["flag_rate", "flag_rate (review or fail)", "block_rate (fail)", "precision", "recall", "auc", "missed (auto-passed)"];
+function renderBacktest() {
+  const host = $("#backtest");
+  if (!btData.length) {
+    host.innerHTML = `<div class="panel run"><div class="empty"><h3>No backtest runs yet</h3>
+      <p>Saved runs appear here when JSON files exist in <code>benchmark/backtest/*.json</code> next to the labelled corpus. Each file holds one run: a summary plus one row per real pull request.</p></div></div>`;
+    return;
+  }
+  const runs = [...btData].sort((a, b) => String(b.generated || "").localeCompare(String(a.generated || "")));
+  btStates.clear();
+  // one <details> per run; the newest is open, the others build their body (and table) when first opened
+  host.innerHTML = runs.map((r, i) => {
+    if (r.error) return `<div class="panel run"><div class="notice error"><b>${esc(r.file || "unknown file")}</b>: ${esc(r.error)}</div></div>`;
+    const s = r.summary || {}, m = s.metrics || {};
+    const head = BT_HEADLINE.filter(k => typeof m[k] === "number").slice(0, 4);
+    return `<details class="panel run" data-run="${i}"${i === 0 ? " open" : ""}>
+      <summary><div class="head"><span class="chev" aria-hidden="true">&#9656;</span><h3 id="bt-h-${i}">${esc(r.name || r.file || "Backtest run")}</h3>
+        <span class="pill">${fmtDate(r.generated)}</span>${r.engine_version ? `<span class="pill">engine v${esc(r.engine_version)}</span>` : ""}
+        ${r.file ? `<span class="pill mono" title="Source file">${esc(r.file)}</span>` : ""}</div>
+        <div class="headline"><span><b>${esc(s.prs ?? (r.prs || []).length)}</b> pull requests</span>${head.map(k =>
+          `<span>${esc(humanKey(k))} <b>${esc(fmtMetric(k, m[k]))}</b></span>`).join("")}</div></summary>
+      <div class="run-body"></div>
+    </details>`;
+  }).join("");
+  $$("details.run", host).forEach(det => {
+    const i = Number(det.dataset.run), r = runs[i];
+    const build = () => { if (!btStates.has(i) && det.open) buildBtRun(det, r, i); };
+    det.addEventListener("toggle", build);
+    build();
+  });
+}
+function buildBtRun(det, r, i) {
+  const s = r.summary || {}, dec = s.decisions || {}, total = DECISIONS.reduce((a, d) => a + (Number(dec[d]) || 0), 0) || 0;
+  const metrics = Object.entries(s.metrics || {});
+  const body = $(".run-body", det);
+  body.innerHTML = `
+      ${r.description ? `<p class="muted">${esc(r.description)}</p>` : ""}
+      <div class="metrics">
+        <div class="metric"><b>${esc(s.prs ?? (r.prs || []).length)}</b><div class="name">Pull requests</div><p>Real PRs replayed through DiffVerdict.</p></div>
+        ${metrics.map(([k, v]) => `<div class="metric"><b>${esc(fmtMetric(k, v))}</b><div class="name">${esc(humanKey(k))}</div></div>`).join("")}
+      </div>
+      ${total ? `<div aria-label="Decision distribution">
+        <div class="distbar" role="img" aria-label="${DECISIONS.map(d => `${dec[d] || 0} ${d}`).join(", ")}">${DECISIONS.map(d => `<i style="width:${(Number(dec[d]) || 0) / total * 100}%;background:var(--bar-${d})"></i>`).join("")}</div>
+        <div class="distlegend">${DECISIONS.map(d => `<span><span class="dot" style="background:var(--bar-${d})"></span>${esc(d)} <b>${dec[d] || 0}</b> (${Math.round((Number(dec[d]) || 0) / total * 100)}%)</span>`).join("")}</div>
+      </div>` : ""}
+      <div class="section-title"><h4 style="font-size:14px;margin:0">Pull requests</h4><span class="muted small" id="bt-count-${i}"></span></div>
+      <div class="filters" role="group" aria-label="Filter pull requests">
+        <label class="sr-only" for="bt-q-${i}">Search</label>
+        <input type="search" id="bt-q-${i}" data-bt="${i}" data-f="q" placeholder="Search repo, title, outcome, finding…" style="flex:1 1 200px;width:auto">
+        <label class="sr-only" for="bt-d-${i}">Decision</label>
+        <select id="bt-d-${i}" data-bt="${i}" data-f="decision"><option value="all">Any decision</option>${DECISIONS.map(d => `<option value="${d}">${d}</option>`).join("")}</select>
+        <label class="sr-only" for="bt-l-${i}">Label</label>
+        <select id="bt-l-${i}" data-bt="${i}" data-f="label"><option value="all">Any label</option>${[...new Set((r.prs || []).map(p => p.label ?? "(none)"))].sort().map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join("")}</select>
+        <label class="small" style="margin:0;font-weight:500;display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-bt="${i}" data-f="disagree"> Only where decision ≠ label</label>
+      </div>
+      <div id="bt-table-${i}"></div>`;
+  const st = {key: null, dir: "asc", q: "", decision: "all", label: "all", disagree: false, limit: 100};
+  btStates.set(i, st);
+  const tbl = $("#bt-table-" + i);
+  bindSort(tbl, st, () => renderBtTable(r, i));
+  tbl.addEventListener("click", (e) => { if (e.target.closest("[data-more]")) { st.limit = Infinity; renderBtTable(r, i); } });
+  $$("[data-bt]", body).forEach(el => el.addEventListener(el.type === "search" ? "input" : "change", () => {
+    st[el.dataset.f] = el.type === "checkbox" ? el.checked : el.value;
+    renderBtTable(r, i);
+  }));
+  renderBtTable(r, i);
+}
+const disagrees = (p) => DECISIONS.includes(p.label) && p.label !== p.decision;
+const BT_COLS = [
+  {key: "pr", label: "PR", sort: (p) => `${p.repo}#${String(p.number).padStart(8, "0")}`, render: (p) => {
+    const txt = `${esc(p.repo)}#${esc(p.number)}`, u = safeUrl(p.url);
+    return u ? `<a class="mono" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${txt}</a>` : `<span class="mono">${txt}</span>`; }},
+  {key: "title", label: "Title", render: (p) => esc(p.title)},
+  {key: "decision", label: "Decision", sort: (p) => DECISIONS.indexOf(p.decision), render: (p) => decisionChip(p.decision)},
+  {key: "score", label: "Score", num: true, render: (p) => esc(p.score)},
+  {key: "label", label: "Label", render: (p) => p.label == null ? '<span class="muted">none</span>' : DECISIONS.includes(p.label) ? decisionChip(p.label) : `<span class="chip plain">${esc(p.label)}</span>`},
+  {key: "outcome", label: "Outcome", render: (p) => esc(p.outcome)},
+  {key: "top_findings", label: "Top findings", nosort: true, cls: "findings-cell", render: (p) => (p.top_findings || []).map(f => `<div>${esc(f)}</div>`).join("") || '<span class="muted">none</span>'},
+];
+function renderBtTable(r, i) {
+  const st = btStates.get(i), q = st.q.trim().toLowerCase(), prs = r.prs || [];
+  const rows = prs.filter(p =>
+    (st.decision === "all" || p.decision === st.decision) &&
+    (st.label === "all" || (p.label ?? "(none)") === st.label) &&
+    (!st.disagree || disagrees(p)) &&
+    (!q || [p.repo, p.number, p.title, p.outcome, p.label, ...(p.top_findings || [])].some(x => String(x ?? "").toLowerCase().includes(q))));
+  $("#bt-count-" + i).textContent = rows.length === prs.length ? `${prs.length} total` : `showing ${rows.length} of ${prs.length}`;
+  if (!rows.length) { $("#bt-table-" + i).innerHTML = '<p class="empty">No pull requests match these filters.</p>'; return; }
+  let html = tableHTML(BT_COLS, rows, st, (p) => disagrees(p) ? "mismatch" : "", st.limit);
+  if (rows.length > st.limit) html += `<div class="more"><button type="button" class="btn small" data-more>Show all ${rows.length} pull requests</button></div>`;
+  $("#bt-table-" + i).innerHTML = html + (prs.some(disagrees) ? `<p class="muted small" style="margin-top:6px">Red rows: DiffVerdict's decision differs from the label.</p>` : "");
+}
+
+/* ============================== boot ============================== */
+(function boot() {
+  const saved = store.get("input");
+  if (saved && (saved.diff || saved.title || saved.desc)) {
+    $("#title").value = saved.title || ""; $("#desc").value = saved.desc || ""; $("#diff").value = saved.diff || "";
+    currentSample = saved.sample || null; showSampleNote();
+  }
+  updateDiffMeta();
+  renderEmpty();
+  wireCodeblocks(document);
+  loadSamples();
+  fetch("/healthz").catch(() => {});
+  showView(location.hash.slice(1) || "review");
+})();
+</script>
+</body>
+</html>

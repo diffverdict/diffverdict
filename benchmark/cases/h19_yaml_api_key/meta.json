@@ -1,0 +1,8 @@
+{
+  "title": "config: geocoder key",
+  "description": "Geocoder now requires a key.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "Live API key in production YAML."
+}

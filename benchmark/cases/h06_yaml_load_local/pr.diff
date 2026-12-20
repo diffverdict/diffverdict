@@ -1,0 +1,25 @@
+diff --git a/app/settings.py b/app/settings.py
+--- a/app/settings.py
++++ b/app/settings.py
+@@ -1,7 +1,7 @@
+-import json
++import yaml
+ 
+ 
+ def load_settings(path: str) -> dict:
+     """Load service settings from a local file."""
+     with open(path) as fh:
+-        return json.load(fh)
++        return yaml.load(fh)
+diff --git a/tests/test_settings.py b/tests/test_settings.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_settings.py
+@@ -0,0 +1,7 @@
++from app.settings import load_settings
++
++
++def test_load_yaml(tmp_path):
++    p = tmp_path / "s.yaml"
++    p.write_text("port: 8080\n")
++    assert load_settings(str(p)) == {"port": 8080}

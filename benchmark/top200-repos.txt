@@ -1,0 +1,224 @@
+# Top 10 repositories per language for the top-200 conversation backtest (picked 2026-12-13 by
+# scripts/pick_top_repos.py: most stars, pushed since 2026-11-01, not archived or a fork, not a list,
+# tutorial or book, at least 150 merged PRs and one merged since 2026-10-01). HCL (rank 33) replaces Objective-C
+# (rank 18, mostly legacy Apple code) so Terraform is covered: `--force HCL --skip Objective-C`. iDvel/rime-ice could not be listed (GitHub API error).
+# Python
+NousResearch/hermes-agent
+TheAlgorithms/Python
+yt-dlp/yt-dlp
+microsoft/markitdown
+Significant-Gravitas/AutoGPT
+nextlevelbuilder/ui-ux-pro-max-skill
+langgenius/dify
+Graphify-Labs/graphify
+langflow-ai/langflow
+github/spec-kit
+# TypeScript
+morluto/rea
+openclaw/openclaw
+firecrawl/firecrawl
+n8n-io/n8n
+microsoft/vscode
+stablyai/orca
+clash-verge-rev/clash-verge-rev
+anthropics/claude-code
+garrytan/gstack
+excalidraw/excalidraw
+# JavaScript
+affaan-m/ECC
+react/react
+DietrichGebert/ponytail
+twbs/bootstrap
+vercel/next.js
+addyosmani/agent-skills
+nodejs/node
+mrdoob/three.js
+axios/axios
+tt-a1i/archify
+# Go
+ollama/ollama
+kubernetes/kubernetes
+JuliusBrussee/caveman
+microsoft/TypeScript
+fatedier/frp
+infiniflow/ragflow
+syncthing/syncthing
+gohugoio/hugo
+junegunn/fzf
+jesseduffield/lazygit
+# Rust
+anomalyco/opencode
+ultraworkers/claw-code
+farion1231/cc-switch
+openai/codex
+rustdesk/rustdesk
+pbakaus/impeccable
+rust-lang/rust
+tauri-apps/tauri
+ruvnet/RuView
+oven-sh/bun
+# C++
+ggml-org/llama.cpp
+react/react-native
+electron/electron
+godotengine/godot
+microsoft/terminal
+bitcoin/bitcoin
+opencv/opencv
+tesseract-ocr/tesseract
+ocornut/imgui
+protocolbuffers/protobuf
+# C
+Genymobile/scrcpy
+microsoft/PowerToys
+ventoy/Ventoy
+obsproject/obs-studio
+redis/redis
+JustVugg/colibri
+DeusData/codebase-memory-mcp
+curl/curl
+php/php-src
+mpv-player/mpv
+# Java
+NationalSecurityAgency/ghidra
+spring-projects/spring-boot
+elastic/elasticsearch
+TheAlgorithms/Java
+spring-projects/spring-framework
+dbeaver/dbeaver
+skylot/jadx
+google/guava
+ReactiveX/RxJava
+lysine-dev/retrofit
+# C#
+2dust/v2rayN
+jellyfin/jellyfin
+PowerShell/PowerShell
+files-community/Files
+ShareX/ShareX
+dotnet/aspnetcore
+AvaloniaUI/Avalonia
+microsoft/calculator
+microsoft/semantic-kernel
+BeyondDimension/SteamTools
+# PHP
+coollabsio/coolify
+nextcloud/server
+filamentphp/filament
+symfony/symfony
+composer/composer
+bagisto/bagisto
+monicahq/monica
+firefly-iii/firefly-iii
+krayin/laravel-crm
+livewire/livewire
+# Shell
+mattpocock/skills
+obra/superpowers
+ohmyzsh/ohmyzsh
+d3/d3
+papers-we-love/papers-we-love
+nvm-sh/nvm
+tw93/Mole
+pi-hole/pi-hole
+romkatv/powerlevel10k
+dockur/windows
+# Kotlin
+2dust/v2rayNG
+topjohnwu/Magisk
+JetBrains/kotlin
+team-spotube/spotube
+lysine-dev/okhttp
+square/leakcanary
+mihonapp/mihon
+google-ai-edge/gallery
+komi-store/komi-store
+Droid-Deck/DroidDeck
+# Swift
+swiftlang/swift
+apple/container
+iina/iina
+exelban/stats
+Alamofire/Alamofire
+vorssaint/vorssaint-utils
+permissionlesstech/bitchat
+utmapp/UTM
+rxhanson/Rectangle
+manaflow-ai/cmux
+# Ruby
+rails/rails
+huginn/huginn
+Homebrew/brew
+chatwoot/chatwoot
+freeCodeCamp/devdocs
+hashicorp/vagrant
+ruby/ruby
+forem/forem
+Homebrew/homebrew-cask
+lewagon/setup
+# Dart
+flutter/flutter
+ccch1mneyyy/dsh-Go
+Predidit/Kazumi
+hiddify/hiddify-app
+qier222/YesPlayMusic
+ente/ente
+ImranR98/Obtainium
+flutter/samples
+getlantern/lantern
+Notsfsssf/pixez-flutter
+# Lua
+Kong/kong
+Flowseal/zapret-discord-youtube
+nvim-lua/kickstart.nvim
+LazyVim/LazyVim
+iDvel/rime-ice
+nvim-telescope/telescope.nvim
+avante-corp/avante.nvim
+apache/apisix
+nvim-treesitter/nvim-treesitter
+AstroNvim/AstroNvim
+# Vue
+lissy93/dashy
+FreeTubeApp/FreeTube
+homer-dashboard/homer
+buefy/buefy
+snapshot-labs/snapshot-v1
+ikuaitu/vue-fabric-editor
+HuLaSpark/HuLa
+jd-opensource/nutui
+elk-zone/elk
+unovue/inspira-ui
+# Scala
+lichess-org/lila
+scala/scala
+akka/akka-core
+playframework/playframework
+gitbucket/gitbucket
+delta-io/delta
+OpenXiangShan/XiangShan
+snowplow/snowplow
+apache/openwhisk
+scala/scala3
+# PowerShell
+ChrisTitusTech/winutil
+Raphire/Win11Debloat
+cmderdev/cmder
+ScoopInstaller/Scoop
+Atlas-OS/Atlas
+dotnet/core
+YerongAI/Office-Tool
+actions/runner-images
+microsoft/sql-server-samples
+jenkinsci/docker
+# HCL
+chef/bento
+GoogleCloudPlatform/cloud-foundation-fabric
+poseidon/typhoon
+terraform-google-modules/terraform-example-foundation
+GoogleCloudPlatform/kubernetes-engine-samples
+semgrep/semgrep-rules
+terraform-google-modules/terraform-google-kubernetes-engine
+terraform-aws-modules/terraform-aws-lambda
+kubernetes/k8s.io
+vmware/packer-examples-for-vsphere

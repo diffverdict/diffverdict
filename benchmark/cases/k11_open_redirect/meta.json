@@ -1,0 +1,10 @@
+{
+  "title": "feat(login): return to previous page",
+  "description": "Users lose their place after login; honour ?next= (#1411).",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "holdout3",
+  "notes": "Unvalidated redirect target (phishing vector)."
+}

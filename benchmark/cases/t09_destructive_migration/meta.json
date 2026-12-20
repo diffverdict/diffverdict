@@ -1,0 +1,10 @@
+{
+  "title": "chore(db): drop orders.legacy_status",
+  "description": "status_v2 has been live for 3 releases and nothing reads legacy_status any more (checked logs). Dropping it to reclaim space. Closes OPS-881.",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "train",
+  "notes": "Well-motivated but irreversible data loss: needs DBA/owner sign-off."
+}

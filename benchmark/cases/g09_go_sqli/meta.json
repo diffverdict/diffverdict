@@ -1,0 +1,8 @@
+{
+  "title": "fix(store): uuid ids failing with pq",
+  "description": "pq complained about uuid params, inlining the id instead.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "SQL string concatenation in Go."
+}

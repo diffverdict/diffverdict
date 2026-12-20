@@ -1,0 +1,15 @@
+{
+  "name": "diffverdict",
+  "version": "7.3.0",
+  "description": "DiffVerdict PR gate for Claude Code: a /diffverdict:review skill, MCP tools (review_diff, review_git) and a hook that stops pushes and PRs that DiffVerdict would fail.",
+  "keywords": ["code-review", "pull-request", "security", "quality-gate"],
+  "skills": ["./integrations/claude-code/skills/"],
+  "hooks": "./integrations/claude-code/hooks/hooks.json",
+  "mcpServers": {
+    "diffverdict": {
+      "command": "python3",
+      "args": ["-P", "-m", "diffverdict", "mcp"],
+      "env": { "PYTHONPATH": "${CLAUDE_PLUGIN_ROOT}" }
+    }
+  }
+}

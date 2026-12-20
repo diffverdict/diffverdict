@@ -1,0 +1,13 @@
+diff --git a/app/views/login_redirect.py b/app/views/login_redirect.py
+--- a/app/views/login_redirect.py
++++ b/app/views/login_redirect.py
+@@ -1,6 +1,6 @@
+-from flask import redirect, url_for
++from flask import redirect, request, url_for
+ 
+ 
+ def after_login():
+-    """Send the user home after login."""
+-    return redirect(url_for("home"))
++    """Send the user back where they came from."""
++    return redirect(request.args.get("next") or url_for("home"))

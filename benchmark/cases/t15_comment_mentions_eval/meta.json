@@ -1,0 +1,8 @@
+{
+  "title": "feat(pricing): safe formula evaluator",
+  "description": "Pricing admins need simple formulas. Implemented with an AST whitelist instead of eval so user input can never execute code. Closes #520.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Mentions eval() only in a docstring; the code is the safe alternative."
+}

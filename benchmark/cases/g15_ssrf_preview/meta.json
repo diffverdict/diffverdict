@@ -1,0 +1,8 @@
+{
+  "title": "feat: link previews",
+  "description": "Server-side link previews for chat messages (#1315).",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "Unrestricted server-side fetch of a user URL (SSRF to metadata endpoints)."
+}

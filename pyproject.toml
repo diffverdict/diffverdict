@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "diffverdict"
+dynamic = ["version"]
+description = "Pillar-based, risk-aware pull request review gate (PASS / REVIEW / FAIL), with agent-eval-kit for gating AI agent changes on evals"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.11"
+dependencies = []          # standard library only
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+    "Environment :: Console",
+]
+
+[project.optional-dependencies]
+judge = ["anthropic"]      # agenteval's LLM judge (Anthropic backend)
+
+[project.urls]
+Homepage = "https://diffverdict.com"
+Source = "https://github.com/diffverdict/diffverdict"
+Issues = "https://github.com/diffverdict/diffverdict/issues"
+
+[project.scripts]
+diffverdict = "diffverdict.cli:main"
+agenteval = "agenteval.cli:main"
+
+[tool.setuptools]
+packages = ["diffverdict", "diffverdict.pillars", "agenteval", "agenteval.graders"]
+
+[tool.setuptools.dynamic]
+version = { attr = "diffverdict.__version__" }
+
+[tool.setuptools.package-data]
+diffverdict = ["static/*"]

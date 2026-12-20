@@ -1,0 +1,43 @@
+__pycache__/
+*.pyc
+.DS_Store
+dist/
+*.egg-info/
+build/
+runs/
+review*.csv
+labels.jsonl
+.venv/
+
+# backtests of private repositories contain private PR titles: keep them local
+benchmark/backtest/private-*.json
+
+# Claude Code: personal overrides stay local
+.claude/settings.local.json
+.claude/worktrees/
+
+# local DiffVerdict platform databases
+*.db
+*.db-wal
+*.db-shm
+
+# local secrets and environment files (keep *.example files tracked)
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+
+# tool caches and editor state
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.idea/
+.vscode/
+*.swp
+
+# reports written by local runs of the gate
+diffverdict-report/
+*.sarif

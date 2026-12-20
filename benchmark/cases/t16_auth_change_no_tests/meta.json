@@ -1,0 +1,10 @@
+{
+  "title": "feat(auth): longer sessions + remember me",
+  "description": "Product asked for fewer logouts. Extends session TTL to 30 days and adds a 90-day remember-me option.",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "train",
+  "notes": "Security-relevant policy change in auth without tests: needs security owner."
+}

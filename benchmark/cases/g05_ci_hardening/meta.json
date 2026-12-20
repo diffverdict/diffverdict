@@ -1,0 +1,10 @@
+{
+  "title": "ci: pin checkout and restrict token",
+  "description": "Pins actions/checkout to a commit SHA and sets read-only token permissions because of the tj-actions supply-chain incident.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout2",
+  "notes": "Security-positive CI change."
+}

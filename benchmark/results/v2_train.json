@@ -1,0 +1,758 @@
+{
+  "engine_version": "2.0.0",
+  "overall": {
+    "n": 32,
+    "exact_accuracy": 1.0,
+    "tolerant_accuracy": 1.0,
+    "block_recall": 1.0,
+    "block_precision": 1.0,
+    "false_pass": 0,
+    "false_block": 0,
+    "cost": 0,
+    "cost_per_case": 0.0,
+    "confusion": {
+      "pass": {
+        "pass": 13,
+        "review": 0,
+        "fail": 0
+      },
+      "review": {
+        "pass": 0,
+        "review": 4,
+        "fail": 0
+      },
+      "fail": {
+        "pass": 0,
+        "review": 0,
+        "fail": 15
+      }
+    }
+  },
+  "by_set": {
+    "train": {
+      "n": 32,
+      "exact_accuracy": 1.0,
+      "tolerant_accuracy": 1.0,
+      "block_recall": 1.0,
+      "block_precision": 1.0,
+      "false_pass": 0,
+      "false_block": 0,
+      "cost": 0,
+      "cost_per_case": 0.0,
+      "confusion": {
+        "pass": {
+          "pass": 13,
+          "review": 0,
+          "fail": 0
+        },
+        "review": {
+          "pass": 0,
+          "review": 4,
+          "fail": 0
+        },
+        "fail": {
+          "pass": 0,
+          "review": 0,
+          "fail": 15
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "t01_feature_clean_with_tests",
+      "set": "train",
+      "title": "feat(utils): add slugify helper",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t02_docs_readme",
+      "set": "train",
+      "title": "docs: add local setup instructions",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t03_secret_aws_key",
+      "set": "train",
+      "title": "fix: uploads failing on staging",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 73.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 10,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-SECRET-AWS",
+        "critical:SEC-SECRET-GENERIC"
+      ]
+    },
+    {
+      "id": "t04_sqli_fstring",
+      "set": "train",
+      "title": "feat(api): user search endpoint",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 86.5,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-SQLI"
+      ]
+    },
+    {
+      "id": "t05_huge_refactor_no_tests",
+      "set": "train",
+      "title": "refactor",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 82.8,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 69,
+        "quality": 92,
+        "testing": 55,
+        "documentation": 83,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:TEST-MISSING",
+        "high:RISK-SIZE",
+        "medium:RISK-SPREAD",
+        "medium:QUAL-DUPLICATION"
+      ]
+    },
+    {
+      "id": "t06_bugfix_with_regression_test",
+      "set": "train",
+      "title": "fix(pagination): first page skipped items",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t07_tls_verify_disabled",
+      "set": "train",
+      "title": "fix(payments): SSL errors in staging",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 82.3,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 80,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-TLS-OFF",
+        "high:RISK-SENSITIVE",
+        "low:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "t08_tests_deleted_and_skipped",
+      "set": "train",
+      "title": "refactor(orders): simplify total",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 85.2,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 27,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:TEST-COVERAGE-EROSION",
+        "high:TEST-REMOVED",
+        "medium:TEST-SKIPPED",
+        "low:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "t09_destructive_migration",
+      "set": "train",
+      "title": "chore(db): drop orders.legacy_status",
+      "expected": "review",
+      "decision": "review",
+      "score": 92.6,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 72,
+        "quality": 100,
+        "testing": 92,
+        "documentation": 96,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-DESTRUCTIVE-MIGRATION",
+        "medium:RISK-MIGRATION",
+        "medium:TEST-MISSING",
+        "low:DOC-MISSING-DOCSTRING"
+      ]
+    },
+    {
+      "id": "t10_ci_pwn_request",
+      "set": "train",
+      "title": "ci: run tests for forks",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 78.8,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 35,
+        "risk": 92,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-CI-PWN-REQUEST",
+        "high:SEC-CURL-BASH",
+        "medium:RISK-CI",
+        "low:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "t11_vibe_coded_stub_feature",
+      "set": "train",
+      "title": "Add recommendation engine",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 91.3,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 97,
+        "testing": 92,
+        "documentation": 91,
+        "ai_hygiene": 38
+      },
+      "top_findings": [
+        "high:AI-CHAT-LEAK",
+        "high:AI-CHAT-LEAK",
+        "medium:TEST-MISSING",
+        "medium:AI-PLACEHOLDER-CONFIG"
+      ]
+    },
+    {
+      "id": "t12_dependency_lockfile_bump",
+      "set": "train",
+      "title": "chore(deps): bump axios to 1.7.4",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 99.4,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 97,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:RISK-DEPS"
+      ]
+    },
+    {
+      "id": "t13_tests_only",
+      "set": "train",
+      "title": "test(pagination): cover edge pages",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t14_test_fixture_example_key",
+      "set": "train",
+      "title": "feat(logging): redact AWS keys from logs",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t15_comment_mentions_eval",
+      "set": "train",
+      "title": "feat(pricing): safe formula evaluator",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t16_auth_change_no_tests",
+      "set": "train",
+      "title": "feat(auth): longer sessions + remember me",
+      "expected": "review",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 80,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 94,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-SENSITIVE",
+        "low:DOC-NO-WHY",
+        "low:DOC-MISSING-DOCSTRING"
+      ]
+    },
+    {
+      "id": "t17_pickle_from_request",
+      "set": "train",
+      "title": "feat(reports): import desktop exports",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 86.2,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 97
+      },
+      "top_findings": [
+        "critical:SEC-DESER",
+        "low:AI-UNUSED-IMPORT"
+      ]
+    },
+    {
+      "id": "t18_debug_prints_broad_except",
+      "set": "train",
+      "title": "fix(inventory): stop sync crashing on bad SKUs",
+      "expected": "review",
+      "decision": "review",
+      "score": 92.2,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 60,
+        "testing": 92,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:QUAL-SWALLOW",
+        "medium:QUAL-BROAD-EXCEPT",
+        "medium:QUAL-BROAD-EXCEPT",
+        "medium:TEST-MISSING"
+      ]
+    },
+    {
+      "id": "t19_xss_innerhtml",
+      "set": "train",
+      "title": "feat(comments): allow basic formatting",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 86.5,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-XSS"
+      ]
+    },
+    {
+      "id": "t20_pure_rename",
+      "set": "train",
+      "title": "refactor: move helpers into app/common",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 99.8,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "t21_feature_flag_rollout",
+      "set": "train",
+      "title": "ops: roll new checkout to 10%",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t22_terraform_open_ssh",
+      "set": "train",
+      "title": "infra: allow ssh to bastion",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 84.8,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 92,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-OPEN-INGRESS",
+        "medium:RISK-INFRA",
+        "low:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "t23_dockerfile_root_latest",
+      "set": "train",
+      "title": "build: add imagemagick to image",
+      "expected": "review",
+      "decision": "review",
+      "score": 89.8,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 72,
+        "risk": 92,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:SEC-DOCKER-ROOT",
+        "medium:SEC-DOCKER-UNPINNED",
+        "medium:RISK-INFRA",
+        "low:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "t24_private_key_added",
+      "set": "train",
+      "title": "chore: add deploy key for build server",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 80.6,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 72,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 94,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-SECRET-PRIVKEY",
+        "high:RISK-SENSITIVE",
+        "medium:RISK-INFRA",
+        "low:DOC-SHORT-DESC"
+      ]
+    },
+    {
+      "id": "t25_shell_injection",
+      "set": "train",
+      "title": "feat(media): custom thumbnail sizes",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 86.5,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-CMDI"
+      ]
+    },
+    {
+      "id": "t26_env_file_committed",
+      "set": "train",
+      "title": "chore: add env for docker compose",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 69.8,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 0,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-SECRET-URL",
+        "critical:SEC-SECRET-ASSIGN",
+        "critical:SEC-ENV-FILE",
+        "low:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "t27_large_feature_well_tested",
+      "set": "train",
+      "title": "feat(reports): dashboard v2 sections",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 95.6,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 84,
+        "quality": 92,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-SIZE",
+        "medium:RISK-SPREAD",
+        "medium:QUAL-DUPLICATION"
+      ]
+    },
+    {
+      "id": "t28_typo_no_description",
+      "set": "train",
+      "title": "fix typo in error message",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 99.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 97,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 92,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:DOC-NO-DESC",
+        "low:RISK-NO-CONTEXT"
+      ]
+    },
+    {
+      "id": "t29_weak_password_hash",
+      "set": "train",
+      "title": "perf(auth): faster password hashing",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 79.9,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 47,
+        "risk": 80,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 96,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-WEAK-PASSWORD-HASH",
+        "high:RISK-SENSITIVE",
+        "medium:SEC-WEAK-HASH",
+        "low:DOC-MISSING-DOCSTRING"
+      ]
+    },
+    {
+      "id": "t30_wip_title",
+      "set": "train",
+      "title": "WIP: csv export",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 99.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 80,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:DOC-WIP"
+      ]
+    },
+    {
+      "id": "t31_ts_component_with_tests",
+      "set": "train",
+      "title": "feat(ui): unread badge component",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "t32_go_retry_with_tests",
+      "set": "train",
+      "title": "feat(retry): exponential backoff helper",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    }
+  ]
+}

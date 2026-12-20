@@ -1,0 +1,8 @@
+{
+  "title": "chore: add env for docker compose",
+  "description": "Adding env so docker compose works out of the box.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Production DB password and JWT secret committed in an unquoted .env."
+}

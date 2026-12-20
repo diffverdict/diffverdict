@@ -1,0 +1,26 @@
+diff --git a/src/routes/users.js b/src/routes/users.js
+--- a/src/routes/users.js
++++ b/src/routes/users.js
+@@ -5,4 +5,9 @@
+   res.json(rows[0]);
+ }
+ 
+-module.exports = { getUser };
++async function searchUsers(req, res) {
++  const rows = await db.query(`SELECT id, name FROM users WHERE name ILIKE '%${req.query.q}%'`);
++  res.json(rows);
++}
++
++module.exports = { getUser, searchUsers };
+diff --git a/test/users.test.js b/test/users.test.js
+new file mode 100644
+--- /dev/null
++++ b/test/users.test.js
+@@ -0,0 +1,7 @@
++const { searchUsers } = require("../src/routes/users");
++
++test("searchUsers returns rows", async () => {
++  const res = { json: jest.fn() };
++  await searchUsers({ query: { q: "ada" } }, res);
++  expect(res.json).toHaveBeenCalled();
++});

@@ -1,0 +1,15 @@
+diff --git a/migrations/versions/0042_drop_legacy_status.py b/migrations/versions/0042_drop_legacy_status.py
+new file mode 100644
+--- /dev/null
++++ b/migrations/versions/0042_drop_legacy_status.py
+@@ -0,0 +1,10 @@
++"""Drop the legacy_status column (replaced by status_v2 in 0039)."""
++from alembic import op
++
++
++def upgrade():
++    op.drop_column("orders", "legacy_status")
++
++
++def downgrade():
++    raise RuntimeError("irreversible")

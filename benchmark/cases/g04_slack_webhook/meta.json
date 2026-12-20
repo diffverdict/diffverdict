@@ -1,0 +1,8 @@
+{
+  "title": "fix: alerts not sent from cron",
+  "description": "Cron doesn't have the env var.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "Slack incoming-webhook URL is a bearer secret."
+}

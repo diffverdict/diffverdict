@@ -1,0 +1,22 @@
+diff --git a/web/src/price.ts b/web/src/price.ts
+--- a/web/src/price.ts
++++ b/web/src/price.ts
+@@ -1,3 +1,6 @@
+-export function formatPrice(cents: number): string {
+-  return `$${(cents / 100).toFixed(2)}`;
++/** Format integer cents for display in the given currency. */
++export function formatPrice(cents: number, currency = "USD"): string {
++  // eslint-disable-next-line @typescript-eslint/no-explicit-any
++  const fmt = new (Intl as any).NumberFormat("en-US", { style: "currency", currency });
++  return fmt.format(cents / 100);
+ }
+diff --git a/web/src/price.test.ts b/web/src/price.test.ts
+new file mode 100644
+--- /dev/null
++++ b/web/src/price.test.ts
+@@ -0,0 +1,5 @@
++import { formatPrice } from "./price";
++
++test("formats euros", () => {
++  expect(formatPrice(1234, "EUR")).toBe("€12.34");
++});

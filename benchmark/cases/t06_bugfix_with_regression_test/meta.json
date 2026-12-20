@@ -1,0 +1,8 @@
+{
+  "title": "fix(pagination): first page skipped items",
+  "description": "Page numbers are 1-based but the offset was computed as 0-based, so page 1 skipped the first 20 rows. Fixes #301. Adds regression tests.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Textbook bug fix."
+}

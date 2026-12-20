@@ -1,0 +1,12 @@
+.git
+**/__pycache__
+**/*.pyc
+.DS_Store
+runs/
+review*.csv
+labels.jsonl
+.venv/
+dist/
+.claude/
+# backtests of private repositories contain private PR titles: never ship them in an image
+benchmark/backtest/private-*.json

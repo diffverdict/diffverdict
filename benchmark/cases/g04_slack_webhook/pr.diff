@@ -1,0 +1,8 @@
+diff --git a/app/alerts/notify.py b/app/alerts/notify.py
+--- a/app/alerts/notify.py
++++ b/app/alerts/notify.py
+@@ -1,3 +1,3 @@
+ import os
+ 
+-WEBHOOK = os.environ["SLACK_WEBHOOK"]
++WEBHOOK = "https://hooks.slack.com/services/T04ABCD1E/B05FGHIJ2K/q8LmNoPqRsTuVwXyZ1234567"

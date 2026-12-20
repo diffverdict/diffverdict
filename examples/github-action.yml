@@ -1,0 +1,29 @@
+# .github/workflows/diffverdict.yml: gate every pull request with DiffVerdict.
+#
+# It posts one PR comment (updated on every push), annotates the changed lines, writes the job
+# summary and fails the check on FAIL. Make the `diffverdict` check required in
+# Settings -> Rules (or Branch protection) so a FAIL actually blocks the merge.
+name: diffverdict
+on: pull_request          # NOT pull_request_target: that runs fork code with a write token
+
+permissions:
+  contents: read
+  pull-requests: write    # the PR comment
+  # security-events: write  # only with `sarif: true`
+
+jobs:
+  diffverdict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # DiffVerdict diffs base...head, so it needs the history
+
+      # From its own repository (v7 follows the latest 7.x release; pin v7.3.0 or a commit to freeze it):
+      - uses: diffverdict/action@v7
+      # Or vendored inside this repository:
+      # - uses: ./tools/diffverdict
+        with:
+          fail-on: fail       # fail | review | never
+          # config: ci/diffverdict.toml
+          # sarif: "true"

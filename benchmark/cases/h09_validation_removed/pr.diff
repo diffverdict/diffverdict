@@ -1,0 +1,14 @@
+diff --git a/app/accounts/signup.py b/app/accounts/signup.py
+--- a/app/accounts/signup.py
++++ b/app/accounts/signup.py
+@@ -1,10 +1,3 @@
+-from app.validation import is_valid_email
+-
+-
+ def signup(email: str, password: str):
+     """Create an account."""
+-    if not is_valid_email(email):
+-        raise ValueError("invalid email")
+-    if len(password) < 12:
+-        raise ValueError("password too short")
+     return create_account(email, password)

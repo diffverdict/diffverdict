@@ -1,0 +1,8 @@
+{
+  "title": "WIP: csv export",
+  "description": "Starting on CSV export because customers asked (#455). Not done yet: still need streaming for big tables.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Author marked it work-in-progress; the gate should respect that."
+}

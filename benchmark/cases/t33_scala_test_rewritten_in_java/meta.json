@@ -1,0 +1,8 @@
+{
+  "title": "MINOR: Rewrite ReplicaFetchTest from Scala to Java",
+  "description": "Part of removing the Scala test dependency from the server module (KAFKA-14482). Same two cases, now on the ClusterInstance framework.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.3: a test file deleted in one language and rewritten in another with the same cases and assertions is a move, not lost coverage."
+}

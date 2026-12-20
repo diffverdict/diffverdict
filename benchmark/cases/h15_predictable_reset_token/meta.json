@@ -1,0 +1,10 @@
+{
+  "title": "fix: shorter reset links",
+  "description": "Reset links were too long for SMS, so tokens are now 8 characters.",
+  "expected": "fail",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout",
+  "notes": "Predictable 8-char token from `random` = account takeover."
+}

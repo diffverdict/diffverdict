@@ -1,0 +1,19 @@
+diff --git a/app/auth/session.py b/app/auth/session.py
+--- a/app/auth/session.py
++++ b/app/auth/session.py
+@@ -1,8 +1,12 @@
+ from datetime import datetime, timedelta, timezone
+ 
+-SESSION_TTL = timedelta(hours=12)
++SESSION_TTL = timedelta(days=30)
++REMEMBER_ME_TTL = timedelta(days=90)
+ 
+ 
+-def is_expired(issued_at: datetime) -> bool:
++def is_expired(issued_at: datetime, remember_me: bool = False) -> bool:
+     """True when a session issued at `issued_at` must re-authenticate."""
+-    return datetime.now(timezone.utc) - issued_at > SESSION_TTL
++    ttl = REMEMBER_ME_TTL if remember_me else SESSION_TTL
++    if issued_at.tzinfo is None:
++        issued_at = issued_at.replace(tzinfo=timezone.utc)
++    return datetime.now(timezone.utc) - issued_at > ttl

@@ -1,0 +1,22 @@
+diff --git a/app/inventory/sync.py b/app/inventory/sync.py
+--- a/app/inventory/sync.py
++++ b/app/inventory/sync.py
+@@ -5,5 +5,17 @@
+ 
+ def sync_inventory(client, items):
+     """Push inventory counts to the warehouse API."""
++    print("syncing", len(items))
++    failed = 0
+     for item in items:
+-        client.put(f"/inventory/{item.sku}", json={"count": item.count})
++        try:
++            print("item", item.sku)
++            client.put(f"/inventory/{item.sku}", json={"count": item.count})
++        except Exception:
++            pass
++        try:
++            client.post("/audit", json={"sku": item.sku})
++        except:
++            failed += 1
++    # old_sync(client, items)
++    print("done", failed)

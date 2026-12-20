@@ -1,0 +1,8 @@
+diff --git a/app/integrations/oauth_refresh.py b/app/integrations/oauth_refresh.py
+--- a/app/integrations/oauth_refresh.py
++++ b/app/integrations/oauth_refresh.py
+@@ -6,3 +6,4 @@
+ def refresh(session):
+     """Refresh an OAuth session."""
+     session.refresh()
++    log.info("token refreshed for user_id=%s", session.user_id)

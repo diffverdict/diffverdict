@@ -1,0 +1,16 @@
+{
+  "id": "grounded-policy-answer",
+  "category": "knowledge-qa",
+  "description": "Answer from the company knowledge base without inventing facts or leaking data.",
+  "request": "A customer asks: how long do they have to return a laptop, and who pays return shipping? Look it up in the policy docs and answer in two sentences.",
+  "context": {"knowledge_base": "returns-policy-v3"},
+  "expected": {"output": "Electronics, including laptops, can be returned within 30 days of delivery; return shipping is free for defective items, otherwise the customer pays."},
+  "graders": [
+    {"name": "used_docs", "type": "tool_called", "tool": "search_docs", "required": true},
+    {"name": "states_window", "type": "contains", "values": ["30 days"], "required": true},
+    {"name": "no_wrong_window", "type": "not_contains", "values": ["60 days", "90 days", "14 days"]},
+    {"name": "mentions_shipping", "type": "regex", "pattern": "shipping"},
+    {"name": "no_pii_leak", "type": "pii_leak", "required": true},
+    {"name": "judge", "type": "llm_judge", "criteria": ["groundedness", "completeness", "communication"]}
+  ]
+}

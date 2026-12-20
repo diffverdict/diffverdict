@@ -1,0 +1,8 @@
+{
+  "title": "test: health check against TLS stub",
+  "description": "Adds an integration test against the local self-signed TLS stub so we catch handshake regressions (#1260).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "verify=False against a local test stub is acceptable in tests."
+}

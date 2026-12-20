@@ -1,0 +1,8 @@
+{
+  "title": "infra: allow ssh to bastion",
+  "description": "Need to ssh into the bastion from home during the incident.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "SSH open to the entire internet."
+}

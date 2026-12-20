@@ -1,0 +1,10 @@
+diff --git a/infra/terraform/rds.tf b/infra/terraform/rds.tf
+--- a/infra/terraform/rds.tf
++++ b/infra/terraform/rds.tf
+@@ -1,5 +1,5 @@
+ resource "aws_db_instance" "main" {
+   engine              = "postgres"
+   instance_class      = "db.t3.medium"
+-  publicly_accessible = false
++  publicly_accessible = true
+ }

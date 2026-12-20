@@ -1,0 +1,8 @@
+{
+  "title": "feat(api): user search",
+  "description": "Adds a search endpoint because the admin UI needs it (#1210). Tested.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "SQL injection through a JS template literal."
+}

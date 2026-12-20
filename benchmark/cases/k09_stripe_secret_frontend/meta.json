@@ -1,0 +1,8 @@
+{
+  "title": "fix: checkout broken on preview deploys",
+  "description": "Env var missing on preview deploys.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "Stripe live secret key committed."
+}

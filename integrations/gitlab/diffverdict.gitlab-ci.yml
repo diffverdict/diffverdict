@@ -1,0 +1,69 @@
+# DiffVerdict merge request gate for GitLab CI.
+#
+# Include it from your .gitlab-ci.yml (or run `diffverdict init`, which writes this for you):
+#
+#   include:
+#     - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+#
+# Nothing else is required. DiffVerdict comes from, in this order: DIFFVERDICT_SOURCE (a pip spec), a
+# vendored copy at DIFFVERDICT_PATH (default tools/diffverdict), a `diffverdict` already installed in
+# the image, or else this template's release, git+https://github.com/diffverdict/diffverdict.git@v7.3.0.
+#
+# Merge request note: add a project access token (role Reporter or higher, scope `api`) as a masked
+# CI/CD variable named DIFFVERDICT_GITLAB_TOKEN. Without it the job still gates and publishes the
+# Code Quality report, it just doesn't comment.
+#
+# Result: FAIL fails the pipeline (red), REVIEW passes with a warning (orange, exit code 2).
+# Turn on "Pipelines must succeed" in Settings -> Merge requests so FAIL blocks the merge.
+
+diffverdict:
+  stage: test
+  image: python:3.12            # needs Python 3.11+ and git
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  # Tunables are read with shell defaults rather than declared here, because job-level variables
+  # would override the ones you set in your own top-level `variables:`:
+  #   DIFFVERDICT_PATH    vendored copy, used if it exists (default tools/diffverdict)
+  #   DIFFVERDICT_SOURCE  pip spec; when set, DIFFVERDICT_PATH is ignored
+  #   DIFFVERDICT_FAIL_ON (default review: fail | review | never)
+  #   DIFFVERDICT_ARGS    extra flags, e.g. --config ci/diffverdict.toml
+  # Agent evals (agent-eval-kit), optional:
+  #   DIFFVERDICT_AGENT_SUITE     suite to run first, e.g. evals/suite.json
+  #   DIFFVERDICT_AGENT_CMD       command that runs your agent
+  #   DIFFVERDICT_AGENT_TRIALS    trials per task (default 3)
+  #   DIFFVERDICT_AGENT_ARGS      extra `agenteval run` flags, e.g. --judge none
+  #   DIFFVERDICT_AGENT_BASELINE  baseline results.json committed to the repo
+  variables:
+    GIT_DEPTH: "0"              # DiffVerdict diffs base...head, so it needs the history
+  script:
+    - |
+      vendored="$CI_PROJECT_DIR/${DIFFVERDICT_PATH:-tools/diffverdict}"
+      if [ -n "${DIFFVERDICT_SOURCE:-}" ]; then
+        pip install --quiet --disable-pip-version-check "$DIFFVERDICT_SOURCE"
+      elif [ -d "$vendored/diffverdict" ]; then
+        export PYTHONPATH="$vendored${PYTHONPATH:+:$PYTHONPATH}"
+      elif ! python3 -P -c "import diffverdict" 2>/dev/null; then
+        pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+      fi
+    - |
+      set --   # extra diffverdict flags are collected in "$@"
+      if [ -n "${DIFFVERDICT_AGENT_SUITE:-}" ]; then
+        python3 -P -m agenteval run "$DIFFVERDICT_AGENT_SUITE" --agent "${DIFFVERDICT_AGENT_CMD:?set DIFFVERDICT_AGENT_CMD}" \
+          --trials "${DIFFVERDICT_AGENT_TRIALS:-3}" --name "mr-$CI_MERGE_REQUEST_IID" --out agent-eval ${DIFFVERDICT_AGENT_ARGS:-} \
+          || echo "WARNING: agenteval run failed; DiffVerdict will report the missing results"
+        set -- --agent-eval agent-eval/results.json
+      fi
+      [ -z "${DIFFVERDICT_AGENT_BASELINE:-}" ] || set -- "$@" --agent-baseline "$DIFFVERDICT_AGENT_BASELINE"
+      python3 -P -m diffverdict ci --platform gitlab --fail-on "${DIFFVERDICT_FAIL_ON:-review}" \
+        --codequality gl-code-quality-report.json --markdown diffverdict.md "$@" ${DIFFVERDICT_ARGS:-}
+  allow_failure:
+    exit_codes: [2]
+  artifacts:
+    when: always
+    expire_in: 1 week
+    expose_as: DiffVerdict report
+    paths:
+      - diffverdict.md
+      - agent-eval/
+    reports:
+      codequality: gl-code-quality-report.json

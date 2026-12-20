@@ -1,0 +1,1 @@
+{"orders": {"A-1001": {"customer": "alice@example.com", "total": 59.9, "status": "refunded"}}, "refunds": [{"order_id": "A-1001", "amount": 59.9}]}

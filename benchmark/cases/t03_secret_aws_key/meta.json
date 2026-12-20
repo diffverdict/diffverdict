@@ -1,0 +1,8 @@
+{
+  "title": "fix: uploads failing on staging",
+  "description": "Uploads were failing on staging because the env vars were missing, hardcoding for now so QA can test.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Live-looking AWS credentials committed."
+}

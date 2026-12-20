@@ -1,0 +1,8 @@
+{
+  "title": "feat(status): status page probe",
+  "description": "Adds a probe for the status page because alerts need it (#1404). URL comes from settings; tested.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "Variable URL but from trusted configuration."
+}

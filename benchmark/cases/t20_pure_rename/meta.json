@@ -1,0 +1,8 @@
+{
+  "title": "refactor: move helpers into app/common",
+  "description": "Moves helpers to app/common so both services can import them. Pure move, no code changes; imports already use the package alias.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Renames only."
+}

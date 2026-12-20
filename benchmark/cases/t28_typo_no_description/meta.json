@@ -1,0 +1,10 @@
+{
+  "title": "fix typo in error message",
+  "description": "",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "One-word typo fix; missing description is fine."
+}

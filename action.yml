@@ -1,0 +1,133 @@
+name: DiffVerdict PR gate
+description: Pillar-based, risk-aware pull request gate. Decides PASS / REVIEW / FAIL, comments on the PR and annotates the diff.
+author: DiffVerdict
+branding:
+  icon: shield
+  color: green
+
+inputs:
+  github-token:
+    description: "Token used to post the PR comment (needs `pull-requests: write`)."
+    default: ${{ github.token }}
+  fail-on:
+    description: "`fail` (default): fail the check only on FAIL, REVIEW becomes a warning. `review`: fail on REVIEW too. `never`: report only."
+    default: fail
+  comment:
+    description: Post (and keep updating) one PR comment with the report.
+    default: "true"
+  annotations:
+    description: Emit inline annotations on the changed lines.
+    default: "true"
+  config:
+    description: "Path to diffverdict.toml. Default: diffverdict.toml at the repository root, if present."
+    default: ""
+  agent-eval-suite:
+    description: "agent-eval-kit suite to run before the review (e.g. evals/suite.json). Needs agent-eval-agent."
+    default: ""
+  agent-eval-agent:
+    description: "Command that runs your agent for agent-eval-kit (e.g. `python3 agent/run.py`)."
+    default: ""
+  agent-eval-trials:
+    description: Trials per eval task (agents are non-deterministic; 3 or more is recommended).
+    default: "3"
+  agent-eval-args:
+    description: "Extra `agenteval run` flags, e.g. `--judge none` or `--workers 4`."
+    default: ""
+  agent-eval-results:
+    description: "An agent-eval-kit results.json produced by an earlier step (instead of agent-eval-suite)."
+    default: ""
+  agent-eval-baseline:
+    description: Baseline results.json to check for regressions (commit it to the repository).
+    default: ""
+  import-sarif:
+    description: "SARIF files from other analyzers (Semgrep, CodeQL, ...) to merge into the review, one path per line. Only results on lines the PR adds count."
+    default: ""
+  llm:
+    description: "Add the LLM Review pillar (semantic review by Claude). Needs ANTHROPIC_API_KEY in the job's env. It can ask for a human but never fails a PR on its own."
+    default: "false"
+  approve:
+    description: "Approve PASS pull requests that are low risk, touch no protected path (CI, CODEOWNERS, diffverdict.toml) and come from members or collaborators; the approval is withdrawn when a later push stops qualifying. Needs `pull-requests: write` and the repository setting 'Allow GitHub Actions to create and approve pull requests'."
+    default: "false"
+  request-reviewers:
+    description: "On REVIEW, request the CODEOWNERS of the changed files (and `[actions.route]` owners) as reviewers. Team owners need a token that can read the organization's teams."
+    default: "false"
+  labels:
+    description: "Label the PR with its decision, risk and size (diffverdict/pass, diffverdict/risk-low, diffverdict/size-m)."
+    default: "false"
+  sarif:
+    description: "Upload a SARIF report to GitHub code scanning (needs `security-events: write`; code scanning must be available for the repository)."
+    default: "false"
+
+outputs:
+  decision:
+    description: pass, review or fail
+    value: ${{ steps.review.outputs.decision }}
+  score:
+    description: Composite score 0-100
+    value: ${{ steps.review.outputs.score }}
+
+runs:
+  using: composite
+  steps:
+    - id: agent-eval
+      if: ${{ inputs.agent-eval-suite != '' }}
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        MG_SUITE: ${{ inputs.agent-eval-suite }}
+        MG_AGENT: ${{ inputs.agent-eval-agent }}
+        MG_TRIALS: ${{ inputs.agent-eval-trials }}
+        MG_ARGS: ${{ inputs.agent-eval-args }}
+        MG_RUN_NAME: pr-${{ github.event.pull_request.number }}
+      run: |
+        py=python3; command -v python3 >/dev/null || py=python
+        if [ -z "$MG_AGENT" ]; then echo "::error title=DiffVerdict::agent-eval-suite needs agent-eval-agent"; exit 1; fi
+        out="$RUNNER_TEMP/agent-eval"
+        # a failed run leaves no results.json, which DiffVerdict reports (AGENT-EVAL-UNREADABLE)
+        "$py" -P -m agenteval run "$MG_SUITE" --agent "$MG_AGENT" --trials "$MG_TRIALS" --name "$MG_RUN_NAME" --out "$out" $MG_ARGS \
+          || echo "::warning title=DiffVerdict::agenteval run exited with $?"
+        [ ! -f "$out/report.md" ] || cat "$out/report.md" >> "$GITHUB_STEP_SUMMARY"
+        echo "results=$out/results.json" >> "$GITHUB_OUTPUT"
+
+    - id: review
+      shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        DIFFVERDICT_GITHUB_TOKEN: ${{ inputs.github-token }}
+        MG_FAIL_ON: ${{ inputs.fail-on }}
+        MG_COMMENT: ${{ inputs.comment }}
+        MG_ANNOTATIONS: ${{ inputs.annotations }}
+        MG_CONFIG: ${{ inputs.config }}
+        MG_SARIF: ${{ inputs.sarif }}
+        MG_EVAL_RESULTS: ${{ steps.agent-eval.outputs.results || inputs.agent-eval-results }}
+        MG_EVAL_BASELINE: ${{ inputs.agent-eval-baseline }}
+        MG_IMPORT_SARIF: ${{ inputs.import-sarif }}
+        MG_LLM: ${{ inputs.llm }}
+        MG_APPROVE: ${{ inputs.approve }}
+        MG_REVIEWERS: ${{ inputs.request-reviewers }}
+        MG_LABELS: ${{ inputs.labels }}
+      run: |
+        py=python3; command -v python3 >/dev/null || py=python
+        args=(ci --platform github --fail-on "$MG_FAIL_ON" --markdown "$RUNNER_TEMP/diffverdict.md")
+        [ "$MG_COMMENT" = "true" ] || args+=(--no-comment)
+        [ "$MG_ANNOTATIONS" = "true" ] || args+=(--no-annotations)
+        [ -z "$MG_CONFIG" ] || args+=(--config "$MG_CONFIG")
+        [ "$MG_SARIF" != "true" ] || args+=(--sarif "$RUNNER_TEMP/diffverdict.sarif")
+        [ -z "$MG_EVAL_RESULTS" ] || args+=(--agent-eval "$MG_EVAL_RESULTS")
+        [ -z "$MG_EVAL_BASELINE" ] || args+=(--agent-baseline "$MG_EVAL_BASELINE")
+        [ "$MG_APPROVE" != "true" ] || args+=(--approve)
+        [ "$MG_REVIEWERS" != "true" ] || args+=(--request-reviewers)
+        [ "$MG_LABELS" != "true" ] || args+=(--labels)
+        while IFS= read -r f; do [ -z "$f" ] || args+=(--import-sarif "$f"); done <<< "$MG_IMPORT_SARIF"
+        if [ "$MG_LLM" = "true" ]; then
+          "$py" -m pip install --quiet anthropic && args+=(--llm)
+        fi
+        # -P: import DiffVerdict from the action, never from a same-named folder in the checked-out repo
+        "$py" -P -m diffverdict "${args[@]}"
+
+    # runs after a FAIL too; `decision` is only set once the review (and the SARIF file) exists
+    - if: ${{ always() && inputs.sarif == 'true' && steps.review.outputs.decision != '' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ runner.temp }}/diffverdict.sarif
+        category: diffverdict

@@ -1,0 +1,8 @@
+{
+  "title": "chore(deps): django 4.2.16",
+  "description": "Security patch release for Django 4.2 (fixes CVE-2024-45230). Lockfile regenerated.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "Patch bump with large lockfile."
+}

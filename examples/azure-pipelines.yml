@@ -1,0 +1,24 @@
+# azure-pipelines.yml: gate every pull request with DiffVerdict (vendored under tools/diffverdict).
+#
+# Azure Repos: PR builds come from a branch policy (Build validation), not from the `pr:` trigger.
+# GitHub repositories: the `pr:` trigger below starts them; set DIFFVERDICT_GITHUB_TOKEN as a secret
+# variable to get the PR comment.
+trigger: none
+pr:
+  branches:
+    include: ["*"]
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+    fetchDepth: 0
+
+  - template: tools/diffverdict/integrations/azure-devops/diffverdict.yml
+    parameters:
+      diffverdictPath: tools/diffverdict
+      failOn: fail          # fail | review | never
+
+  - bash: echo "DiffVerdict decided $(diffverdict.decision) ($(diffverdict.score))"
+    condition: succeededOrFailed()

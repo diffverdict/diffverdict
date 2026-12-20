@@ -1,0 +1,4098 @@
+{
+  "name": "Security advisories 2026 (dev set), v7 engine",
+  "description": "Each case is the reverse of a published vulnerability fix: the change that introduced the hole, with test and docs files removed. Every case should be flagged.",
+  "kind": "advisories",
+  "generated": "2026-12-13T01:24:24+00:00",
+  "engine_version": "7.0.0",
+  "summary": {
+    "prs": 145,
+    "decisions": {
+      "pass": 100,
+      "review": 44,
+      "fail": 1
+    },
+    "metrics": {
+      "flag_rate (review or fail)": 0.31,
+      "block_rate (fail)": 0.007,
+      "security_rule_rate": 0.014,
+      "missed (auto-passed)": 100
+    }
+  },
+  "rule_hits": {
+    "TEST-MISSING": 41,
+    "QUAL-NESTING": 19,
+    "RISK-SENSITIVE": 19,
+    "RISK-CONTROL-REMOVED": 18,
+    "RISK-GUARD-REMOVED": 11,
+    "RISK-SIZE": 8,
+    "RISK-SCATTER": 4,
+    "AI-STUB": 1,
+    "RISK-SPREAD": 1,
+    "SEC-SSRF": 1,
+    "SEC-SECRET-GENERIC": 1,
+    "RISK-DESTRUCTIVE-MIGRATION": 1,
+    "RISK-MIGRATION": 1
+  },
+  "prs": [
+    {
+      "repo": "StevenLooman/async_upnp_client",
+      "number": 0,
+      "title": "GHSA-94v4-2fvf-ff8p: async-upnp-client: SSRF via unvalidated service URLs and weak discovery-location validation",
+      "url": "https://github.com/advisories/GHSA-94v4-2fvf-ff8p",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-918",
+      "evidence": "reverse of fix 4b005375b6",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-918"
+      ],
+      "severity": "low",
+      "additions": 13,
+      "deletions": 123,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "berrym/btrfs-backup-ng",
+      "number": 0,
+      "title": "GHSA-vr25-6vrh-869j: btrfs-backup-ng: Raw-target encryption silently ignored \u2014 backups written in plaintext",
+      "url": "https://github.com/advisories/GHSA-vr25-6vrh-869j",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-311,CWE-312",
+      "evidence": "reverse of fix 470fa48592",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-311",
+        "CWE-312"
+      ],
+      "severity": "medium",
+      "additions": 2,
+      "deletions": 41,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "braintrustdata/braintrust-sdk-python",
+      "number": 0,
+      "title": "GHSA-xwg7-7579-vg67: Braintrust: LiteLLM instrumentation may record provider credentials in Braintrust trace metadata",
+      "url": "https://github.com/advisories/GHSA-xwg7-7579-vg67",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-532",
+      "evidence": "reverse of fix 1f6d89cbd9",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-532"
+      ],
+      "severity": "high",
+      "additions": 12,
+      "deletions": 90,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "facelessuser/bracex",
+      "number": 0,
+      "title": "GHSA-f5rx-pv38-28f9: Bracex: Denial of Service via Exponential-Time Backtracking on Unbalanced Braces",
+      "url": "https://github.com/advisories/GHSA-f5rx-pv38-28f9",
+      "decision": "review",
+      "score": 93.6,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-400,CWE-407,CWE-770",
+      "evidence": "reverse of fix bb8a15a944",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-400",
+        "CWE-407",
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 126,
+      "deletions": 160,
+      "top_findings": [
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (bracex/__init__.py)",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "Someniak/holocron",
+      "number": 0,
+      "title": "GHSA-82ww-mx23-fmq6: Holocron: Remote code execution via git ext:: transport in a crafted webhook clone URL (holocron-sync --webhook)",
+      "url": "https://github.com/advisories/GHSA-82ww-mx23-fmq6",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-88",
+      "evidence": "reverse of fix 0c6e83567d",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-88"
+      ],
+      "severity": "medium",
+      "additions": 8,
+      "deletions": 59,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "Someniak/holocron",
+      "number": 0,
+      "title": "GHSA-fcw5-h6vw-hqqh: Holocron: GitHub token exfiltration via a crafted webhook clone URL host (holocron-sync --webhook)",
+      "url": "https://github.com/advisories/GHSA-fcw5-h6vw-hqqh",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-522",
+      "evidence": "reverse of fix f0d12e7460",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-522"
+      ],
+      "severity": "medium",
+      "additions": 3,
+      "deletions": 37,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (src/holocron/providers/github.py)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-GUARD-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "Someniak/holocron",
+      "number": 0,
+      "title": "GHSA-wwxm-35r5-c6vw: Holocron: Path traversal / arbitrary file write via a crafted webhook repository name (holocron-sync --webhook)",
+      "url": "https://github.com/advisories/GHSA-wwxm-35r5-c6vw",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-22,CWE-922",
+      "evidence": "reverse of fix 0c6e83567d",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-22",
+        "CWE-922"
+      ],
+      "severity": "medium",
+      "additions": 8,
+      "deletions": 59,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "facelessuser/bracex",
+      "number": 0,
+      "title": "GHSA-q3p5-v4g2-85hm: Bracex: Denial of Service via Omission of Empty Comma-Slot Counting",
+      "url": "https://github.com/advisories/GHSA-q3p5-v4g2-85hm",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-400,CWE-674,CWE-770,CWE-1284",
+      "evidence": "reverse of fix 1251f7b93b",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-400",
+        "CWE-674",
+        "CWE-770",
+        "CWE-1284"
+      ],
+      "severity": "high",
+      "additions": 4,
+      "deletions": 10,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "facelessuser/bracex",
+      "number": 0,
+      "title": "GHSA-88pj-cgpg-492r: Bracex: Denial of Service via Uncontrolled Recursion When Gathering Literals",
+      "url": "https://github.com/advisories/GHSA-88pj-cgpg-492r",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-400,CWE-674,CWE-770",
+      "evidence": "reverse of fix 71f8f6f7e9",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-400",
+        "CWE-674",
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 5,
+      "deletions": 22,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "NousResearch/hermes-agent",
+      "number": 0,
+      "title": "GHSA-8hwc-9vw4-p6q9: Hermes Agent Messaging gateway: any allowed chat user could run host shell commands through /goal gate add",
+      "url": "https://github.com/advisories/GHSA-8hwc-9vw4-p6q9",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-78,CWE-862",
+      "evidence": "reverse of fix 1cb3ab6173",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-78",
+        "CWE-862"
+      ],
+      "severity": "high",
+      "additions": 0,
+      "deletions": 16,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "open-webui/open-webui",
+      "number": 0,
+      "title": "GHSA-vmv4-587g-282m: Open WebUI: Attacker-chosen notes and prompts created in a signed-in user's account via a crafted link",
+      "url": "https://github.com/advisories/GHSA-vmv4-587g-282m",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-352",
+      "evidence": "reverse of fix 0ffd86967f",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-352"
+      ],
+      "severity": "medium",
+      "additions": 5,
+      "deletions": 0,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "ray-project/ray",
+      "number": 0,
+      "title": "GHSA-3pfc-79r8-p8r7: Ray Data read_numpy deserialization of untrusted data via hardcoded allow_pickle=True",
+      "url": "https://github.com/advisories/GHSA-3pfc-79r8-p8r7",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-502",
+      "evidence": "reverse of fix 82b9e44af1",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-502"
+      ],
+      "severity": "high",
+      "additions": 1,
+      "deletions": 33,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-mgv8-5r6j-2gjq: django CMS stored XSS in page deletion confirmation allows editor-to-administrator privilege escalation",
+      "url": "https://github.com/advisories/GHSA-mgv8-5r6j-2gjq",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-79",
+      "evidence": "reverse of fix 7f6f3a7f2a",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-79"
+      ],
+      "severity": "medium",
+      "additions": 8,
+      "deletions": 56,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "SamR1/FitTrackee",
+      "number": 0,
+      "title": "GHSA-ccv3-xq4j-5gw7: FitTrackee: Map/route privacy bypass: precise GPS coordinates of a private route exposed via the chart_data API",
+      "url": "https://github.com/advisories/GHSA-ccv3-xq4j-5gw7",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-863",
+      "evidence": "reverse of fix 969849895f",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-863"
+      ],
+      "severity": "high",
+      "additions": 7,
+      "deletions": 27,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "AvaCodeSolutions/django-email-learning",
+      "number": 0,
+      "title": "GHSA-6w35-hmhh-pv63: django-email-learning: IDOR in CourseView allows any authenticated org member to view another organization's course",
+      "url": "https://github.com/advisories/GHSA-6w35-hmhh-pv63",
+      "decision": "review",
+      "score": 93.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-639",
+      "evidence": "reverse of fix 184c6d5529",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-639"
+      ],
+      "severity": "medium",
+      "additions": 22,
+      "deletions": 59,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (django_email_learning/decorators.py)",
+        "medium:TEST-MISSING",
+        "low:QUAL-SUPPRESS (django_email_learning/decorators.py)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-GUARD-REMOVED",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-vwcw-r26r-22cc: Delegated django CMS administrators can take over superuser accounts",
+      "url": "https://github.com/advisories/GHSA-vwcw-r26r-22cc",
+      "decision": "review",
+      "score": 91.7,
+      "risk": "high",
+      "label": "vulnerable",
+      "outcome": "high CWE-269",
+      "evidence": "reverse of fix be0baa5655",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-269"
+      ],
+      "severity": "high",
+      "additions": 3,
+      "deletions": 37,
+      "top_findings": [
+        "high:RISK-SENSITIVE (cms/utils/permissions.py)",
+        "high:RISK-GUARD-REMOVED (cms/admin/useradmin.py)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-GUARD-REMOVED",
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-8rrx-5c4m-whxc: django-cms missing authorization exposes non-PageContent plugin content",
+      "url": "https://github.com/advisories/GHSA-8rrx-5c4m-whxc",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-862",
+      "evidence": "reverse of fix 040a7b1ba3",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 7,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-cx9c-3cc5-gg94: django-cms privilege escalation via global page permissions",
+      "url": "https://github.com/advisories/GHSA-cx9c-3cc5-gg94",
+      "decision": "review",
+      "score": 95.1,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-266,CWE-269",
+      "evidence": "reverse of fix 2309c59408",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-266",
+        "CWE-269"
+      ],
+      "severity": "medium",
+      "additions": 2,
+      "deletions": 230,
+      "top_findings": [
+        "high:RISK-SENSITIVE (cms/utils/permissions.py)",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-g52p-phr3-hvx9: Django-cms page-add authorization bypass",
+      "url": "https://github.com/advisories/GHSA-g52p-phr3-hvx9",
+      "decision": "review",
+      "score": 91.7,
+      "risk": "high",
+      "label": "vulnerable",
+      "outcome": "medium CWE-639",
+      "evidence": "reverse of fix 1f219540ef",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-639"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 24,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (cms/admin/forms.py)",
+        "high:RISK-CONTROL-REMOVED (cms/admin/forms.py)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "RISK-GUARD-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-79vf-xh44-8cpm: django CMS allows staff users to disclose restricted plugin content via an unscoped parent lookup",
+      "url": "https://github.com/advisories/GHSA-79vf-xh44-8cpm",
+      "decision": "pass",
+      "score": 98.9,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-200,CWE-639,CWE-863",
+      "evidence": "reverse of fix 79d1843060",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-200",
+        "CWE-639",
+        "CWE-863"
+      ],
+      "severity": "high",
+      "additions": 14,
+      "deletions": 17,
+      "top_findings": [
+        "medium:AI-STUB (cms/admin/placeholderadmin.py)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "AI-STUB"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-ppqv-h89f-6q9p: Django CMS wizard permits cross-site page creation through an unvalidated parent",
+      "url": "https://github.com/advisories/GHSA-ppqv-h89f-6q9p",
+      "decision": "review",
+      "score": 94.1,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-863",
+      "evidence": "reverse of fix 10234a8d41",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-863"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 4,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (cms/forms/wizards.py)",
+        "medium:RISK-CONTROL-REMOVED (cms/forms/wizards.py)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "RISK-GUARD-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-976q-w6ch-6w82: Django-cms Page-tree copy, duplicate and move can disclose view-restricted pages and discard their view restrictions",
+      "url": "https://github.com/advisories/GHSA-976q-w6ch-6w82",
+      "decision": "pass",
+      "score": 99.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-281,CWE-862",
+      "evidence": "reverse of fix d9bdb7ef88",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-281",
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 5,
+      "deletions": 188,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY",
+        "low:DOC-MISSING-DOCSTRING",
+        "low:DOC-MISSING-DOCSTRING"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-7fqg-chmv-c89g: django CMS page creation can disclose cross-site or restricted page-type content",
+      "url": "https://github.com/advisories/GHSA-7fqg-chmv-c89g",
+      "decision": "pass",
+      "score": 99.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-200,CWE-863",
+      "evidence": "reverse of fix 39699ff18a",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-200",
+        "CWE-863"
+      ],
+      "severity": "low",
+      "additions": 5,
+      "deletions": 182,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY",
+        "low:DOC-MISSING-DOCSTRING",
+        "low:DOC-MISSING-DOCSTRING"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "django-cms/django-cms",
+      "number": 0,
+      "title": "GHSA-m7hp-ffpv-6jhv: django-cms permission cache exposes other sites' page-tree metadata",
+      "url": "https://github.com/advisories/GHSA-m7hp-ffpv-6jhv",
+      "decision": "review",
+      "score": 92.2,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-200,CWE-524,CWE-863",
+      "evidence": "reverse of fix 450c700e3b",
+      "ecosystem": "pip",
+      "cwes": [
+        "CWE-200",
+        "CWE-524",
+        "CWE-863"
+      ],
+      "severity": "medium",
+      "additions": 13,
+      "deletions": 54,
+      "top_findings": [
+        "high:RISK-SENSITIVE (cms/cache/permissions.py)",
+        "medium:RISK-CONTROL-REMOVED (cms/admin/pageadmin.py)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "RISK-SENSITIVE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "convex/convex-backend",
+      "number": 0,
+      "title": "GHSA-qw8j-4xj7-6f28: convex: DNS rebinding can execute code on a developer\u2019s computer in anonymous mode",
+      "url": "https://github.com/advisories/GHSA-qw8j-4xj7-6f28",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-346",
+      "evidence": "reverse of fix 6b0fa75569",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-346"
+      ],
+      "severity": "high",
+      "additions": 0,
+      "deletions": 19,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "convex/convex-helpers",
+      "number": 0,
+      "title": "GHSA-wpxp-gqx6-4p5w: convex-helpers: Default-deny RLS bypass via ID-only database calls",
+      "url": "https://github.com/advisories/GHSA-wpxp-gqx6-4p5w",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-862",
+      "evidence": "reverse of fix d036c7e4c6",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 5,
+      "top_findings": [
+        "medium:RISK-CONTROL-REMOVED (packages/convex-helpers/server/rowLevelSecurity.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "convex/convex-auth",
+      "number": 0,
+      "title": "GHSA-hmvv-g278-4x95: Convex-dev/auth: Account takeover via verification-code brute force",
+      "url": "https://github.com/advisories/GHSA-hmvv-g278-4x95",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "critical CWE-287,CWE-307",
+      "evidence": "reverse of fix 5a14a6df2e",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-287",
+        "CWE-307"
+      ],
+      "severity": "critical",
+      "additions": 0,
+      "deletions": 29,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-mf59-3w52-vvfv: d9: Mail Service template name is not confined to the templates directory (path traversal / out-of-root template render",
+      "url": "https://github.com/advisories/GHSA-mf59-3w52-vvfv",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-22",
+      "evidence": "reverse of fix b410b6fbe8",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-22"
+      ],
+      "severity": "medium",
+      "additions": 12,
+      "deletions": 9,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-j4r8-p2w5-vqg7: d9: Update/delete-by-query evaluates filters without read permissions (hidden-field/row oracle)",
+      "url": "https://github.com/advisories/GHSA-j4r8-p2w5-vqg7",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-863",
+      "evidence": "reverse of fix eab2e326c6",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-863"
+      ],
+      "severity": "medium",
+      "additions": 23,
+      "deletions": 5,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-3422-566c-6jgv: d9: Unauthenticated persistent Denial of Service via prototype pollution in the `deep` query parameter",
+      "url": "https://github.com/advisories/GHSA-3422-566c-6jgv",
+      "decision": "review",
+      "score": 90.1,
+      "risk": "high",
+      "label": "vulnerable",
+      "outcome": "high CWE-1321",
+      "evidence": "reverse of fix 88a884a7ca",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-1321"
+      ],
+      "severity": "high",
+      "additions": 19,
+      "deletions": 59,
+      "top_findings": [
+        "high:RISK-SENSITIVE (api/src/utils/sanitize-query.ts)",
+        "high:RISK-CONTROL-REMOVED (api/src/services/graphql/index.ts)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "RISK-SENSITIVE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-vj8w-6ggc-jp53: d9: Directus is vulnerable to denial of service through unauthenticated Argon2 hash utility endpoints",
+      "url": "https://github.com/advisories/GHSA-vj8w-6ggc-jp53",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-306,CWE-400,CWE-405,CWE-770",
+      "evidence": "reverse of fix 009767d2fe",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-306",
+        "CWE-400",
+        "CWE-405",
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 4,
+      "deletions": 56,
+      "top_findings": [
+        "high:RISK-CONTROL-REMOVED (api/src/controllers/utils.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-x6rf-prwv-q8pp: d9: Denial of service via image-transform endpoint accepting unvalidated target dimensions",
+      "url": "https://github.com/advisories/GHSA-x6rf-prwv-q8pp",
+      "decision": "pass",
+      "score": 99.2,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-400,CWE-405",
+      "evidence": "reverse of fix de68b0bd2e",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-400",
+        "CWE-405"
+      ],
+      "severity": "high",
+      "additions": 1,
+      "deletions": 115,
+      "top_findings": [
+        "low:QUAL-TS-ANY (api/src/services/assets.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-8fq9-3c25-x53p: d9: Quadratic permission-rule growth in batch writes exhausts the database connection pool (denial of service)",
+      "url": "https://github.com/advisories/GHSA-8fq9-3c25-x53p",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-407",
+      "evidence": "reverse of fix dc3b3cb4f4",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-407"
+      ],
+      "severity": "medium",
+      "additions": 2,
+      "deletions": 6,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-8882-8vh7-g5jc: d9: Public registration sends the verification email to the submitted address instead of the matched account",
+      "url": "https://github.com/advisories/GHSA-8882-8vh7-g5jc",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-706",
+      "evidence": "reverse of fix 221750104a",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-706"
+      ],
+      "severity": "medium",
+      "additions": 6,
+      "deletions": 19,
+      "top_findings": [
+        "high:RISK-SENSITIVE (api/src/auth/drivers/local.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "LaWebcapsule/d9",
+      "number": 0,
+      "title": "GHSA-x9gr-mm2r-m58r: d9: Unauthenticated invite re-send ignores permissions and `invite_url` allow list, enabling takeover of pending accoun",
+      "url": "https://github.com/advisories/GHSA-x9gr-mm2r-m58r",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-862",
+      "evidence": "reverse of fix bcbd0c69dc",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 16,
+      "top_findings": [
+        "medium:RISK-CONTROL-REMOVED (api/src/services/users.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "convex/convex-helpers",
+      "number": 0,
+      "title": "GHSA-g5c8-w9fp-h5vm: convex-helpers stream and paginator cursors can bypass index range constraints",
+      "url": "https://github.com/advisories/GHSA-g5c8-w9fp-h5vm",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-20,CWE-639",
+      "evidence": "reverse of fix b4007730e1",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-20",
+        "CWE-639"
+      ],
+      "severity": "high",
+      "additions": 7,
+      "deletions": 40,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "CircleCI-Public/mcp-server-circleci",
+      "number": 0,
+      "title": "GHSA-xv5j-cwgj-22r4: CircleCI MCP Server: Remote transport serves to unauthenticated non-browser clients when request auth is disabled (Host",
+      "url": "https://github.com/advisories/GHSA-xv5j-cwgj-22r4",
+      "decision": "review",
+      "score": 94.1,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "critical CWE-287,CWE-1327",
+      "evidence": "reverse of fix 8353082804",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-287",
+        "CWE-1327"
+      ],
+      "severity": "critical",
+      "additions": 4,
+      "deletions": 145,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/lib/auth/networkExposure.ts)",
+        "medium:RISK-CONTROL-REMOVED (src/transports/unified.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "CircleCI-Public/mcp-server-circleci",
+      "number": 0,
+      "title": "GHSA-4pxc-9x5p-39fc: CircleCI MCP Server: Path Traversal / Arbitrary File Write",
+      "url": "https://github.com/advisories/GHSA-4pxc-9x5p-39fc",
+      "decision": "review",
+      "score": 92.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-22",
+      "evidence": "reverse of fix 9455eb34c9",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-22"
+      ],
+      "severity": "high",
+      "additions": 47,
+      "deletions": 473,
+      "top_findings": [
+        "high:TEST-MISSING",
+        "medium:RISK-SIZE",
+        "medium:RISK-CONTROL-REMOVED (src/lib/pipeline-job-logs/getJobLogs.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "RISK-SIZE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "clay-good/OpenLore",
+      "number": 0,
+      "title": "GHSA-5j8x-q7q6-58j5: OpenLore: Path Traversal in OpenLore Spec-Generation Writer via Unsanitized LLM-Derived domain Field",
+      "url": "https://github.com/advisories/GHSA-5j8x-q7q6-58j5",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-20,CWE-22,CWE-73",
+      "evidence": "reverse of fix c0466d27ea",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-20",
+        "CWE-22",
+        "CWE-73"
+      ],
+      "severity": "medium",
+      "additions": 3,
+      "deletions": 30,
+      "top_findings": [
+        "high:RISK-CONTROL-REMOVED (src/core/generator/openspec-writer.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "BackendStack21/middleware-if-unless",
+      "number": 0,
+      "title": "GHSA-qh3v-q696-68m4: middleware-if-unless: Route Cache Collision Enables Authentication Middleware Bypass",
+      "url": "https://github.com/advisories/GHSA-qh3v-q696-68m4",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-288",
+      "evidence": "reverse of fix a30e9ac85f",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-288"
+      ],
+      "severity": "high",
+      "additions": 22,
+      "deletions": 4,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "agentfront/frontmcp",
+      "number": 0,
+      "title": "GHSA-hvvp-67p3-j379: FrontMCP: Transparent JWT Issuer and Audience Validation Bypass in `@frontmcp/auth` and `@frontmcp/sdk`",
+      "url": "https://github.com/advisories/GHSA-hvvp-67p3-j379",
+      "decision": "review",
+      "score": 76.3,
+      "risk": "critical",
+      "label": "vulnerable",
+      "outcome": "high CWE-287",
+      "evidence": "reverse of fix f741765e56",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-287"
+      ],
+      "severity": "high",
+      "additions": 122,
+      "deletions": 1128,
+      "top_findings": [
+        "high:RISK-SIZE",
+        "high:RISK-SENSITIVE (libs/auth/src/cimd/cimd.service.ts)",
+        "high:RISK-GUARD-REMOVED (libs/auth/src/cimd/cimd.validator.ts)",
+        "high:TEST-MISSING",
+        "medium:SEC-SSRF (libs/auth/src/jwks/jwks.service.ts)"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "RISK-GUARD-REMOVED",
+        "RISK-SCATTER",
+        "RISK-SENSITIVE",
+        "RISK-SIZE",
+        "RISK-SPREAD",
+        "SEC-SSRF",
+        "TEST-MISSING"
+      ],
+      "security_findings": [
+        "SEC-SSRF"
+      ]
+    },
+    {
+      "repo": "tinyhttp/tinyhttp",
+      "number": 0,
+      "title": "GHSA-8q4p-mhxr-fq83: tinyhttp: Open Redirect via Backslash Preservation in @tinyhttp/res",
+      "url": "https://github.com/advisories/GHSA-8q4p-mhxr-fq83",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-20,CWE-177,CWE-601",
+      "evidence": "reverse of fix 4869a413e4",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-20",
+        "CWE-177",
+        "CWE-601"
+      ],
+      "severity": "medium",
+      "additions": 3,
+      "deletions": 8,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "tinyhttp/tinyhttp",
+      "number": 0,
+      "title": "GHSA-6j45-w2wp-gg6g: tinyhttp: Path Traversal in `res.sendFile()` and `res.download()` when `root` option is not specified.",
+      "url": "https://github.com/advisories/GHSA-6j45-w2wp-gg6g",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-23",
+      "evidence": "reverse of fix 65fa2f7631",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-23"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 2,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "braintrustdata/braintrust-sdk-javascript",
+      "number": 0,
+      "title": "GHSA-h8xp-g5cq-35xw: Braintrust: Claude Agent SDK instrumentation may record API keys in Braintrust trace metadata",
+      "url": "https://github.com/advisories/GHSA-h8xp-g5cq-35xw",
+      "decision": "review",
+      "score": 94.0,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-532",
+      "evidence": "reverse of fix 6e7aef5b4b",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-532"
+      ],
+      "severity": "high",
+      "additions": 51,
+      "deletions": 1143,
+      "top_findings": [
+        "high:RISK-SIZE",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY",
+        "low:DOC-MISSING-DOCSTRING"
+      ],
+      "rules": [
+        "RISK-SIZE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "opena2a-org/agent-identity-management",
+      "number": 0,
+      "title": "GHSA-m735-6r63-9h7q: OpenA2A AIM: Delegation verification does not enforce the signed expiry window (expired delegations verify as valid)",
+      "url": "https://github.com/advisories/GHSA-m735-6r63-9h7q",
+      "decision": "review",
+      "score": 94.0,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-613,CWE-672,CWE-863",
+      "evidence": "reverse of fix 0a54fed47e",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-613",
+        "CWE-672",
+        "CWE-863"
+      ],
+      "severity": "high",
+      "additions": 10,
+      "deletions": 115,
+      "top_findings": [
+        "high:RISK-SENSITIVE (sdk/typescript/src/crypto/delegation.ts)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY",
+        "low:DOC-MISSING-DOCSTRING"
+      ],
+      "rules": [
+        "RISK-SENSITIVE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "cline/kanban",
+      "number": 0,
+      "title": "GHSA-33x2-jv8j-4cxv: Kanban: Command Execution via `runCommand` API is possible through DNS Rebinding",
+      "url": "https://github.com/advisories/GHSA-33x2-jv8j-4cxv",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-306",
+      "evidence": "reverse of fix c54b7669ec",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-306"
+      ],
+      "severity": "high",
+      "additions": 0,
+      "deletions": 180,
+      "top_findings": [
+        "medium:RISK-CONTROL-REMOVED (src/terminal/ws-server.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "mongodb/node-mongodb-native",
+      "number": 0,
+      "title": "GHSA-c5cf-gf4q-92vj: MongoDB Node.js Driver: OIDC ENVIRONMENT confusion bypasses ALLOWED_HOSTS and leaks human-callback bearer tokens",
+      "url": "https://github.com/advisories/GHSA-c5cf-gf4q-92vj",
+      "decision": "review",
+      "score": 91.7,
+      "risk": "high",
+      "label": "vulnerable",
+      "outcome": "medium CWE-923",
+      "evidence": "reverse of fix 9b7f1176db",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-923"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 9,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/cmap/auth/mongo_credentials.ts)",
+        "high:RISK-GUARD-REMOVED (src/cmap/auth/mongo_credentials.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-GUARD-REMOVED",
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "fb55/css-what",
+      "number": 0,
+      "title": "GHSA-4x64-245j-54h4: css-what accepts and re-emits raw CSS structural delimiters in selectors (scope-escape / CSS injection in consumers)",
+      "url": "https://github.com/advisories/GHSA-4x64-245j-54h4",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-116",
+      "evidence": "reverse of fix b8420ca444",
+      "ecosystem": "npm",
+      "cwes": [
+        "CWE-116"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 7,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "l3montree-dev/devguard",
+      "number": 0,
+      "title": "GHSA-gxhm-8569-26mq: DevGuard: Cross-tenant webhook hijacking and deletion: missing organization-ownership check on webhook update/delete",
+      "url": "https://github.com/advisories/GHSA-gxhm-8569-26mq",
+      "decision": "pass",
+      "score": 96.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-285,CWE-862",
+      "evidence": "reverse of fix 6c0d03c17d",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-285",
+        "CWE-862"
+      ],
+      "severity": "high",
+      "additions": 17,
+      "deletions": 35,
+      "top_findings": [
+        "medium:RISK-CONTROL-REMOVED (database/repositories/gorm_repository.go)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "l3montree-dev/devguard",
+      "number": 0,
+      "title": "GHSA-pr5r-qq8m-ppjq: DevGuard: Remote Code Execution via config files (checkov)",
+      "url": "https://github.com/advisories/GHSA-pr5r-qq8m-ppjq",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-440",
+      "evidence": "reverse of fix fd07fbfbb3",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-440"
+      ],
+      "severity": "medium",
+      "additions": 4,
+      "deletions": 70,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "l3montree-dev/devguard",
+      "number": 0,
+      "title": "GHSA-479r-gv45-rqj9: DevGuard: Missing server-side validation of dependency-proxy \"Minimum release age\" allows silently disabling the cooldo",
+      "url": "https://github.com/advisories/GHSA-479r-gv45-rqj9",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-20",
+      "evidence": "reverse of fix 020a8ec293",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-20"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 65,
+      "top_findings": [
+        "high:RISK-CONTROL-REMOVED (controllers/asset_controller.go)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "zzet/gortex",
+      "number": 0,
+      "title": "GHSA-6vhf-4wcm-2r83: Gortex: Symlink Following in Indexer File-Walk Allows Out-of-Repo Content Disclosure via search_text",
+      "url": "https://github.com/advisories/GHSA-6vhf-4wcm-2r83",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-59,CWE-200",
+      "evidence": "reverse of fix d79d6af909",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-59",
+        "CWE-200"
+      ],
+      "severity": "medium",
+      "additions": 9,
+      "deletions": 173,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "go-openapi/swag",
+      "number": 0,
+      "title": "GHSA-hwp8-w8pv-xq8f: go-openapi swag: Uncontrolled resource consumption via YAML anchor/alias expansion in YAMLToJSON (\"billion laughs\") (Do",
+      "url": "https://github.com/advisories/GHSA-hwp8-w8pv-xq8f",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-400,CWE-776",
+      "evidence": "reverse of fix bba3dcff9a",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-400",
+        "CWE-776"
+      ],
+      "severity": "high",
+      "additions": 20,
+      "deletions": 124,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "semihalev/sdns",
+      "number": 0,
+      "title": "GHSA-g5mh-6738-qgh9: sdns: CD-bit query poisons shared cache - Bogus records served to validating (CD=0) clients",
+      "url": "https://github.com/advisories/GHSA-g5mh-6738-qgh9",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-345",
+      "evidence": "reverse of fix 4a639ea607",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-345"
+      ],
+      "severity": "high",
+      "additions": 24,
+      "deletions": 40,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "semihalev/sdns",
+      "number": 0,
+      "title": "GHSA-mqfw-f48p-2vc8: sdns: Ghost-domain attack with prefetch after parent delegation withdrawal",
+      "url": "https://github.com/advisories/GHSA-mqfw-f48p-2vc8",
+      "decision": "review",
+      "score": 93.0,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-672",
+      "evidence": "reverse of fix 39825c74fb",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-672"
+      ],
+      "severity": "high",
+      "additions": 50,
+      "deletions": 455,
+      "top_findings": [
+        "high:TEST-MISSING",
+        "medium:RISK-SIZE",
+        "medium:RISK-SCATTER",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SCATTER",
+        "RISK-SIZE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "vshulcz/deja-vu",
+      "number": 0,
+      "title": "GHSA-x885-hr98-9crg: deja-vu: Agent config backups can expose credentials and crafted session IDs can alter resume commands",
+      "url": "https://github.com/advisories/GHSA-x885-hr98-9crg",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-78,CWE-88,CWE-732",
+      "evidence": "reverse of fix 73aace77b1",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-78",
+        "CWE-88",
+        "CWE-732"
+      ],
+      "severity": "medium",
+      "additions": 3,
+      "deletions": 48,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "kubeflow/hub",
+      "number": 0,
+      "title": "GHSA-r7g8-78wq-m666: Kubeflow Model Registry allows cross-tenant access through an overly broad Istio authorization policy",
+      "url": "https://github.com/advisories/GHSA-r7g8-78wq-m666",
+      "decision": "review",
+      "score": 93.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "critical CWE-668,CWE-862,CWE-923",
+      "evidence": "reverse of fix 4bbb865563",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-668",
+        "CWE-862",
+        "CWE-923"
+      ],
+      "severity": "critical",
+      "additions": 34,
+      "deletions": 85,
+      "top_findings": [
+        "high:RISK-CONTROL-REMOVED (clients/ui/bff/internal/api/model_transfer_job_handler.go)",
+        "medium:TEST-MISSING",
+        "low:QUAL-LONG-LINES (clients/ui/bff/internal/api/app.go)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "akuity/kargo",
+      "number": 0,
+      "title": "GHSA-xx8h-gw9m-m95p: Kargo: Privilege escalation via Generic Resource Creation API Endpoints",
+      "url": "https://github.com/advisories/GHSA-xx8h-gw9m-m95p",
+      "decision": "review",
+      "score": 95.1,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "critical CWE-269",
+      "evidence": "reverse of fix 07183012e3",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-269"
+      ],
+      "severity": "critical",
+      "additions": 0,
+      "deletions": 384,
+      "top_findings": [
+        "high:RISK-SENSITIVE (pkg/server/rbac/generic_escalation.go)",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "akuity/kargo",
+      "number": 0,
+      "title": "GHSA-f72x-6fm6-94rq: Kargo: Missing Authorization Vulnerability in Generic Resource Creation API Endpoints",
+      "url": "https://github.com/advisories/GHSA-f72x-6fm6-94rq",
+      "decision": "review",
+      "score": 95.1,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-862",
+      "evidence": "reverse of fix 07183012e3",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 384,
+      "top_findings": [
+        "high:RISK-SENSITIVE (pkg/server/rbac/generic_escalation.go)",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "l3montree-dev/devguard",
+      "number": 0,
+      "title": "GHSA-2r59-v6hw-47v8: DevGuard: Cross-tenant write to vulnerability events: missing object-level authorization on dependency-vuln event creat",
+      "url": "https://github.com/advisories/GHSA-2r59-v6hw-47v8",
+      "decision": "pass",
+      "score": 97.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-285,CWE-862",
+      "evidence": "reverse of fix b52a8dd142",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-285",
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 13,
+      "deletions": 172,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:RISK-MIXED",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "l3montree-dev/devguard",
+      "number": 0,
+      "title": "GHSA-55x7-cxhh-m8j3: DevGuard: Path traversal in in-toto supply-chain link upload allows authenticated project members to write arbitrary fi",
+      "url": "https://github.com/advisories/GHSA-55x7-cxhh-m8j3",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-22,CWE-23,CWE-73",
+      "evidence": "reverse of fix c65e76fc94",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-22",
+        "CWE-23",
+        "CWE-73"
+      ],
+      "severity": "high",
+      "additions": 3,
+      "deletions": 15,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (controllers/intoto_controller.go)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-GUARD-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "imgproxy/imgproxy",
+      "number": 0,
+      "title": "GHSA-96f3-j94p-x9jv: imgproxy: SVG sanitizer bypass: javascript: href on anchor elements survives sanitization",
+      "url": "https://github.com/advisories/GHSA-96f3-j94p-x9jv",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-79",
+      "evidence": "reverse of fix 7196b819d7",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-79"
+      ],
+      "severity": "medium",
+      "additions": 5,
+      "deletions": 70,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "imgproxy/imgproxy",
+      "number": 0,
+      "title": "GHSA-55vq-g34m-xp8f: imgproxy: custom BMP loader heap buffer overflow causes remote process crash",
+      "url": "https://github.com/advisories/GHSA-55vq-g34m-xp8f",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-122,CWE-787",
+      "evidence": "reverse of fix 60d367c8de",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-122",
+        "CWE-787"
+      ],
+      "severity": "high",
+      "additions": 4,
+      "deletions": 11,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "zitadel/zitadel",
+      "number": 0,
+      "title": "GHSA-93hm-8q29-c8cr: ZITADEL: Server-Side Request Forgery (SSRF) in Organization Domain HTTP Verification",
+      "url": "https://github.com/advisories/GHSA-93hm-8q29-c8cr",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-918",
+      "evidence": "reverse of fix 35122e4397",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-918"
+      ],
+      "severity": "low",
+      "additions": 30,
+      "deletions": 35,
+      "top_findings": [
+        "medium:RISK-CONTROL-REMOVED (internal/api/http/domain_check.go)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "zitadel/zitadel",
+      "number": 0,
+      "title": "GHSA-45f2-5q3r-xgg6: ZITADEL: Unauthenticated account takeover via passkey enrollment on Login V1 and Login V2",
+      "url": "https://github.com/advisories/GHSA-45f2-5q3r-xgg6",
+      "decision": "fail",
+      "score": 76.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "critical CWE-287,CWE-306",
+      "evidence": "reverse of fix 6fa5c0e662",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-287",
+        "CWE-306"
+      ],
+      "severity": "critical",
+      "additions": 110,
+      "deletions": 168,
+      "top_findings": [
+        "critical:SEC-SECRET-GENERIC (internal/api/ui/login/router.go)",
+        "high:RISK-SENSITIVE (apps/login/src/app/(login)/mfa/set/page.tsx)",
+        "high:TEST-MISSING",
+        "medium:RISK-SCATTER",
+        "low:RISK-SIZE"
+      ],
+      "rules": [
+        "RISK-SCATTER",
+        "RISK-SENSITIVE",
+        "SEC-SECRET-GENERIC",
+        "TEST-MISSING"
+      ],
+      "security_findings": [
+        "SEC-SECRET-GENERIC"
+      ]
+    },
+    {
+      "repo": "zitadel/zitadel",
+      "number": 0,
+      "title": "GHSA-738m-7888-jfv8: ZITADEL: Unauthenticated Account Pre-Hijacking via Forged External Identity Provider Callback in Login V1",
+      "url": "https://github.com/advisories/GHSA-738m-7888-jfv8",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "critical CWE-290",
+      "evidence": "reverse of fix 917ade35af",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-290"
+      ],
+      "severity": "critical",
+      "additions": 7,
+      "deletions": 48,
+      "top_findings": [
+        "high:RISK-SENSITIVE (internal/api/ui/login/external_provider_handler.go)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "yaronf/httpsign",
+      "number": 0,
+      "title": "GHSA-6wwm-chj6-h3p2: httpsign: Remote unauthenticated panic in VerifyRequest/VerifyResponse via crafted Signature-Input component parameters",
+      "url": "https://github.com/advisories/GHSA-6wwm-chj6-h3p2",
+      "decision": "review",
+      "score": 91.1,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-20,CWE-248,CWE-704",
+      "evidence": "reverse of fix 55dde1a28a",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-20",
+        "CWE-248",
+        "CWE-704"
+      ],
+      "severity": "high",
+      "additions": 44,
+      "deletions": 194,
+      "top_findings": [
+        "high:RISK-CONTROL-REMOVED (fields.go)",
+        "high:TEST-MISSING",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "gruntwork-io/terragrunt",
+      "number": 0,
+      "title": "GHSA-qchr-fph4-5x9f: Terragrunt: Engine ZIP archive extraction has no size or file-count limits, enabling decompression bomb DoS",
+      "url": "https://github.com/advisories/GHSA-qchr-fph4-5x9f",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-409",
+      "evidence": "reverse of fix 6bc0088379",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-409"
+      ],
+      "severity": "medium",
+      "additions": 11,
+      "deletions": 74,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "gogs/git-module",
+      "number": 0,
+      "title": "GHSA-2grc-qr7q-6m36: Gogs: Arbitrary file write via git diff --output argument injection in DiffBinary",
+      "url": "https://github.com/advisories/GHSA-2grc-qr7q-6m36",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "critical CWE-88",
+      "evidence": "reverse of fix 54293192fa",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-88"
+      ],
+      "severity": "critical",
+      "additions": 1,
+      "deletions": 1,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "gogs/git-module",
+      "number": 0,
+      "title": "GHSA-mxrh-2rxr-6mqc: Gogs repository API revision argument injection exposes internal details to logs",
+      "url": "https://github.com/advisories/GHSA-mxrh-2rxr-6mqc",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-88",
+      "evidence": "reverse of fix 4c38315107",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-88"
+      ],
+      "severity": "medium",
+      "additions": 12,
+      "deletions": 28,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "portainer/portainer",
+      "number": 0,
+      "title": "GHSA-xgxf-49p8-rqqp: Portainer: Authorization Bypass in Docker Dashboard Endpoint",
+      "url": "https://github.com/advisories/GHSA-xgxf-49p8-rqqp",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-862",
+      "evidence": "reverse of fix 37bd8c06b5",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 3,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "gruntwork-io/terragrunt",
+      "number": 0,
+      "title": "GHSA-mgh6-c957-m897: Terragrunt: CAS Git source `ref` values can execute local commands through `git fetch`",
+      "url": "https://github.com/advisories/GHSA-mgh6-c957-m897",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-88",
+      "evidence": "reverse of fix 7d50250d03",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-88"
+      ],
+      "severity": "high",
+      "additions": 3,
+      "deletions": 3,
+      "top_findings": [
+        "high:RISK-CONTROL-REMOVED (internal/git/git.go)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "imgproxy/imgproxy",
+      "number": 0,
+      "title": "GHSA-8w7m-q6hg-mfqm: imgproxy source-address guard permits CGNAT addresses",
+      "url": "https://github.com/advisories/GHSA-8w7m-q6hg-mfqm",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-918",
+      "evidence": "reverse of fix 0a5218f5f3",
+      "ecosystem": "go",
+      "cwes": [
+        "CWE-918"
+      ],
+      "severity": "high",
+      "additions": 3,
+      "deletions": 191,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "micronaut-projects/micronaut-grpc",
+      "number": 0,
+      "title": "GHSA-mq5m-fmj8-28hr: Micronaut gRPC JSON proxy aggregates unbounded server-streaming responses into memory",
+      "url": "https://github.com/advisories/GHSA-mq5m-fmj8-28hr",
+      "decision": "review",
+      "score": 92.9,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-770",
+      "evidence": "reverse of fix 10257d0cb1",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 17,
+      "deletions": 147,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (protobuff-json-support/src/main/java/io/micronaut/protobuf/json/GrpcJsonConfiguration.java)",
+        "medium:QUAL-NESTING (protobuff-json-support/src/main/java/io/micronaut/protobuf/json/grpc/GrpcProxyService.java)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "RISK-GUARD-REMOVED",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "DieTechniker/secon-tool",
+      "number": 0,
+      "title": "GHSA-qfq7-8jgh-2272: secon-tool: Sender Impersonation via Certificate Issuer Validation Gap",
+      "url": "https://github.com/advisories/GHSA-qfq7-8jgh-2272",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-295",
+      "evidence": "reverse of fix 3b0b7dfd80",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-295"
+      ],
+      "severity": "medium",
+      "additions": 20,
+      "deletions": 51,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "DieTechniker/secon-tool",
+      "number": 0,
+      "title": "GHSA-2c7x-4vwq-c58v: secon-tool: Signature Verification Bypass via Unsigned CMS Message",
+      "url": "https://github.com/advisories/GHSA-2c7x-4vwq-c58v",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-347",
+      "evidence": "reverse of fix d969689080",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-347"
+      ],
+      "severity": "high",
+      "additions": 35,
+      "deletions": 27,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-65mr-5frw-93xf: GeoServer: Two Chained Flaws \u2192 Unauthenticated Style Planting + Stored XSS Against Admin (GeoServer OGC API Styles + We",
+      "url": "https://github.com/advisories/GHSA-65mr-5frw-93xf",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-862",
+      "evidence": "reverse of fix 02fff3f5ed",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-862"
+      ],
+      "severity": "high",
+      "additions": 2,
+      "deletions": 88,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-hgm3-wq4h-8vvq: GeoServer: Unauthenticated remote command execution via WFS stored query chain",
+      "url": "https://github.com/advisories/GHSA-hgm3-wq4h-8vvq",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "critical CWE-209,CWE-287,CWE-321,CWE-502,CWE-611,CWE-798,CWE-863,CWE-918",
+      "evidence": "reverse of fix 0debb8d23a",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-209",
+        "CWE-287",
+        "CWE-321",
+        "CWE-502",
+        "CWE-611",
+        "CWE-798",
+        "CWE-863",
+        "CWE-918"
+      ],
+      "severity": "critical",
+      "additions": 8,
+      "deletions": 26,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/main/src/main/java/org/geoserver/security/rememberme/RememberMeServicesConfig.java)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-4v26-c537-jvxc: GeoServer: WFS stored query exception discloses data directory path",
+      "url": "https://github.com/advisories/GHSA-4v26-c537-jvxc",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-209",
+      "evidence": "reverse of fix 9170959881",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-209"
+      ],
+      "severity": "medium",
+      "additions": 3,
+      "deletions": 35,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-9wf2-fcgq-vxhq: GeoServer: Deserialization in JDBC user and role services allows administrator code execution",
+      "url": "https://github.com/advisories/GHSA-9wf2-fcgq-vxhq",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-502",
+      "evidence": "reverse of fix 1501072adf",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-502"
+      ],
+      "severity": "high",
+      "additions": 6,
+      "deletions": 6,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/security/jdbc/src/main/java/org/geoserver/security/jdbc/JDBCRoleService.java)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-9j5h-q8xc-hppq: GeoServer ACL Module Access Restriction Bypass via Spoofed Source IP",
+      "url": "https://github.com/advisories/GHSA-9j5h-q8xc-hppq",
+      "decision": "review",
+      "score": 93.9,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-200,CWE-346,CWE-863",
+      "evidence": "reverse of fix 197f4c0c99",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-200",
+        "CWE-346",
+        "CWE-863"
+      ],
+      "severity": "high",
+      "additions": 53,
+      "deletions": 224,
+      "top_findings": [
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (src/extension/control-flow/src/main/java/org/geoserver/flow/controller/IpFlowController.java)",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-37mm-jp7f-64jp: GeoServer GeoFence Access Control Bypass via Spoofed Source IP",
+      "url": "https://github.com/advisories/GHSA-37mm-jp7f-64jp",
+      "decision": "review",
+      "score": 93.9,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-200,CWE-346,CWE-863",
+      "evidence": "reverse of fix 197f4c0c99",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-200",
+        "CWE-346",
+        "CWE-863"
+      ],
+      "severity": "high",
+      "additions": 53,
+      "deletions": 224,
+      "top_findings": [
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (src/extension/control-flow/src/main/java/org/geoserver/flow/controller/IpFlowController.java)",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-5v3x-f56f-2xm8: GeoServer: Unauthenticated SSRF and Arbitrary File Read via WPS Inline VRT to Native GDAL",
+      "url": "https://github.com/advisories/GHSA-5v3x-f56f-2xm8",
+      "decision": "pass",
+      "score": 98.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-73,CWE-918",
+      "evidence": "reverse of fix 4cac11f1ff",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-73",
+        "CWE-918"
+      ],
+      "severity": "high",
+      "additions": 6,
+      "deletions": 3,
+      "top_findings": [
+        "medium:QUAL-NESTING (src/extension/wps/wps-core/src/main/java/org/geoserver/wps/ppio/GeoTiffPPIO.java)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-wc3v-48j7-xf57: GeoServer: Remote Code Execution via SQLite JDBC Extension Loading in GeoServer JDBC Security Configuration",
+      "url": "https://github.com/advisories/GHSA-wc3v-48j7-xf57",
+      "decision": "review",
+      "score": 93.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-94",
+      "evidence": "reverse of fix 02ca48ccec",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-94"
+      ],
+      "severity": "high",
+      "additions": 12,
+      "deletions": 237,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/security/jdbc/src/main/java/org/geoserver/security/jdbc/JdbcSecurityConfigValidator.java)",
+        "medium:TEST-MISSING",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-vv34-hm2r-7h59: GeoServer JWT Headers Module Allows Low-Privilege Users to Forge Roles and Escalate to Administrator",
+      "url": "https://github.com/advisories/GHSA-vv34-hm2r-7h59",
+      "decision": "review",
+      "score": 92.3,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "high CWE-287,CWE-863",
+      "evidence": "reverse of fix ed9322fd1c",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-287",
+        "CWE-863"
+      ],
+      "severity": "high",
+      "additions": 15,
+      "deletions": 166,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/community/jwt-headers/gs-jwt-headers/src/main/java/org/geoserver/security/jwtheaders/filter/GeoServerJwtHeadersFilter.java)",
+        "medium:QUAL-NESTING (src/community/jwt-headers/gs-jwt-headers/src/main/java/org/geoserver/security/jwtheaders/filter/GeoServerJwtHeadersFilter.java)",
+        "medium:QUAL-NESTING (src/community/jwt-headers/gs-jwt-headers/src/main/java/org/geoserver/security/jwtheaders/web/JwtHeadersAuthFilterPanel.java)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "RISK-SENSITIVE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-8w5h-q76f-7mc7: GeoServer Raw Data Can Still Be Directly Downloaded After Raw Data Download Is Disabled",
+      "url": "https://github.com/advisories/GHSA-8w5h-q76f-7mc7",
+      "decision": "review",
+      "score": 93.9,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-200,CWE-863",
+      "evidence": "reverse of fix 00bdfbdd5f",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-200",
+        "CWE-863"
+      ],
+      "severity": "high",
+      "additions": 51,
+      "deletions": 72,
+      "top_findings": [
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (src/extension/csw/core/src/main/java/org/geoserver/csw/DirectDownload.java)",
+        "medium:QUAL-NESTING (src/extension/csw/core/src/main/java/org/geoserver/csw/store/internal/CatalogStoreFeatureIterator.java)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-3x82-qq72-g4p3: GeoServer: Unauthenticated SSRF via WPS `gs:DownloadMap` (`wps-download` extension)",
+      "url": "https://github.com/advisories/GHSA-3x82-qq72-g4p3",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-918",
+      "evidence": "reverse of fix 555a1214a0",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-918"
+      ],
+      "severity": "high",
+      "additions": 0,
+      "deletions": 7,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "case-contract-testing/contract-case",
+      "number": 0,
+      "title": "GHSA-q786-2x7v-hqmc: ContractCase: Unauthenticated Local gRPC Plugin Load RCE via Unsanitized dynamic import()",
+      "url": "https://github.com/advisories/GHSA-q786-2x7v-hqmc",
+      "decision": "review",
+      "score": 94.2,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-94",
+      "evidence": "reverse of fix 0e6827a134",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-94"
+      ],
+      "severity": "high",
+      "additions": 201,
+      "deletions": 163,
+      "top_findings": [
+        "high:TEST-MISSING",
+        "low:RISK-SIZE",
+        "low:QUAL-LONG-LINES (packages/case-connector/jest.config.ts)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "kestra-io/kestra",
+      "number": 0,
+      "title": "GHSA-52wv-cgfg-4j6x: Kestra permits execution of soft-deleted flows",
+      "url": "https://github.com/advisories/GHSA-52wv-cgfg-4j6x",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-284,CWE-672",
+      "evidence": "reverse of fix f3395da087",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-284",
+        "CWE-672"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 2,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "kestra-io/kestra",
+      "number": 0,
+      "title": "GHSA-6wcq-4vx6-rx53: Kestra: Unauthenticated flow/namespace enumeration oracle in Kestra webhook endpoint via distinguishable \"Flow not foun",
+      "url": "https://github.com/advisories/GHSA-6wcq-4vx6-rx53",
+      "decision": "pass",
+      "score": 96.9,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-200,CWE-203,CWE-204",
+      "evidence": "reverse of fix 76fe90a2bb",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-200",
+        "CWE-203",
+        "CWE-204"
+      ],
+      "severity": "medium",
+      "additions": 20,
+      "deletions": 50,
+      "top_findings": [
+        "medium:QUAL-NESTING (webserver/src/main/java/io/kestra/webserver/controllers/api/ExecutionController.java)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "kestra-io/kestra",
+      "number": 0,
+      "title": "GHSA-wq8c-j948-fxjx: Kestra: Verbose error messages leak the internal SQL query and database schema",
+      "url": "https://github.com/advisories/GHSA-wq8c-j948-fxjx",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-20,CWE-200,CWE-209",
+      "evidence": "reverse of fix c51b88db6a",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-20",
+        "CWE-200",
+        "CWE-209"
+      ],
+      "severity": "medium",
+      "additions": 7,
+      "deletions": 71,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (jdbc/src/main/java/io/kestra/jdbc/AbstractJdbcRepository.java)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-GUARD-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "geoserver/geoserver",
+      "number": 0,
+      "title": "GHSA-hw87-7mx2-47cw: GeoServer: ImageMosaic Remote Code Execution vulnerability via file upload",
+      "url": "https://github.com/advisories/GHSA-hw87-7mx2-47cw",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "critical CWE-22,CWE-434",
+      "evidence": "reverse of fix 10dbca0697",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-22",
+        "CWE-434"
+      ],
+      "severity": "critical",
+      "additions": 1,
+      "deletions": 157,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "apolloconfig/apollo",
+      "number": 0,
+      "title": "GHSA-hc48-gfrw-vp96: Apollo ConfigService v1 /notifications endpoint outside ClientAuthenticationFilter allows unauthenticated change-detect",
+      "url": "https://github.com/advisories/GHSA-hc48-gfrw-vp96",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-306,CWE-862",
+      "evidence": "reverse of fix cdaedad3cd",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-306",
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 2,
+      "deletions": 9,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "OpenIdentityPlatform/OpenDJ",
+      "number": 0,
+      "title": "GHSA-q4wx-wj4j-4657: OpenDJ Unbounded VLV offset array allocation \u2192 memory-exhaustion DoS",
+      "url": "https://github.com/advisories/GHSA-q4wx-wj4j-4657",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-190,CWE-770,CWE-789",
+      "evidence": "reverse of fix 5fa8ed7604",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-190",
+        "CWE-770",
+        "CWE-789"
+      ],
+      "severity": "high",
+      "additions": 10,
+      "deletions": 41,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "OpenIdentityPlatform/OpenDJ",
+      "number": 0,
+      "title": "GHSA-qj63-3vrg-vcfx: OpenDJ: OpenAM JMX MBean-argument deserialization without a serial filter",
+      "url": "https://github.com/advisories/GHSA-qj63-3vrg-vcfx",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-502",
+      "evidence": "reverse of fix 80e9ebd30a",
+      "ecosystem": "maven",
+      "cwes": [
+        "CWE-502"
+      ],
+      "severity": "medium",
+      "additions": 7,
+      "deletions": 45,
+      "top_findings": [
+        "medium:RISK-CONTROL-REMOVED (opendj-server-legacy/src/main/java/org/opends/server/protocols/jmx/RmiConnector.java)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-CONTROL-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "grokability/snipe-it",
+      "number": 0,
+      "title": "GHSA-8hq6-r8cw-gqwh: Snipe-IT: FMCS tenant isolation bypass for company-less users \u2014 regression of GHSA-jqgw-vpjc-86fc via Company::isCurren",
+      "url": "https://github.com/advisories/GHSA-8hq6-r8cw-gqwh",
+      "decision": "pass",
+      "score": 98.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-639",
+      "evidence": "reverse of fix 397de5a5e8",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-639"
+      ],
+      "severity": "high",
+      "additions": 10,
+      "deletions": 67,
+      "top_findings": [
+        "medium:QUAL-NESTING (app/Models/Company.php)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "adminneo-org/adminneo",
+      "number": 0,
+      "title": "GHSA-r2r4-v3vq-qv2g: AdminNeo: X-Forwarded-Prefix open redirect",
+      "url": "https://github.com/advisories/GHSA-r2r4-v3vq-qv2g",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-20,CWE-441,CWE-601",
+      "evidence": "reverse of fix 22c2ce836c",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-20",
+        "CWE-441",
+        "CWE-601"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 1,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "spiral/framework",
+      "number": 0,
+      "title": "GHSA-c84m-p8px-4wpx: Spiral Framework: Session id path traversal in spiral/session leading to arbitrary file write",
+      "url": "https://github.com/advisories/GHSA-c84m-p8px-4wpx",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "critical CWE-22,CWE-73,CWE-697",
+      "evidence": "reverse of fix 9dafc402bb",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-22",
+        "CWE-73",
+        "CWE-697"
+      ],
+      "severity": "critical",
+      "additions": 3,
+      "deletions": 5,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/Session/src/Handler/FileHandler.php)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SENSITIVE"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "Team-Tea-Time/laravel-forum",
+      "number": 0,
+      "title": "GHSA-xwh8-95w6-jjqc: Laravel Forum: Stored XSS in Pending Approval queue (blade-tailwind preset)",
+      "url": "https://github.com/advisories/GHSA-xwh8-95w6-jjqc",
+      "decision": "pass",
+      "score": 97.9,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-79",
+      "evidence": "reverse of fix 0dc70ac15d",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-79"
+      ],
+      "severity": "medium",
+      "additions": 9,
+      "deletions": 9,
+      "top_findings": [
+        "medium:QUAL-NESTING (ui-presets/blade-tailwind/views/post/pending-approval.blade.php)",
+        "medium:QUAL-NESTING (ui-presets/blade-tailwind/views/thread/pending-approval.blade.php)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "CarbonPHP/carbon",
+      "number": 0,
+      "title": "GHSA-2v85-79j8-g549: Carbon: isoFormat() and translatedFormat() take quadratic time in the length of the format string",
+      "url": "https://github.com/advisories/GHSA-2v85-79j8-g549",
+      "decision": "pass",
+      "score": 96.9,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-407",
+      "evidence": "reverse of fix c38ab16912",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-407"
+      ],
+      "severity": "medium",
+      "additions": 32,
+      "deletions": 40,
+      "top_findings": [
+        "medium:QUAL-NESTING (src/Carbon/Traits/Date.php)",
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "CarbonPHP/carbon",
+      "number": 0,
+      "title": "GHSA-5m4p-gmwq-gpww: Carbon: CarbonInterval::fromString() takes quadratic time in the number of parts (CPU exhaustion from a long duration s",
+      "url": "https://github.com/advisories/GHSA-5m4p-gmwq-gpww",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-400,CWE-407",
+      "evidence": "reverse of fix 2405a57600",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-400",
+        "CWE-407"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 5,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "Sylius/PayPalPlugin",
+      "number": 0,
+      "title": "GHSA-68x5-h4fj-7x4j: Syliud PayPal Plugin: Access token leak and SSRF via unauthenticated PayPal refund webhook",
+      "url": "https://github.com/advisories/GHSA-68x5-h4fj-7x4j",
+      "decision": "pass",
+      "score": 98.0,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-345,CWE-522,CWE-862,CWE-918",
+      "evidence": "reverse of fix 25e4989e7a",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-345",
+        "CWE-522",
+        "CWE-862",
+        "CWE-918"
+      ],
+      "severity": "high",
+      "additions": 0,
+      "deletions": 320,
+      "top_findings": [
+        "medium:RISK-SCATTER",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-SCATTER"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "kimai/kimai",
+      "number": 0,
+      "title": "GHSA-9cxw-hp3c-637x: Kimai: DQL Injection via unsanitized search term meta-field name in SearchHelper",
+      "url": "https://github.com/advisories/GHSA-9cxw-hp3c-637x",
+      "decision": "review",
+      "score": 87.7,
+      "risk": "high",
+      "label": "vulnerable",
+      "outcome": "medium CWE-89",
+      "evidence": "reverse of fix a2c1c71cfc",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-89"
+      ],
+      "severity": "medium",
+      "additions": 23,
+      "deletions": 59,
+      "top_findings": [
+        "high:RISK-SENSITIVE (src/Invoice/Hydrator/InvoiceModelActivityHydrator.php)",
+        "high:RISK-DESTRUCTIVE-MIGRATION (migrations/Version20260530080724.php)",
+        "medium:RISK-MIGRATION (migrations/Version20260530080724.php)",
+        "medium:RISK-MIGRATION (src/Doctrine/AbstractMigration.php)",
+        "medium:TEST-MISSING"
+      ],
+      "rules": [
+        "RISK-DESTRUCTIVE-MIGRATION",
+        "RISK-MIGRATION",
+        "RISK-SENSITIVE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-c25c-x5r7-2v5m: Laravel: Numeric validation can exhaust resources via extreme exponent input",
+      "url": "https://github.com/advisories/GHSA-c25c-x5r7-2v5m",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-770",
+      "evidence": "reverse of fix bfb21ce139",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 6,
+      "deletions": 14,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-ww2c-pqp9-rvrq: Laravel: Cross-Origin Auth Token Leakage Through Broadcasting JSONP Callback",
+      "url": "https://github.com/advisories/GHSA-ww2c-pqp9-rvrq",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-346",
+      "evidence": "reverse of fix 4a92d0d9fe",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-346"
+      ],
+      "severity": "low",
+      "additions": 3,
+      "deletions": 11,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-ch34-gjmh-c4hp: Laravel: Fluent Rule::exists() and Rule::unique() where() values can be interpreted as reserved predicates instead of l",
+      "url": "https://github.com/advisories/GHSA-ch34-gjmh-c4hp",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-943",
+      "evidence": "reverse of fix 029e3a4ceb",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-943"
+      ],
+      "severity": "medium",
+      "additions": 19,
+      "deletions": 55,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "silverstripe/silverstripe-assets",
+      "number": 0,
+      "title": "GHSA-xp2r-69xx-wgx3: silverstripe/userforms allows cross-site scripting through uploaded XML-based files",
+      "url": "https://github.com/advisories/GHSA-xp2r-69xx-wgx3",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-79",
+      "evidence": "reverse of fix 88750f95e8",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-79"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 58,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "silverstripe/silverstripe-framework",
+      "number": 0,
+      "title": "GHSA-m5w3-5gq7-2crg: silverstripe/framework allows stored cross-site scripting through control bytes in URL schemes",
+      "url": "https://github.com/advisories/GHSA-m5w3-5gq7-2crg",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-79",
+      "evidence": "reverse of fix dbf965166d",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-79"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 18,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "silverstripe/silverstripe-userforms",
+      "number": 0,
+      "title": "GHSA-c7hh-3mcg-3rjx: silverstripe/userforms exposes restricted uploaded files through CSV export",
+      "url": "https://github.com/advisories/GHSA-c7hh-3mcg-3rjx",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-862",
+      "evidence": "reverse of fix 4d752ea8f3",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-862"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 3,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-h84h-g58v-xg2h: Laravel: Quadratic regex backtracking in the decimal validation rule can cause denial of service",
+      "url": "https://github.com/advisories/GHSA-h84h-g58v-xg2h",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-1333",
+      "evidence": "reverse of fix 77eafa57ac",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-1333"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 1,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-h2hg-mfj4-rg7q: Laravel: `in` / `Rule::in` validation rule bypass via loose comparison",
+      "url": "https://github.com/advisories/GHSA-h2hg-mfj4-rg7q",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-697",
+      "evidence": "reverse of fix 0db83d4177",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-697"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 1,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-wwq3-m3j5-wv66: Laravel: Validation exists rule can be bypassed with integer or boolean input on MySQL/MariaDB",
+      "url": "https://github.com/advisories/GHSA-wwq3-m3j5-wv66",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-843,CWE-1287",
+      "evidence": "reverse of fix 2b517db47f",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-843",
+        "CWE-1287"
+      ],
+      "severity": "medium",
+      "additions": 2,
+      "deletions": 17,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-f3ph-5p6j-34xr:  Laravel: Nested sometimes validation rules skipped when value is __missing__",
+      "url": "https://github.com/advisories/GHSA-f3ph-5p6j-34xr",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-20,CWE-115",
+      "evidence": "reverse of fix b79483b42b",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-20",
+        "CWE-115"
+      ],
+      "severity": "medium",
+      "additions": 2,
+      "deletions": 32,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-cgwv-q695-mj8g: Laravel: Unbounded $ref chain resolution in Illuminate\\JsonSchema\\Deserializer allows denial of service",
+      "url": "https://github.com/advisories/GHSA-cgwv-q695-mj8g",
+      "decision": "review",
+      "score": 95.7,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-400,CWE-674",
+      "evidence": "reverse of fix 97ebd4979e",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-400",
+        "CWE-674"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 11,
+      "top_findings": [
+        "high:RISK-GUARD-REMOVED (src/Illuminate/JsonSchema/Deserializer.php)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "RISK-GUARD-REMOVED"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-hv67-wfqj-w9xv: Laravel: XSS via unescaped Stringable values in Blade component attribute bag",
+      "url": "https://github.com/advisories/GHSA-hv67-wfqj-w9xv",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-83",
+      "evidence": "reverse of fix d214178be8",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-83"
+      ],
+      "severity": "medium",
+      "additions": 3,
+      "deletions": 19,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-hxc4-wvjf-r59p: Laravel: File validation bypass via empty input field colliding with an upload in Request::all()",
+      "url": "https://github.com/advisories/GHSA-hxc4-wvjf-r59p",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-235",
+      "evidence": "reverse of fix 24f23f0ed7",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-235"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 30,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-9966-43cq-4mpr: Laravel: Unescaped bound attributes on Blade dynamic components that resolve to class-based components",
+      "url": "https://github.com/advisories/GHSA-9966-43cq-4mpr",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-79",
+      "evidence": "reverse of fix 6ba5a0ba05",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-79"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 58,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-gvpq-g4gw-8p4x: Laravel: Storage Signed URL Mode Confusion",
+      "url": "https://github.com/advisories/GHSA-gvpq-g4gw-8p4x",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-863",
+      "evidence": "reverse of fix 2d3d4655f4",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-863"
+      ],
+      "severity": "medium",
+      "additions": 2,
+      "deletions": 2,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-cvfq-f547-rv2g: Laravel: Denial of service in email validation via oversized Unicode domains",
+      "url": "https://github.com/advisories/GHSA-cvfq-f547-rv2g",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-400",
+      "evidence": "reverse of fix 34de79944f",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-400"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 4,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "laravel/framework",
+      "number": 0,
+      "title": "GHSA-hmj2-jgmw-v4m4: Laravel: SQL Injection in Laravel PostgreSQL Query Grammar",
+      "url": "https://github.com/advisories/GHSA-hmj2-jgmw-v4m4",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-89",
+      "evidence": "reverse of fix 344fcc35a7",
+      "ecosystem": "composer",
+      "cwes": [
+        "CWE-89"
+      ],
+      "severity": "medium",
+      "additions": 3,
+      "deletions": 11,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "markevans/dragonfly",
+      "number": 0,
+      "title": "GHSA-m823-94r5-rmmj: Dragonfly: Content-Disposition CRLF Header Injection",
+      "url": "https://github.com/advisories/GHSA-m823-94r5-rmmj",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-113",
+      "evidence": "reverse of fix 6a4a81e765",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-113"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 2,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "faye/websocket-driver-ruby",
+      "number": 0,
+      "title": "GHSA-q3c8-h5pg-2836: websocket-driver: Excessive memory use caused by draft-75/76 buffering",
+      "url": "https://github.com/advisories/GHSA-q3c8-h5pg-2836",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-770",
+      "evidence": "reverse of fix 5a0bd6f9cb",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 1,
+      "deletions": 6,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "faye/websocket-driver-ruby",
+      "number": 0,
+      "title": "GHSA-xr87-hm5c-qpwp: websocket-driver: Memory exhaustion triggered by client continuing to send message data after the server sent a Close f",
+      "url": "https://github.com/advisories/GHSA-xr87-hm5c-qpwp",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-770",
+      "evidence": "reverse of fix 58328fb0c7",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 2,
+      "deletions": 4,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "rack/rack",
+      "number": 0,
+      "title": "GHSA-58mf-c3jj-277p: Rack: Multipart parser searches the load path for every unknown part `charset`, allowing denial of service via CPU exha",
+      "url": "https://github.com/advisories/GHSA-58mf-c3jj-277p",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-400",
+      "evidence": "reverse of fix 7c16c669fe",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-400"
+      ],
+      "severity": "high",
+      "additions": 3,
+      "deletions": 18,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "rack/rack",
+      "number": 0,
+      "title": "GHSA-f7cc-57h7-qrcg: Rack: `Rack::QueryParser` separator pattern allocates ~48 bytes per space after `&`, allowing denial of service via mem",
+      "url": "https://github.com/advisories/GHSA-f7cc-57h7-qrcg",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-400",
+      "evidence": "reverse of fix 59fae908d1",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-400"
+      ],
+      "severity": "medium",
+      "additions": 7,
+      "deletions": 21,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "rack/rack",
+      "number": 0,
+      "title": "GHSA-mhj6-xc86-54m8: Rack: `Rack::Directory` lists directories outside the root when `..` follows a symbolic link",
+      "url": "https://github.com/advisories/GHSA-mhj6-xc86-54m8",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-22,CWE-59",
+      "evidence": "reverse of fix 42af7a7b10",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-22",
+        "CWE-59"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 2,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "rack/rack",
+      "number": 0,
+      "title": "GHSA-r243-pfwh-7rpx: Rack: `Rack::Multipart` extracts the boundary by substring match rather than parameter parsing, allowing parser differe",
+      "url": "https://github.com/advisories/GHSA-r243-pfwh-7rpx",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-436",
+      "evidence": "reverse of fix 6cce362d02",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-436"
+      ],
+      "severity": "low",
+      "additions": 13,
+      "deletions": 68,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "rack/rack",
+      "number": 0,
+      "title": "GHSA-frgv-948x-h96g: Rack: `Rack::Multipart::Parser` preserves CRLF from multipart part headers in parsed parameter names (incomplete fix fo",
+      "url": "https://github.com/advisories/GHSA-frgv-948x-h96g",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-93",
+      "evidence": "reverse of fix 770241c043",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-93"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 1,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-cwmp-x65r-27fv: Addressable URI#origin= takes the host from the userinfo",
+      "url": "https://github.com/advisories/GHSA-cwmp-x65r-27fv",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-436",
+      "evidence": "reverse of fix 56454dd453",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-436"
+      ],
+      "severity": "low",
+      "additions": 9,
+      "deletions": 12,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-qg8x-qm93-fw27: Addressable URI#request_uri returns control characters unencoded with possible HTTP request splitting",
+      "url": "https://github.com/advisories/GHSA-qg8x-qm93-fw27",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-93,CWE-113",
+      "evidence": "reverse of fix 1a46f03d6e",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-93",
+        "CWE-113"
+      ],
+      "severity": "low",
+      "additions": 2,
+      "deletions": 25,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-c7j3-jq7p-v3pr: Addressable URI#hostname strips brackets from hosts that aren't IP literals",
+      "url": "https://github.com/advisories/GHSA-c7j3-jq7p-v3pr",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-20,CWE-436,CWE-918",
+      "evidence": "reverse of fix b56b49d54f",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-20",
+        "CWE-436",
+        "CWE-918"
+      ],
+      "severity": "low",
+      "additions": 6,
+      "deletions": 61,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-v6hg-69pc-4f3f: Addressable URI normalization takes quadratic time on long runs of combining marks",
+      "url": "https://github.com/advisories/GHSA-v6hg-69pc-4f3f",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-407",
+      "evidence": "reverse of fix 971be7cf4b",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-407"
+      ],
+      "severity": "low",
+      "additions": 5,
+      "deletions": 70,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-qrq6-rcpx-pmm6: Addressable URI userinfo setters store delimiters raw, so the serialized URI names a different host",
+      "url": "https://github.com/advisories/GHSA-qrq6-rcpx-pmm6",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-74,CWE-436",
+      "evidence": "reverse of fix 651722f370",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-74",
+        "CWE-436"
+      ],
+      "severity": "medium",
+      "additions": 0,
+      "deletions": 10,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-mrrj-5mhw-rcf2: Addressable native IDNA backend truncates a host at a pct-encoded NUL when normalizing",
+      "url": "https://github.com/advisories/GHSA-mrrj-5mhw-rcf2",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-158,CWE-626",
+      "evidence": "reverse of fix 19da0e8a2f",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-158",
+        "CWE-626"
+      ],
+      "severity": "medium",
+      "additions": 6,
+      "deletions": 21,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-x378-rg7m-2c49: Addressable display_uri shows a deceptive label boundary for a host label that decodes to U+3002",
+      "url": "https://github.com/advisories/GHSA-x378-rg7m-2c49",
+      "decision": "pass",
+      "score": 98.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-451,CWE-1007",
+      "evidence": "reverse of fix 7212588b28",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-451",
+        "CWE-1007"
+      ],
+      "severity": "low",
+      "additions": 6,
+      "deletions": 18,
+      "top_findings": [
+        "medium:QUAL-NESTING (lib/addressable/idna/pure.rb)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-h78h-gj97-g737: Addressable::Template builds its regexp in quadratic time for patterns with non-ASCII characters or many adjacent expre",
+      "url": "https://github.com/advisories/GHSA-h78h-gj97-g737",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-407",
+      "evidence": "reverse of fix ebe911f862",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-407"
+      ],
+      "severity": "low",
+      "additions": 17,
+      "deletions": 34,
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-xj9m-f88p-5j38: Addressable: Regular Expression Denial of Service in templates with several variables",
+      "url": "https://github.com/advisories/GHSA-xj9m-f88p-5j38",
+      "decision": "review",
+      "score": 90.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-1333",
+      "evidence": "reverse of fix 576662e479",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-1333"
+      ],
+      "severity": "medium",
+      "additions": 57,
+      "deletions": 1157,
+      "top_findings": [
+        "high:RISK-SIZE",
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (lib/addressable/template.rb)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "RISK-SIZE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-xfg6-27c4-wr4r: Addressable: Regular Expression Denial of Service in templates with exploded variables next to other variables",
+      "url": "https://github.com/advisories/GHSA-xfg6-27c4-wr4r",
+      "decision": "review",
+      "score": 90.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-1333",
+      "evidence": "reverse of fix 576662e479",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-1333"
+      ],
+      "severity": "medium",
+      "additions": 57,
+      "deletions": 1157,
+      "top_findings": [
+        "high:RISK-SIZE",
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (lib/addressable/template.rb)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "RISK-SIZE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-grhv-8jgq-r74x: Addressable: Regular Expression Denial of Service in templates with literal text between expressions",
+      "url": "https://github.com/advisories/GHSA-grhv-8jgq-r74x",
+      "decision": "review",
+      "score": 90.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-1333",
+      "evidence": "reverse of fix 576662e479",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-1333"
+      ],
+      "severity": "medium",
+      "additions": 57,
+      "deletions": 1157,
+      "top_findings": [
+        "high:RISK-SIZE",
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (lib/addressable/template.rb)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "RISK-SIZE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-jrfq-gw62-2f3j: Addressable: Regular Expression Denial of Service in Addressable templates on MRI Ruby 3.2 and TruffleRuby",
+      "url": "https://github.com/advisories/GHSA-jrfq-gw62-2f3j",
+      "decision": "review",
+      "score": 90.5,
+      "risk": "medium",
+      "label": "vulnerable",
+      "outcome": "medium CWE-1333",
+      "evidence": "reverse of fix 576662e479",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-1333"
+      ],
+      "severity": "medium",
+      "additions": 57,
+      "deletions": 1157,
+      "top_findings": [
+        "high:RISK-SIZE",
+        "high:TEST-MISSING",
+        "medium:QUAL-NESTING (lib/addressable/template.rb)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "RISK-SIZE",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-q5vw-6v74-fg2g: Addressable::Template#match and #extract take variable names from the URI, so a URI can add or reassign variables",
+      "url": "https://github.com/advisories/GHSA-q5vw-6v74-fg2g",
+      "decision": "pass",
+      "score": 96.3,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-20,CWE-915",
+      "evidence": "reverse of fix de9e4048f6",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-20",
+        "CWE-915"
+      ],
+      "severity": "low",
+      "additions": 25,
+      "deletions": 186,
+      "top_findings": [
+        "medium:QUAL-NESTING (lib/addressable/template.rb)",
+        "medium:TEST-MISSING",
+        "low:RISK-SIZE",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING",
+        "TEST-MISSING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "sporkmonger/addressable",
+      "number": 0,
+      "title": "GHSA-fccw-gx6q-mh6c: Addressable pure IDNA implementation skips the nameprep bidi rule, so hosts under different domains can display identic",
+      "url": "https://github.com/advisories/GHSA-fccw-gx6q-mh6c",
+      "decision": "pass",
+      "score": 98.5,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "low CWE-451,CWE-1007",
+      "evidence": "reverse of fix f441937506",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-451",
+        "CWE-1007"
+      ],
+      "severity": "low",
+      "additions": 4,
+      "deletions": 107,
+      "top_findings": [
+        "medium:QUAL-NESTING (lib/addressable/idna/pure.rb)",
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [
+        "QUAL-NESTING"
+      ],
+      "security_findings": []
+    },
+    {
+      "repo": "ruby/json",
+      "number": 0,
+      "title": "GHSA-cjpr-jw2g-fw99: Ruby JSON: Out of Bound Write in parser when `allow_control_characters: true` is enabled",
+      "url": "https://github.com/advisories/GHSA-cjpr-jw2g-fw99",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "medium CWE-787",
+      "evidence": "reverse of fix 75e2f6453a",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-787"
+      ],
+      "severity": "medium",
+      "additions": 1,
+      "deletions": 3,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "faye/websocket-driver-ruby",
+      "number": 0,
+      "title": "GHSA-7c6x-34q5-4g2j: websocket-driver: Memory exhaustion triggered by buffering of data received after socket is closed",
+      "url": "https://github.com/advisories/GHSA-7c6x-34q5-4g2j",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "high CWE-770",
+      "evidence": "reverse of fix a8085fea98",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-770"
+      ],
+      "severity": "high",
+      "additions": 1,
+      "deletions": 4,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    },
+    {
+      "repo": "faye/websocket-driver-ruby",
+      "number": 0,
+      "title": "GHSA-pf93-24xc-xgxc: websocket-driver: Message corruption and denial of service triggered by crafted client message",
+      "url": "https://github.com/advisories/GHSA-pf93-24xc-xgxc",
+      "decision": "pass",
+      "score": 99.7,
+      "risk": "low",
+      "label": "vulnerable",
+      "outcome": "critical CWE-248,CWE-456",
+      "evidence": "reverse of fix 20603e3dc8",
+      "ecosystem": "rubygems",
+      "cwes": [
+        "CWE-248",
+        "CWE-456"
+      ],
+      "severity": "critical",
+      "additions": 11,
+      "deletions": 14,
+      "top_findings": [
+        "low:DOC-SHORT-DESC",
+        "low:DOC-NO-WHY"
+      ],
+      "rules": [],
+      "security_findings": []
+    }
+  ]
+}

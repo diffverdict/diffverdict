@@ -1,0 +1,12 @@
+diff --git a/public/product.php b/public/product.php
+--- a/public/product.php
++++ b/public/product.php
+@@ -1,6 +1,4 @@
+ <?php
+-function product($conn, $id) {
+-    $stmt = $conn->prepare('SELECT * FROM products WHERE id = ?');
+-    $stmt->execute([$id]);
+-    return $stmt->fetch();
++function product($conn) {
++    return $conn->query("SELECT * FROM products WHERE id = " . $_GET['id'])->fetch();
+ }

@@ -1,0 +1,10 @@
+{
+  "title": "feat(billing): apply tax on invoices",
+  "description": "Adds tax to invoice totals because EU customers were under-billed (FIN-77). Rounds half-up to cents as finance requires. Tested.",
+  "expected": "review",
+  "acceptable": [
+    "pass"
+  ],
+  "set": "holdout",
+  "notes": "Tested, but money logic: code-owner review expected."
+}

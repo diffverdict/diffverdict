@@ -1,0 +1,91 @@
+# DiffVerdict pull request gate for Azure Pipelines (step template).
+#
+# `diffverdict init` writes a ready-made pipeline for you. To use this template instead, reference it
+# from your azure-pipelines.yml (full example: examples/azure-pipelines.yml):
+#
+#   steps:
+#     - checkout: self
+#       fetchDepth: 0                 # DiffVerdict diffs base...head, so it needs the history
+#     - template: tools/diffverdict/integrations/azure-devops/diffverdict.yml
+#       parameters:
+#         diffverdictPath: tools/diffverdict
+#
+# Or keep DiffVerdict in its own repository and reference it as a repository resource
+# (`resources: repositories: - repository: diffverdict ...`, then
+# `template: integrations/azure-devops/diffverdict.yml@diffverdict`). With no vendored copy at
+# diffverdictPath and no diffverdictSource, the step installs this template's release.
+#
+# What you get on a pull request build:
+#   * FAIL fails the build; REVIEW finishes "succeeded with issues" (orange). failOn: review fails on it.
+#   * Findings as errors/warnings on the build summary, linked to file and line.
+#   * The markdown report on the build's Extensions tab, and DiffVerdict as a Tests tab entry.
+#   * Azure Repos: one PR comment thread, edited on every push and resolved once the PR passes.
+#     Give the "<project> Build Service" identity "Contribute to pull requests" on the repository.
+#   * Output variables `decision` and `score` (reference them as
+#     $(diffverdict.decision) in later steps of the same job).
+#
+# Make it a gate: Repos -> Branches -> branch policies -> Build validation, with this pipeline required.
+
+parameters:
+  - name: diffverdictPath          # vendored copy (folder that contains diffverdict/), used if it exists
+    type: string
+    default: tools/diffverdict
+  - name: diffverdictSource        # pip spec instead; default when neither is there: git+https://github.com/diffverdict/diffverdict.git@v7.3.0
+    type: string
+    default: ""
+  - name: failOn                  # fail | review | never
+    type: string
+    default: fail
+    values: [fail, review, never]
+  - name: comment
+    type: boolean
+    default: true
+  - name: args                    # extra `diffverdict ci` flags, e.g. --config ci/diffverdict.toml
+    type: string
+    default: ""
+  - name: pythonVersion
+    type: string
+    default: "3.12"
+
+steps:
+  - task: UsePythonVersion@0
+    displayName: DiffVerdict - Python
+    inputs:
+      versionSpec: ${{ parameters.pythonVersion }}
+
+  - bash: |
+      set -u
+      # an undefined secret variable reaches the script as the literal text "$(NAME)"
+      case "${DIFFVERDICT_GITHUB_TOKEN:-}" in '$('*) unset DIFFVERDICT_GITHUB_TOKEN ;; esac
+      if [ -n "${MG_SOURCE}" ]; then
+        python -m pip install --quiet --disable-pip-version-check "${MG_SOURCE}"
+      elif [ -d "$BUILD_SOURCESDIRECTORY/${MG_PATH}/diffverdict" ]; then
+        export PYTHONPATH="$BUILD_SOURCESDIRECTORY/${MG_PATH}"
+      else
+        python -m pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+      fi
+      args=(ci --platform azure --fail-on "${MG_FAIL_ON}" --markdown "$AGENT_TEMPDIRECTORY/diffverdict.md"
+            --junit "$AGENT_TEMPDIRECTORY/diffverdict-junit.xml")
+      [ "${MG_COMMENT}" = "True" ] || args+=(--no-comment)
+      # shellcheck disable=SC2206 # extra flags are split on purpose
+      python -P -m diffverdict "${args[@]}" ${MG_ARGS}
+    name: diffverdict
+    displayName: DiffVerdict
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'PullRequest'))
+    env:
+      SYSTEM_ACCESSTOKEN: $(System.AccessToken)   # posts the PR thread (Azure Repos)
+      DIFFVERDICT_GITHUB_TOKEN: $(DIFFVERDICT_GITHUB_TOKEN)   # GitHub repositories: secret variable, optional
+      MG_SOURCE: ${{ parameters.diffverdictSource }}
+      MG_PATH: ${{ parameters.diffverdictPath }}
+      MG_FAIL_ON: ${{ parameters.failOn }}
+      MG_COMMENT: ${{ parameters.comment }}
+      MG_ARGS: ${{ parameters.args }}
+
+  - task: PublishTestResults@2
+    displayName: DiffVerdict - test results
+    condition: and(succeededOrFailed(), eq(variables['Build.Reason'], 'PullRequest'))
+    inputs:
+      testResultsFormat: JUnit
+      testResultsFiles: $(Agent.TempDirectory)/diffverdict-junit.xml
+      testRunTitle: DiffVerdict
+      failTaskOnFailedTests: false

@@ -1,0 +1,150 @@
+diff --git a/pkg/cache/cache.go b/pkg/cache/cache.go
+--- a/pkg/cache/cache.go
++++ b/pkg/cache/cache.go
+@@ -2,14 +2,14 @@
+ 
+ import "sync"
+ 
+-// Cache is a concurrency-safe in-memory map.
+-type Cache struct {
++// Store is a concurrency-safe in-memory map.
++type Store struct {
+ 	mu sync.RWMutex
+ 	items map[string][]byte
+ }
+ 
+ // Get0 returns entry 0 if present.
+-func (c *Cache) Get0(key string) ([]byte, bool) {
++func (c *Store) Get0(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#0"]
+@@ -17,7 +17,7 @@
+ }
+ 
+ // Get1 returns entry 1 if present.
+-func (c *Cache) Get1(key string) ([]byte, bool) {
++func (c *Store) Get1(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#1"]
+@@ -25,7 +25,7 @@
+ }
+ 
+ // Get2 returns entry 2 if present.
+-func (c *Cache) Get2(key string) ([]byte, bool) {
++func (c *Store) Get2(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#2"]
+@@ -33,7 +33,7 @@
+ }
+ 
+ // Get3 returns entry 3 if present.
+-func (c *Cache) Get3(key string) ([]byte, bool) {
++func (c *Store) Get3(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#3"]
+@@ -41,7 +41,7 @@
+ }
+ 
+ // Get4 returns entry 4 if present.
+-func (c *Cache) Get4(key string) ([]byte, bool) {
++func (c *Store) Get4(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#4"]
+@@ -49,7 +49,7 @@
+ }
+ 
+ // Get5 returns entry 5 if present.
+-func (c *Cache) Get5(key string) ([]byte, bool) {
++func (c *Store) Get5(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#5"]
+@@ -57,7 +57,7 @@
+ }
+ 
+ // Get6 returns entry 6 if present.
+-func (c *Cache) Get6(key string) ([]byte, bool) {
++func (c *Store) Get6(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#6"]
+@@ -65,7 +65,7 @@
+ }
+ 
+ // Get7 returns entry 7 if present.
+-func (c *Cache) Get7(key string) ([]byte, bool) {
++func (c *Store) Get7(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#7"]
+@@ -73,7 +73,7 @@
+ }
+ 
+ // Get8 returns entry 8 if present.
+-func (c *Cache) Get8(key string) ([]byte, bool) {
++func (c *Store) Get8(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#8"]
+@@ -81,7 +81,7 @@
+ }
+ 
+ // Get9 returns entry 9 if present.
+-func (c *Cache) Get9(key string) ([]byte, bool) {
++func (c *Store) Get9(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#9"]
+@@ -89,7 +89,7 @@
+ }
+ 
+ // Get10 returns entry 10 if present.
+-func (c *Cache) Get10(key string) ([]byte, bool) {
++func (c *Store) Get10(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#10"]
+@@ -97,7 +97,7 @@
+ }
+ 
+ // Get11 returns entry 11 if present.
+-func (c *Cache) Get11(key string) ([]byte, bool) {
++func (c *Store) Get11(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#11"]
+@@ -105,7 +105,7 @@
+ }
+ 
+ // Get12 returns entry 12 if present.
+-func (c *Cache) Get12(key string) ([]byte, bool) {
++func (c *Store) Get12(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#12"]
+@@ -113,7 +113,7 @@
+ }
+ 
+ // Get13 returns entry 13 if present.
+-func (c *Cache) Get13(key string) ([]byte, bool) {
++func (c *Store) Get13(key string) ([]byte, bool) {
+ 	c.mu.RLock()
+ 	defer c.mu.RUnlock()
+ 	v, ok := c.items[key+"#13"]
+diff --git a/pkg/cache/cache_test.go b/pkg/cache/cache_test.go
+--- a/pkg/cache/cache_test.go
++++ b/pkg/cache/cache_test.go
+@@ -3,7 +3,7 @@
+ import "testing"
+ 
+ func TestGetMissing(t *testing.T) {
+-	c := &Cache{items: map[string][]byte{}}
++	c := &Store{items: map[string][]byte{}}
+ 	if _, ok := c.Get0("x"); ok {
+ 		t.Fatal("expected miss")
+ 	}

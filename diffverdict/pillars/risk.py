@@ -1,0 +1,274 @@
+"""Risk pillar: how dangerous is it to merge this change, independent of how well it is written?
+
+Looks at blast radius (size, spread), sensitive surfaces (auth, payments, crypto), operational
+surfaces (migrations, CI, infrastructure, dependencies) and reversibility.
+"""
+from __future__ import annotations
+
+import re
+
+from .. import context as ctx
+from ..models import PillarResult, PullRequest, Severity
+from .base import Pillar
+
+DESTRUCTIVE_SQL = re.compile(r"(?i)\b(drop\s+(table|column|index|database)|truncate\s+table?|"
+                             r"alter\s+table\s+\w+\s+drop|remove_column|drop_table|op\.drop_)")
+
+
+# substrings on purpose: `pytest`, `jest`, `eslint`, `npm run typecheck` are all check steps
+CI_CHECK = re.compile(r"(?i)test|lint|check|scan|audit|verify|codeql|diffverdict|semgrep|coverage|security|"
+                      r"sast|trivy|gitleaks|jest|vitest|clippy|vet\b")
+# workflow keys that change when, where or with what rights a job runs: never a "small" edit
+CI_CONTROL = re.compile(r"(?i)^\s*-?\s*(if|needs|continue-on-error|permissions|runs-on|environment|branches|"
+                        r"branches-ignore|secrets|persist-credentials|contents|id-token|pull-requests|on)\s*:|"
+                        r"pull_request_target|workflow_run|always\(\)")
+GUARD = re.compile(r"^\s*(raise\s+(ValueError|PermissionError|PermissionDenied|ValidationError|Forbidden|"
+                   r"Unauthorized|HTTPException|BadRequest)\w*|throw\s+new\s+\w*(Validation|Argument|Permission|"
+                   r"Forbidden|Unauthorized|Security|IllegalArgument)\w*|abort\(\s*4\d\d|return\s+.*\b(400|401|403)\b|"
+                   r"assert_authorized|check_permission|require_(auth|login|role)|@login_required|@requires_auth)")
+
+
+# v6: language-agnostic vocabulary of *security controls*. Learned from the advisory backtest:
+# most real vulnerabilities are a missing check (authorization, path confinement, size limits,
+# escaping, signature verification), so the diff signal is "a control went away", not "a sink appeared".
+CONTROL = re.compile(
+    r"(?i)(\bauthori[sz]e|\bpermission|\bhas_?perm|\bhas_?role|\bis_?(admin|staff|superuser|owner|allowed|authenticated)\b"
+    r"|@PreAuthorize|@Secured|@RolesAllowed|\bGate::|->authorize\(|\bcan\?|\.can\(|\bcheck_?(access|owner|perm)"
+    r"|\bensure_?(owner|access|admin)|\b(tenant|org(anization)?|owner|user)_?id\s*(==|!=|===|!==)"
+    r"|\bfilepath\.(Clean|Rel)\b|\bpath\.(normalize|resolve)\(|\brealpath\(|\bos\.path\.(abspath|realpath|commonpath)"
+    r"|\bsafe_?join\b|\bsecure_filename\b|\.\.[/\\\\]|\bstarts_?with\(\s*\w*(root|base|dir|prefix)"
+    r"|\bescape\w*\(|\bsanitiz|\bhtmlspecialchars|\bhtmlentities|\bDOMPurify|\bbleach\.|\bquote(_ident|_literal)?\("
+    r"|\bmax_?(size|length|len|bytes|depth|count|items|body)\b|\bMaxBytesReader|\b(too[ _](large|many|long|deep))"
+    r"|\bverify\w*\(|\bvalidat\w*\(|\bsignature\b|\bhmac\b|\bcompare_digest|\btimingSafeEqual|\bconstant_?time"
+    r"|\bcsrf|\bnonce\b|\bexpir(y|es|ed|ation)\b|\bdeny\b|\bforbidden\b|\bunauthori[sz]ed\b|\breject\w*\("
+    r"|\[\s*['\"]--['\"]|,\s*['\"]--['\"]\s*,)")
+
+
+def _code_changed(f, moved: set[str]) -> bool:
+    """Does the file change code, not just comments, docblocks, whitespace or moved lines?"""
+    if not ctx.is_code(f.path) and ctx.language(f.path) not in {"yaml", "json", "toml", "xml", "terraform"}:
+        return True     # unknown formats: assume it matters
+    lang = ctx.language(f.path)
+    added = [t for t, l in zip(ctx.code_only([l.text for l in f.added], lang), f.added)
+             if t.strip() and not ctx.is_moved(l.text, moved)]
+    removed = [t for t, l in zip(ctx.code_only([l.text for l in f.removed], lang), f.removed)
+               if t.strip() and not ctx.is_moved(l.text, moved)]
+    return bool(added or removed)
+
+
+class RiskPillar(Pillar):
+    name = "risk"
+    title = "Risk & Blast Radius"
+    default_weight = 0.20
+
+    def analyze(self, pr: PullRequest) -> PillarResult:
+        c = self.config
+        F = []
+        files = [f for f in pr.files]
+        # v2: generated files and lockfiles don't add review burden; tests count half
+        reviewed = [f for f in files if not ctx.is_generated(f.path)]
+        churn = round(sum(f.churn * (0.5 if ctx.is_test(f.path) else 1.0) for f in reviewed))
+        # v6: a moved line appears once as removed and once as added; reviewing a move is cheap
+        moved = ctx.moved_lines(files)
+        moved_n = sum(1 for f in reviewed for l in f.added if ctx.is_moved(l.text, moved))
+        churn = max(0, churn - round(1.5 * moved_n))
+        generated_churn = sum(f.churn for f in files if ctx.is_generated(f.path))
+
+        size_med, size_high = c.get("size_medium", 400), c.get("size_high", 1000)
+        if churn > size_high:
+            F.append(self.finding("RISK-SIZE", Severity.HIGH,
+                                  f"Very large change ({churn} lines). Large PRs hide defects; split it.",
+                                  suggestion="Split into reviewable PRs under ~400 lines."))
+        elif churn > size_med:
+            F.append(self.finding("RISK-SIZE", Severity.MEDIUM, f"Large change ({churn} lines)."))
+        elif churn > c.get("size_low", 200):
+            # v6: review effectiveness drops past ~200-400 lines (SmartBear/Cisco); size is the strongest
+            # single defect predictor in JIT research, so it should move the score a little earlier
+            F.append(self.finding("RISK-SIZE", Severity.LOW, f"Moderately large change ({churn} lines)."))
+
+        # v7: spread is about *production* code. In the git backtest (3,671 commits, B-SZZ labels) a high
+        # RISK-SPREAD was troubled less often than the base rate (lift 0.67): the hits were test-suite
+        # migrations, changelogs, docblock fixes and lint sweeps touching 40+ files with 2-4 lines each.
+        nfiles = len(reviewed)
+        prod = [f for f in reviewed if ctx.is_code(f.path) and not ctx.is_test(f.path) and not ctx.is_docs(f.path)]
+        prod_churn = sum(ctx.new_line_count(f, moved) + f.deletions for f in prod)
+        mechanical = bool(prod) and prod_churn / len(prod) < c.get("mechanical_lines_per_file", 5)
+        if len(prod) > c.get("files_high", 40) and not mechanical:
+            F.append(self.finding("RISK-SPREAD", Severity.HIGH, f"Touches {len(prod)} production files."))
+        elif nfiles > c.get("files_medium", 15):
+            what = ("a few lines in each of " if mechanical else "") + f"{nfiles} files" + \
+                (f" ({len(prod)} production)" if len(prod) != nfiles else "")
+            F.append(self.finding("RISK-SPREAD", Severity.MEDIUM, f"Touches {what}."))
+
+        # v7: only a change to sensitive *code* needs a security reviewer: not its tests, docs, or
+        # comment/docblock-only edits (94 REVIEWs at lift 0.57 in the git backtest, mostly those)
+        areas: dict[str, str] = {}
+        for f in files:
+            a = ctx.sensitive_area(f.path)
+            if not a or a in areas or ctx.is_test(f.path) or ctx.is_docs(f.path) or not _code_changed(f, moved):
+                continue
+            areas[a] = f.path
+        for area, path in areas.items():
+            F.append(self.finding("RISK-SENSITIVE", Severity.HIGH,
+                                  f"Modifies a sensitive area: {area}.", file=path,
+                                  suggestion="Require a code owner / security reviewer."))
+
+        ci_small = all(f.churn <= c.get("ci_small_lines", 6) and not any(CI_CHECK.search(l.text) for l in f.removed)
+                       and not any(CI_CONTROL.search(l.text) for l in f.added + f.removed)
+                       for f in pr.files if ctx.is_ci(f.path))
+        for f in files:
+            if ctx.is_migration(f.path):
+                F.append(self.finding("RISK-MIGRATION", Severity.MEDIUM, "Database migration included.",
+                                      file=f.path, suggestion="Confirm it is backward compatible and reversible."))
+                in_down = False
+                for ln in f.added:
+                    # v3: a drop inside downgrade()/down() is the expected rollback, not data loss on deploy
+                    if re.match(r"\s*(def|function|public function)\s+(downgrade|down|rollback)\b", ln.text):
+                        in_down = True
+                    elif re.match(r"\s*(def|function|public function)\s+\w+", ln.text):
+                        in_down = False
+                    if not in_down and DESTRUCTIVE_SQL.search(ln.text):
+                        F.append(self.finding("RISK-DESTRUCTIVE-MIGRATION", Severity.HIGH,
+                                              "Destructive schema change (data loss on deploy).",
+                                              file=f.path, line=ln.number, evidence=ln.text.strip()[:160],
+                                              suggestion="Use expand/contract: deprecate first, drop later."))
+                        break
+            if ctx.is_ci(f.path):
+                # v7.1: medium on every workflow edit had outcome lift 0.16 over 78 scored PRs in the top-200
+                # replay (runner and version bumps). A small edit that removes no check step is low;
+                # dangerous workflow content has its own SEC-GHA-* rules.
+                # decided for the whole PR: mixing LOW and MEDIUM hits of one rule restarts the repeat
+                # decay in score_findings and can score a PR *lower* than all-MEDIUM (react#36752)
+                small = ci_small
+                F.append(self.finding("RISK-CI", Severity.LOW if small else Severity.MEDIUM,
+                                      "Small CI/CD pipeline edit." if small else "CI/CD pipeline modified.",
+                                      file=f.path))
+            elif ctx.is_infra(f.path):
+                F.append(self.finding("RISK-INFRA", Severity.MEDIUM, "Infrastructure definition modified.",
+                                      file=f.path))
+            if ctx.is_manifest(f.path):
+                F.append(self.finding("RISK-DEPS", Severity.LOW, "Dependency manifest changed.", file=f.path,
+                                      suggestion="Check licences and advisories for new packages."))
+
+        # v3: guard clauses (validation / authorization checks) removed without replacement
+        removed_guards = added_guards = 0
+        guard_file = None
+        for f in files:
+            if not ctx.is_code(f.path) or ctx.is_test(f.path) or f.status == "deleted":
+                continue
+            r = sum(1 for l in f.removed if GUARD.search(l.text))
+            a = sum(1 for l in f.added if GUARD.search(l.text))
+            if r > a and guard_file is None:
+                guard_file = f.path
+            removed_guards += r
+            added_guards += a
+        if removed_guards - added_guards >= 1:
+            n = removed_guards - added_guards
+            F.append(self.finding("RISK-GUARD-REMOVED", Severity.HIGH,
+                                  f"{n} validation/authorization guard(s) removed without replacement.",
+                                  file=guard_file,
+                                  suggestion="Confirm the check moved elsewhere, or add a test proving it's unnecessary."))
+
+        F.extend(self._controls_removed(files))
+        F.extend(self._diffusion(reviewed, moved))
+        F.extend(self._intent(pr))
+
+        deleted = [f for f in files if f.status == "deleted"]
+        if len(deleted) > 5:
+            F.append(self.finding("RISK-DELETIONS", Severity.MEDIUM, f"Deletes {len(deleted)} files."))
+
+        tops = {f.path.split("/")[0] for f in files if "/" in f.path}
+        if len(tops) > 4:
+            F.append(self.finding("RISK-MIXED", Severity.LOW,
+                                  f"Spans {len(tops)} top-level areas ({', '.join(sorted(tops))}); "
+                                  "possibly mixed concerns."))
+
+        if len(pr.description.strip()) < 20:
+            F.append(self.finding("RISK-NO-CONTEXT", Severity.LOW,
+                                  "No meaningful PR description; reviewers lack intent/rollback context."))
+
+        res = self.result(F, "", churn=churn, files=nfiles, sensitive_areas=list(areas),
+                          generated_churn=generated_churn)
+        res.metrics["risk_level"] = risk_level(res.score)
+        res.summary = f"Risk level {res.metrics['risk_level'].upper()} ({churn} lines over {nfiles} files)."
+        return res
+
+
+    def _controls_removed(self, files):
+        """v6: security-control lines deleted without an equivalent added anywhere in the PR."""
+        prod = [f for f in files if ctx.is_code(f.path) and not ctx.is_test(f.path)
+                and not ctx.is_generated(f.path) and f.status != "deleted"]
+        src_add = sum(f.additions for f in prod)
+        src_del = sum(f.deletions for f in prod)
+        if not prod or src_del > 4 * max(src_add, 1) + 20:   # mostly a deletion / feature removal
+            return []
+        def norm(t):
+            return re.sub(r"\s+", "", t)
+        added = {norm(l.text) for f in prod for l in f.added}
+        removed, first = 0, None
+        for f in prod:
+            masked = ctx.code_only([l.text for l in f.removed], ctx.language(f.path))
+            for l, m in zip(f.removed, masked):
+                if CONTROL.search(m) and norm(l.text) not in added:
+                    removed += 1
+                    first = first or (f, l)
+        added_ctrl = sum(1 for f in prod for t in ctx.code_only([l.text for l in f.added], ctx.language(f.path))
+                         if CONTROL.search(t))
+        net = removed - added_ctrl
+        if net < 1 or first is None:
+            return []
+        f, l = first
+        sensitive = bool(ctx.sensitive_area(f.path))
+        sev = Severity.HIGH if net >= 2 or sensitive else Severity.MEDIUM
+        return [self.finding("RISK-CONTROL-REMOVED", sev,
+                             f"{net} security-control line(s) removed (authorization, validation, path confinement, "
+                             "escaping or limits) with no replacement in this PR.",
+                             file=f.path, line=l.number, evidence=l.text.strip()[:160],
+                             suggestion="Confirm the check moved elsewhere or is no longer needed; add a test.")]
+
+
+    def _diffusion(self, reviewed, moved):
+        """v6 (Kamei et al. JIT features): a change spread evenly over many files is hard to review.
+
+        H = -sum(p_i * log2 p_i) / log2(NF), p_i = share of the new churn in file i (moved lines excluded).
+        """
+        import math
+        churns = [(f.path, ctx.new_line_count(f, moved) + f.deletions) for f in reviewed
+                  if not ctx.is_test(f.path) and not ctx.is_docs(f.path)]
+        churns = [(p, c) for p, c in churns if c > 0]
+        total = sum(c for _, c in churns)
+        nf = len(churns)
+        if nf < 5 or total < 150:
+            return []
+        h = -sum(c / total * math.log2(c / total) for _, c in churns) / math.log2(nf)
+        nd = len({p.rsplit("/", 1)[0] if "/" in p else "." for p, _ in churns})
+        if h > 0.85 and nd >= 3:
+            return [self.finding("RISK-SCATTER", Severity.MEDIUM,
+                                 f"Change spread evenly across {nf} files in {nd} directories (entropy {h:.2f}); "
+                                 "scattered changes are more defect-prone and hard to review.",
+                                 suggestion="Split by component, or point reviewers at the core change.",
+                                 confidence="medium")]
+        return []
+
+    def _intent(self, pr):
+        """v6: re-landing a reverted change deserves a look at what was fixed in between."""
+        if re.match(r"(?i)^\s*(\[?\w+\]?\s*:?\s*)?(reland|re-land|reapply|re-apply|roll forward)\b", pr.title):
+            return [self.finding("RISK-RELAND", Severity.MEDIUM,
+                                 "Re-applies a previously reverted change; confirm the root cause is fixed.",
+                                 suggestion="Link the revert and describe what changed since.")]
+        return []
+
+
+def is_revert(pr) -> bool:
+    return bool(re.match(r"(?i)^\s*revert\b", pr.title) or re.search(r"This reverts commit [0-9a-f]{7,40}",
+                                                                       pr.description))
+
+
+def risk_level(score: float) -> str:
+    if score >= 85:
+        return "low"
+    if score >= 65:
+        return "medium"
+    if score >= 40:
+        return "high"
+    return "critical"

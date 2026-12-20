@@ -1,0 +1,49 @@
+# DiffVerdict pull request gate for Bitbucket Pipelines.
+#
+# Copy the `diffverdict` step into your bitbucket-pipelines.yml (YAML anchors can't be included
+# from another file), or run `diffverdict init`, which writes the file or prints the step. What it does:
+#
+#   * FAIL fails the step, so the PR shows a failed build. REVIEW passes with a warning in the log
+#     (set DIFFVERDICT_FAIL_ON=review to fail on it too).
+#   * Code Insights: a "DiffVerdict" report on the PR with one annotation per finding on the
+#     changed lines. Inside Pipelines this needs no token.
+#   * PR comment (one, edited on later pushes): add a repository access token with the
+#     "Pull requests: Write" scope as a secured repository variable DIFFVERDICT_BITBUCKET_TOKEN.
+#     (App password instead: also set DIFFVERDICT_BITBUCKET_USER to its username.)
+#   * diffverdict.md and diffverdict-junit.xml as artifacts; the JUnit file shows in the Tests tab.
+#
+# To block merging, add a merge check: Repository settings -> Merge checks -> "Minimum successful
+# builds" (and, on Premium, "No failed Code Insights reports").
+#
+# Where DiffVerdict comes from, in this order: the repository variable DIFFVERDICT_SOURCE (a pip spec),
+# a vendored copy at DIFFVERDICT_PATH (default tools/diffverdict), or else git+https://github.com/diffverdict/diffverdict.git@v7.3.0.
+
+definitions:
+  steps:
+    - step: &diffverdict
+        name: DiffVerdict
+        image: python:3.12
+        clone:
+          depth: full            # DiffVerdict diffs base...head, so it needs the history
+        script:
+          - |
+            vendored="$BITBUCKET_CLONE_DIR/${DIFFVERDICT_PATH:-tools/diffverdict}"
+            if [ -n "${DIFFVERDICT_SOURCE:-}" ]; then
+              pip install --quiet --disable-pip-version-check "$DIFFVERDICT_SOURCE"
+            elif [ -d "$vendored/diffverdict" ]; then
+              export PYTHONPATH="$vendored"
+            else
+              pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+            fi
+          - git fetch --no-tags origin "+refs/heads/$BITBUCKET_PR_DESTINATION_BRANCH:refs/remotes/origin/$BITBUCKET_PR_DESTINATION_BRANCH"
+          - >-
+            python3 -P -m diffverdict ci --platform bitbucket --fail-on "${DIFFVERDICT_FAIL_ON:-fail}"
+            --markdown diffverdict.md --junit test-results/diffverdict-junit.xml ${DIFFVERDICT_ARGS:-}
+        artifacts:
+          - diffverdict.md
+          - test-results/**
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *diffverdict

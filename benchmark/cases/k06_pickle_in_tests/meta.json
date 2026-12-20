@@ -1,0 +1,8 @@
+{
+  "title": "test: money is picklable",
+  "description": "Celery pickles task args, so Money must round-trip; adds a test because of #1406.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "pickle on self-produced data in a test."
+}

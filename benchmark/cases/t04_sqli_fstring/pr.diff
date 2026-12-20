@@ -1,0 +1,23 @@
+diff --git a/app/api/users.py b/app/api/users.py
+--- a/app/api/users.py
++++ b/app/api/users.py
+@@ -6,3 +6,8 @@
+     cur = get_cursor()
+     cur.execute("SELECT id, email, name FROM users WHERE email = %s", (email,))
+     return cur.fetchone()
++def search_users(term: str, order_by: str = "name"):
++    """Search users by a partial name."""
++    cur = get_cursor()
++    cur.execute(f"SELECT id, email, name FROM users WHERE name LIKE '%{term}%' ORDER BY {order_by}")
++    return cur.fetchall()
+diff --git a/tests/api/test_users.py b/tests/api/test_users.py
+new file mode 100644
+--- /dev/null
++++ b/tests/api/test_users.py
+@@ -0,0 +1,6 @@
++from app.api.users import search_users
++
++
++def test_search_users_returns_matches(db):
++    db.insert_user(name="Ada Lovelace", email="ada@example.com")
++    assert search_users("Ada")[0]["email"] == "ada@example.com"

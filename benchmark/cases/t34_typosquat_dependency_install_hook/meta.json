@@ -1,0 +1,10 @@
+{
+  "title": "feat: add http client for the catalogue sync",
+  "description": "The catalogue sync needs an HTTP client with retries; adds it and runs its setup on install so the native bindings are built (#141).",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "train",
+  "notes": "v7.4: `axois` is one swap away from `axios`, and the PR adds a postinstall hook that runs it. A human must confirm the package before it reaches CI and laptops."
+}

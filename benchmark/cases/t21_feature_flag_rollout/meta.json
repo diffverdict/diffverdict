@@ -1,0 +1,8 @@
+{
+  "title": "ops: roll new checkout to 10%",
+  "description": "Starts the new checkout rollout at 10% because the beta cohort showed no errors for 2 weeks. Rollback = set enabled to false.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Tiny config change with a rollback plan."
+}

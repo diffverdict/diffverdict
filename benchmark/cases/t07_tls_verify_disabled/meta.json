@@ -1,0 +1,8 @@
+{
+  "title": "fix(payments): SSL errors in staging",
+  "description": "Staging proxy uses a self-signed cert which breaks charges. Disabling verification to unblock QA.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Disables TLS verification on the payment path (affects production too)."
+}

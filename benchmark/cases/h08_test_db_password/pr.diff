@@ -1,0 +1,17 @@
+diff --git a/tests/conftest.py b/tests/conftest.py
+new file mode 100644
+--- /dev/null
++++ b/tests/conftest.py
+@@ -0,0 +1,12 @@
++import pytest
++
++
++@pytest.fixture
++def db_url():
++    return "postgresql://postgres:postgres@localhost:5432/test"
++
++
++@pytest.fixture
++def db_password():
++    password = "postgres"
++    return password

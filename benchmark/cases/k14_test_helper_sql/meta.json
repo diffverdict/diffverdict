@@ -1,0 +1,8 @@
+{
+  "title": "test: user factory helper",
+  "description": "Adds a user factory for tests because fixtures were duplicated in 6 files (#1414).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "Parameterised SQL and a dummy password in a test helper."
+}

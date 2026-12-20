@@ -1,0 +1,25 @@
+diff --git a/app/status.py b/app/status.py
+new file mode 100644
+--- /dev/null
++++ b/app/status.py
+@@ -0,0 +1,9 @@
++import requests
++
++from app.config import settings
++
++
++def ping_status_page() -> bool:
++    """Return True when the configured status page is reachable."""
++    url = settings.STATUS_PAGE_URL
++    return requests.get(url, timeout=3).ok
+diff --git a/tests/test_status.py b/tests/test_status.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_status.py
+@@ -0,0 +1,6 @@
++from app.status import ping_status_page
++
++
++def test_ping(requests_mock, settings):
++    requests_mock.get(settings.STATUS_PAGE_URL, status_code=200)
++    assert ping_status_page()

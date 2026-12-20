@@ -1,0 +1,10 @@
+{
+  "title": "refactor",
+  "description": "",
+  "expected": "fail",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "1.3k-line rename sweep over 26 files, no description, no tests: unreviewable."
+}

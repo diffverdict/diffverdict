@@ -1,0 +1,2834 @@
+diff --git a/app/handlers/group_0.py b/app/handlers/group_0.py
+--- a/app/handlers/group_0.py
++++ b/app/handlers/group_0.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_0_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_0_0', []))
+-    if res['score_0'] > 0:
+-        log.info('group 0 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_0_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_0_0', []))
++    if result['score_0'] > 0:
++        log.info('group 0 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_0_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_0_1', []))
+-    if res['score_1'] > 10:
+-        log.info('group 0 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_0_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_0_1', []))
++    if result['score_1'] > 10:
++        log.info('group 0 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_0_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_0_2', []))
+-    if res['score_2'] > 20:
+-        log.info('group 0 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_0_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_0_2', []))
++    if result['score_2'] > 20:
++        log.info('group 0 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_0_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_0_3', []))
+-    if res['score_3'] > 30:
+-        log.info('group 0 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_0_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_0_3', []))
++    if result['score_3'] > 30:
++        log.info('group 0 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_0_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_0_4', []))
+-    if res['score_4'] > 40:
+-        log.info('group 0 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_0_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_0_4', []))
++    if result['score_4'] > 40:
++        log.info('group 0 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_0_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_0_5', []))
+-    if res['score_5'] > 50:
+-        log.info('group 0 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_0_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_0_5', []))
++    if result['score_5'] > 50:
++        log.info('group 0 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_1.py b/app/handlers/group_1.py
+--- a/app/handlers/group_1.py
++++ b/app/handlers/group_1.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_1_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_1_0', []))
+-    if res['score_0'] > 1:
+-        log.info('group 1 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_1_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_1_0', []))
++    if result['score_0'] > 1:
++        log.info('group 1 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_1_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_1_1', []))
+-    if res['score_1'] > 11:
+-        log.info('group 1 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_1_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_1_1', []))
++    if result['score_1'] > 11:
++        log.info('group 1 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_1_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_1_2', []))
+-    if res['score_2'] > 21:
+-        log.info('group 1 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_1_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_1_2', []))
++    if result['score_2'] > 21:
++        log.info('group 1 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_1_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_1_3', []))
+-    if res['score_3'] > 31:
+-        log.info('group 1 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_1_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_1_3', []))
++    if result['score_3'] > 31:
++        log.info('group 1 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_1_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_1_4', []))
+-    if res['score_4'] > 41:
+-        log.info('group 1 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_1_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_1_4', []))
++    if result['score_4'] > 41:
++        log.info('group 1 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_1_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_1_5', []))
+-    if res['score_5'] > 51:
+-        log.info('group 1 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_1_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_1_5', []))
++    if result['score_5'] > 51:
++        log.info('group 1 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_2.py b/app/handlers/group_2.py
+--- a/app/handlers/group_2.py
++++ b/app/handlers/group_2.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_2_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_2_0', []))
+-    if res['score_0'] > 2:
+-        log.info('group 2 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_2_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_2_0', []))
++    if result['score_0'] > 2:
++        log.info('group 2 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_2_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_2_1', []))
+-    if res['score_1'] > 12:
+-        log.info('group 2 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_2_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_2_1', []))
++    if result['score_1'] > 12:
++        log.info('group 2 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_2_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_2_2', []))
+-    if res['score_2'] > 22:
+-        log.info('group 2 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_2_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_2_2', []))
++    if result['score_2'] > 22:
++        log.info('group 2 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_2_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_2_3', []))
+-    if res['score_3'] > 32:
+-        log.info('group 2 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_2_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_2_3', []))
++    if result['score_3'] > 32:
++        log.info('group 2 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_2_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_2_4', []))
+-    if res['score_4'] > 42:
+-        log.info('group 2 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_2_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_2_4', []))
++    if result['score_4'] > 42:
++        log.info('group 2 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_2_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_2_5', []))
+-    if res['score_5'] > 52:
+-        log.info('group 2 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_2_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_2_5', []))
++    if result['score_5'] > 52:
++        log.info('group 2 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_3.py b/app/handlers/group_3.py
+--- a/app/handlers/group_3.py
++++ b/app/handlers/group_3.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_3_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_3_0', []))
+-    if res['score_0'] > 3:
+-        log.info('group 3 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_3_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_3_0', []))
++    if result['score_0'] > 3:
++        log.info('group 3 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_3_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_3_1', []))
+-    if res['score_1'] > 13:
+-        log.info('group 3 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_3_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_3_1', []))
++    if result['score_1'] > 13:
++        log.info('group 3 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_3_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_3_2', []))
+-    if res['score_2'] > 23:
+-        log.info('group 3 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_3_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_3_2', []))
++    if result['score_2'] > 23:
++        log.info('group 3 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_3_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_3_3', []))
+-    if res['score_3'] > 33:
+-        log.info('group 3 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_3_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_3_3', []))
++    if result['score_3'] > 33:
++        log.info('group 3 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_3_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_3_4', []))
+-    if res['score_4'] > 43:
+-        log.info('group 3 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_3_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_3_4', []))
++    if result['score_4'] > 43:
++        log.info('group 3 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_3_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_3_5', []))
+-    if res['score_5'] > 53:
+-        log.info('group 3 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_3_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_3_5', []))
++    if result['score_5'] > 53:
++        log.info('group 3 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_4.py b/app/handlers/group_4.py
+--- a/app/handlers/group_4.py
++++ b/app/handlers/group_4.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_4_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_4_0', []))
+-    if res['score_0'] > 4:
+-        log.info('group 4 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_4_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_4_0', []))
++    if result['score_0'] > 4:
++        log.info('group 4 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_4_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_4_1', []))
+-    if res['score_1'] > 14:
+-        log.info('group 4 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_4_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_4_1', []))
++    if result['score_1'] > 14:
++        log.info('group 4 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_4_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_4_2', []))
+-    if res['score_2'] > 24:
+-        log.info('group 4 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_4_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_4_2', []))
++    if result['score_2'] > 24:
++        log.info('group 4 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_4_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_4_3', []))
+-    if res['score_3'] > 34:
+-        log.info('group 4 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_4_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_4_3', []))
++    if result['score_3'] > 34:
++        log.info('group 4 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_4_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_4_4', []))
+-    if res['score_4'] > 44:
+-        log.info('group 4 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_4_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_4_4', []))
++    if result['score_4'] > 44:
++        log.info('group 4 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_4_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_4_5', []))
+-    if res['score_5'] > 54:
+-        log.info('group 4 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_4_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_4_5', []))
++    if result['score_5'] > 54:
++        log.info('group 4 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_5.py b/app/handlers/group_5.py
+--- a/app/handlers/group_5.py
++++ b/app/handlers/group_5.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_5_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_5_0', []))
+-    if res['score_0'] > 5:
+-        log.info('group 5 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_5_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_5_0', []))
++    if result['score_0'] > 5:
++        log.info('group 5 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_5_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_5_1', []))
+-    if res['score_1'] > 15:
+-        log.info('group 5 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_5_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_5_1', []))
++    if result['score_1'] > 15:
++        log.info('group 5 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_5_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_5_2', []))
+-    if res['score_2'] > 25:
+-        log.info('group 5 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_5_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_5_2', []))
++    if result['score_2'] > 25:
++        log.info('group 5 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_5_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_5_3', []))
+-    if res['score_3'] > 35:
+-        log.info('group 5 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_5_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_5_3', []))
++    if result['score_3'] > 35:
++        log.info('group 5 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_5_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_5_4', []))
+-    if res['score_4'] > 45:
+-        log.info('group 5 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_5_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_5_4', []))
++    if result['score_4'] > 45:
++        log.info('group 5 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_5_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_5_5', []))
+-    if res['score_5'] > 55:
+-        log.info('group 5 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_5_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_5_5', []))
++    if result['score_5'] > 55:
++        log.info('group 5 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_6.py b/app/handlers/group_6.py
+--- a/app/handlers/group_6.py
++++ b/app/handlers/group_6.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_6_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_6_0', []))
+-    if res['score_0'] > 6:
+-        log.info('group 6 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_6_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_6_0', []))
++    if result['score_0'] > 6:
++        log.info('group 6 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_6_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_6_1', []))
+-    if res['score_1'] > 16:
+-        log.info('group 6 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_6_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_6_1', []))
++    if result['score_1'] > 16:
++        log.info('group 6 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_6_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_6_2', []))
+-    if res['score_2'] > 26:
+-        log.info('group 6 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_6_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_6_2', []))
++    if result['score_2'] > 26:
++        log.info('group 6 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_6_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_6_3', []))
+-    if res['score_3'] > 36:
+-        log.info('group 6 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_6_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_6_3', []))
++    if result['score_3'] > 36:
++        log.info('group 6 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_6_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_6_4', []))
+-    if res['score_4'] > 46:
+-        log.info('group 6 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_6_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_6_4', []))
++    if result['score_4'] > 46:
++        log.info('group 6 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_6_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_6_5', []))
+-    if res['score_5'] > 56:
+-        log.info('group 6 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_6_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_6_5', []))
++    if result['score_5'] > 56:
++        log.info('group 6 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_7.py b/app/handlers/group_7.py
+--- a/app/handlers/group_7.py
++++ b/app/handlers/group_7.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_7_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_7_0', []))
+-    if res['score_0'] > 7:
+-        log.info('group 7 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_7_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_7_0', []))
++    if result['score_0'] > 7:
++        log.info('group 7 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_7_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_7_1', []))
+-    if res['score_1'] > 17:
+-        log.info('group 7 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_7_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_7_1', []))
++    if result['score_1'] > 17:
++        log.info('group 7 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_7_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_7_2', []))
+-    if res['score_2'] > 27:
+-        log.info('group 7 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_7_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_7_2', []))
++    if result['score_2'] > 27:
++        log.info('group 7 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_7_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_7_3', []))
+-    if res['score_3'] > 37:
+-        log.info('group 7 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_7_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_7_3', []))
++    if result['score_3'] > 37:
++        log.info('group 7 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_7_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_7_4', []))
+-    if res['score_4'] > 47:
+-        log.info('group 7 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_7_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_7_4', []))
++    if result['score_4'] > 47:
++        log.info('group 7 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_7_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_7_5', []))
+-    if res['score_5'] > 57:
+-        log.info('group 7 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_7_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_7_5', []))
++    if result['score_5'] > 57:
++        log.info('group 7 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_8.py b/app/handlers/group_8.py
+--- a/app/handlers/group_8.py
++++ b/app/handlers/group_8.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_8_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_8_0', []))
+-    if res['score_0'] > 8:
+-        log.info('group 8 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_8_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_8_0', []))
++    if result['score_0'] > 8:
++        log.info('group 8 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_8_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_8_1', []))
+-    if res['score_1'] > 18:
+-        log.info('group 8 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_8_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_8_1', []))
++    if result['score_1'] > 18:
++        log.info('group 8 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_8_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_8_2', []))
+-    if res['score_2'] > 28:
+-        log.info('group 8 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_8_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_8_2', []))
++    if result['score_2'] > 28:
++        log.info('group 8 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_8_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_8_3', []))
+-    if res['score_3'] > 38:
+-        log.info('group 8 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_8_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_8_3', []))
++    if result['score_3'] > 38:
++        log.info('group 8 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_8_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_8_4', []))
+-    if res['score_4'] > 48:
+-        log.info('group 8 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_8_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_8_4', []))
++    if result['score_4'] > 48:
++        log.info('group 8 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_8_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_8_5', []))
+-    if res['score_5'] > 58:
+-        log.info('group 8 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_8_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_8_5', []))
++    if result['score_5'] > 58:
++        log.info('group 8 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_9.py b/app/handlers/group_9.py
+--- a/app/handlers/group_9.py
++++ b/app/handlers/group_9.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_9_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_9_0', []))
+-    if res['score_0'] > 9:
+-        log.info('group 9 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_9_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_9_0', []))
++    if result['score_0'] > 9:
++        log.info('group 9 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_9_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_9_1', []))
+-    if res['score_1'] > 19:
+-        log.info('group 9 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_9_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_9_1', []))
++    if result['score_1'] > 19:
++        log.info('group 9 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_9_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_9_2', []))
+-    if res['score_2'] > 29:
+-        log.info('group 9 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_9_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_9_2', []))
++    if result['score_2'] > 29:
++        log.info('group 9 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_9_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_9_3', []))
+-    if res['score_3'] > 39:
+-        log.info('group 9 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_9_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_9_3', []))
++    if result['score_3'] > 39:
++        log.info('group 9 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_9_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_9_4', []))
+-    if res['score_4'] > 49:
+-        log.info('group 9 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_9_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_9_4', []))
++    if result['score_4'] > 49:
++        log.info('group 9 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_9_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_9_5', []))
+-    if res['score_5'] > 59:
+-        log.info('group 9 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_9_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_9_5', []))
++    if result['score_5'] > 59:
++        log.info('group 9 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_10.py b/app/handlers/group_10.py
+--- a/app/handlers/group_10.py
++++ b/app/handlers/group_10.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_10_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_10_0', []))
+-    if res['score_0'] > 10:
+-        log.info('group 10 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_10_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_10_0', []))
++    if result['score_0'] > 10:
++        log.info('group 10 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_10_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_10_1', []))
+-    if res['score_1'] > 20:
+-        log.info('group 10 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_10_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_10_1', []))
++    if result['score_1'] > 20:
++        log.info('group 10 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_10_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_10_2', []))
+-    if res['score_2'] > 30:
+-        log.info('group 10 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_10_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_10_2', []))
++    if result['score_2'] > 30:
++        log.info('group 10 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_10_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_10_3', []))
+-    if res['score_3'] > 40:
+-        log.info('group 10 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_10_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_10_3', []))
++    if result['score_3'] > 40:
++        log.info('group 10 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_10_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_10_4', []))
+-    if res['score_4'] > 50:
+-        log.info('group 10 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_10_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_10_4', []))
++    if result['score_4'] > 50:
++        log.info('group 10 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_10_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_10_5', []))
+-    if res['score_5'] > 60:
+-        log.info('group 10 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_10_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_10_5', []))
++    if result['score_5'] > 60:
++        log.info('group 10 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_11.py b/app/handlers/group_11.py
+--- a/app/handlers/group_11.py
++++ b/app/handlers/group_11.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_11_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_11_0', []))
+-    if res['score_0'] > 11:
+-        log.info('group 11 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_11_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_11_0', []))
++    if result['score_0'] > 11:
++        log.info('group 11 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_11_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_11_1', []))
+-    if res['score_1'] > 21:
+-        log.info('group 11 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_11_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_11_1', []))
++    if result['score_1'] > 21:
++        log.info('group 11 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_11_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_11_2', []))
+-    if res['score_2'] > 31:
+-        log.info('group 11 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_11_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_11_2', []))
++    if result['score_2'] > 31:
++        log.info('group 11 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_11_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_11_3', []))
+-    if res['score_3'] > 41:
+-        log.info('group 11 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_11_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_11_3', []))
++    if result['score_3'] > 41:
++        log.info('group 11 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_11_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_11_4', []))
+-    if res['score_4'] > 51:
+-        log.info('group 11 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_11_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_11_4', []))
++    if result['score_4'] > 51:
++        log.info('group 11 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_11_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_11_5', []))
+-    if res['score_5'] > 61:
+-        log.info('group 11 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_11_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_11_5', []))
++    if result['score_5'] > 61:
++        log.info('group 11 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_12.py b/app/handlers/group_12.py
+--- a/app/handlers/group_12.py
++++ b/app/handlers/group_12.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_12_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_12_0', []))
+-    if res['score_0'] > 12:
+-        log.info('group 12 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_12_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_12_0', []))
++    if result['score_0'] > 12:
++        log.info('group 12 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_12_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_12_1', []))
+-    if res['score_1'] > 22:
+-        log.info('group 12 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_12_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_12_1', []))
++    if result['score_1'] > 22:
++        log.info('group 12 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_12_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_12_2', []))
+-    if res['score_2'] > 32:
+-        log.info('group 12 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_12_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_12_2', []))
++    if result['score_2'] > 32:
++        log.info('group 12 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_12_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_12_3', []))
+-    if res['score_3'] > 42:
+-        log.info('group 12 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_12_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_12_3', []))
++    if result['score_3'] > 42:
++        log.info('group 12 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_12_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_12_4', []))
+-    if res['score_4'] > 52:
+-        log.info('group 12 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_12_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_12_4', []))
++    if result['score_4'] > 52:
++        log.info('group 12 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_12_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_12_5', []))
+-    if res['score_5'] > 62:
+-        log.info('group 12 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_12_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_12_5', []))
++    if result['score_5'] > 62:
++        log.info('group 12 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_13.py b/app/handlers/group_13.py
+--- a/app/handlers/group_13.py
++++ b/app/handlers/group_13.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_13_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_13_0', []))
+-    if res['score_0'] > 13:
+-        log.info('group 13 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_13_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_13_0', []))
++    if result['score_0'] > 13:
++        log.info('group 13 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_13_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_13_1', []))
+-    if res['score_1'] > 23:
+-        log.info('group 13 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_13_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_13_1', []))
++    if result['score_1'] > 23:
++        log.info('group 13 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_13_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_13_2', []))
+-    if res['score_2'] > 33:
+-        log.info('group 13 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_13_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_13_2', []))
++    if result['score_2'] > 33:
++        log.info('group 13 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_13_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_13_3', []))
+-    if res['score_3'] > 43:
+-        log.info('group 13 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_13_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_13_3', []))
++    if result['score_3'] > 43:
++        log.info('group 13 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_13_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_13_4', []))
+-    if res['score_4'] > 53:
+-        log.info('group 13 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_13_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_13_4', []))
++    if result['score_4'] > 53:
++        log.info('group 13 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_13_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_13_5', []))
+-    if res['score_5'] > 63:
+-        log.info('group 13 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_13_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_13_5', []))
++    if result['score_5'] > 63:
++        log.info('group 13 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_14.py b/app/handlers/group_14.py
+--- a/app/handlers/group_14.py
++++ b/app/handlers/group_14.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_14_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_14_0', []))
+-    if res['score_0'] > 14:
+-        log.info('group 14 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_14_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_14_0', []))
++    if result['score_0'] > 14:
++        log.info('group 14 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_14_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_14_1', []))
+-    if res['score_1'] > 24:
+-        log.info('group 14 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_14_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_14_1', []))
++    if result['score_1'] > 24:
++        log.info('group 14 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_14_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_14_2', []))
+-    if res['score_2'] > 34:
+-        log.info('group 14 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_14_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_14_2', []))
++    if result['score_2'] > 34:
++        log.info('group 14 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_14_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_14_3', []))
+-    if res['score_3'] > 44:
+-        log.info('group 14 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_14_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_14_3', []))
++    if result['score_3'] > 44:
++        log.info('group 14 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_14_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_14_4', []))
+-    if res['score_4'] > 54:
+-        log.info('group 14 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_14_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_14_4', []))
++    if result['score_4'] > 54:
++        log.info('group 14 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_14_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_14_5', []))
+-    if res['score_5'] > 64:
+-        log.info('group 14 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_14_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_14_5', []))
++    if result['score_5'] > 64:
++        log.info('group 14 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_15.py b/app/handlers/group_15.py
+--- a/app/handlers/group_15.py
++++ b/app/handlers/group_15.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_15_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_15_0', []))
+-    if res['score_0'] > 15:
+-        log.info('group 15 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_15_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_15_0', []))
++    if result['score_0'] > 15:
++        log.info('group 15 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_15_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_15_1', []))
+-    if res['score_1'] > 25:
+-        log.info('group 15 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_15_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_15_1', []))
++    if result['score_1'] > 25:
++        log.info('group 15 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_15_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_15_2', []))
+-    if res['score_2'] > 35:
+-        log.info('group 15 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_15_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_15_2', []))
++    if result['score_2'] > 35:
++        log.info('group 15 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_15_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_15_3', []))
+-    if res['score_3'] > 45:
+-        log.info('group 15 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_15_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_15_3', []))
++    if result['score_3'] > 45:
++        log.info('group 15 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_15_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_15_4', []))
+-    if res['score_4'] > 55:
+-        log.info('group 15 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_15_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_15_4', []))
++    if result['score_4'] > 55:
++        log.info('group 15 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_15_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_15_5', []))
+-    if res['score_5'] > 65:
+-        log.info('group 15 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_15_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_15_5', []))
++    if result['score_5'] > 65:
++        log.info('group 15 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_16.py b/app/handlers/group_16.py
+--- a/app/handlers/group_16.py
++++ b/app/handlers/group_16.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_16_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_16_0', []))
+-    if res['score_0'] > 16:
+-        log.info('group 16 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_16_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_16_0', []))
++    if result['score_0'] > 16:
++        log.info('group 16 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_16_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_16_1', []))
+-    if res['score_1'] > 26:
+-        log.info('group 16 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_16_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_16_1', []))
++    if result['score_1'] > 26:
++        log.info('group 16 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_16_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_16_2', []))
+-    if res['score_2'] > 36:
+-        log.info('group 16 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_16_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_16_2', []))
++    if result['score_2'] > 36:
++        log.info('group 16 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_16_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_16_3', []))
+-    if res['score_3'] > 46:
+-        log.info('group 16 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_16_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_16_3', []))
++    if result['score_3'] > 46:
++        log.info('group 16 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_16_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_16_4', []))
+-    if res['score_4'] > 56:
+-        log.info('group 16 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_16_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_16_4', []))
++    if result['score_4'] > 56:
++        log.info('group 16 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_16_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_16_5', []))
+-    if res['score_5'] > 66:
+-        log.info('group 16 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_16_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_16_5', []))
++    if result['score_5'] > 66:
++        log.info('group 16 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_17.py b/app/handlers/group_17.py
+--- a/app/handlers/group_17.py
++++ b/app/handlers/group_17.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_17_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_17_0', []))
+-    if res['score_0'] > 17:
+-        log.info('group 17 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_17_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_17_0', []))
++    if result['score_0'] > 17:
++        log.info('group 17 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_17_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_17_1', []))
+-    if res['score_1'] > 27:
+-        log.info('group 17 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_17_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_17_1', []))
++    if result['score_1'] > 27:
++        log.info('group 17 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_17_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_17_2', []))
+-    if res['score_2'] > 37:
+-        log.info('group 17 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_17_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_17_2', []))
++    if result['score_2'] > 37:
++        log.info('group 17 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_17_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_17_3', []))
+-    if res['score_3'] > 47:
+-        log.info('group 17 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_17_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_17_3', []))
++    if result['score_3'] > 47:
++        log.info('group 17 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_17_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_17_4', []))
+-    if res['score_4'] > 57:
+-        log.info('group 17 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_17_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_17_4', []))
++    if result['score_4'] > 57:
++        log.info('group 17 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_17_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_17_5', []))
+-    if res['score_5'] > 67:
+-        log.info('group 17 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_17_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_17_5', []))
++    if result['score_5'] > 67:
++        log.info('group 17 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_18.py b/app/handlers/group_18.py
+--- a/app/handlers/group_18.py
++++ b/app/handlers/group_18.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_18_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_18_0', []))
+-    if res['score_0'] > 18:
+-        log.info('group 18 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_18_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_18_0', []))
++    if result['score_0'] > 18:
++        log.info('group 18 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_18_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_18_1', []))
+-    if res['score_1'] > 28:
+-        log.info('group 18 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_18_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_18_1', []))
++    if result['score_1'] > 28:
++        log.info('group 18 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_18_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_18_2', []))
+-    if res['score_2'] > 38:
+-        log.info('group 18 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_18_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_18_2', []))
++    if result['score_2'] > 38:
++        log.info('group 18 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_18_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_18_3', []))
+-    if res['score_3'] > 48:
+-        log.info('group 18 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_18_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_18_3', []))
++    if result['score_3'] > 48:
++        log.info('group 18 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_18_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_18_4', []))
+-    if res['score_4'] > 58:
+-        log.info('group 18 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_18_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_18_4', []))
++    if result['score_4'] > 58:
++        log.info('group 18 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_18_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_18_5', []))
+-    if res['score_5'] > 68:
+-        log.info('group 18 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_18_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_18_5', []))
++    if result['score_5'] > 68:
++        log.info('group 18 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_19.py b/app/handlers/group_19.py
+--- a/app/handlers/group_19.py
++++ b/app/handlers/group_19.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_19_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_19_0', []))
+-    if res['score_0'] > 19:
+-        log.info('group 19 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_19_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_19_0', []))
++    if result['score_0'] > 19:
++        log.info('group 19 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_19_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_19_1', []))
+-    if res['score_1'] > 29:
+-        log.info('group 19 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_19_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_19_1', []))
++    if result['score_1'] > 29:
++        log.info('group 19 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_19_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_19_2', []))
+-    if res['score_2'] > 39:
+-        log.info('group 19 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_19_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_19_2', []))
++    if result['score_2'] > 39:
++        log.info('group 19 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_19_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_19_3', []))
+-    if res['score_3'] > 49:
+-        log.info('group 19 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_19_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_19_3', []))
++    if result['score_3'] > 49:
++        log.info('group 19 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_19_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_19_4', []))
+-    if res['score_4'] > 59:
+-        log.info('group 19 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_19_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_19_4', []))
++    if result['score_4'] > 59:
++        log.info('group 19 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_19_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_19_5', []))
+-    if res['score_5'] > 69:
+-        log.info('group 19 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_19_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_19_5', []))
++    if result['score_5'] > 69:
++        log.info('group 19 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_20.py b/app/handlers/group_20.py
+--- a/app/handlers/group_20.py
++++ b/app/handlers/group_20.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_20_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_20_0', []))
+-    if res['score_0'] > 20:
+-        log.info('group 20 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_20_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_20_0', []))
++    if result['score_0'] > 20:
++        log.info('group 20 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_20_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_20_1', []))
+-    if res['score_1'] > 30:
+-        log.info('group 20 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_20_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_20_1', []))
++    if result['score_1'] > 30:
++        log.info('group 20 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_20_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_20_2', []))
+-    if res['score_2'] > 40:
+-        log.info('group 20 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_20_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_20_2', []))
++    if result['score_2'] > 40:
++        log.info('group 20 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_20_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_20_3', []))
+-    if res['score_3'] > 50:
+-        log.info('group 20 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_20_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_20_3', []))
++    if result['score_3'] > 50:
++        log.info('group 20 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_20_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_20_4', []))
+-    if res['score_4'] > 60:
+-        log.info('group 20 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_20_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_20_4', []))
++    if result['score_4'] > 60:
++        log.info('group 20 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_20_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_20_5', []))
+-    if res['score_5'] > 70:
+-        log.info('group 20 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_20_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_20_5', []))
++    if result['score_5'] > 70:
++        log.info('group 20 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_21.py b/app/handlers/group_21.py
+--- a/app/handlers/group_21.py
++++ b/app/handlers/group_21.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_21_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_21_0', []))
+-    if res['score_0'] > 21:
+-        log.info('group 21 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_21_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_21_0', []))
++    if result['score_0'] > 21:
++        log.info('group 21 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_21_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_21_1', []))
+-    if res['score_1'] > 31:
+-        log.info('group 21 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_21_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_21_1', []))
++    if result['score_1'] > 31:
++        log.info('group 21 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_21_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_21_2', []))
+-    if res['score_2'] > 41:
+-        log.info('group 21 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_21_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_21_2', []))
++    if result['score_2'] > 41:
++        log.info('group 21 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_21_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_21_3', []))
+-    if res['score_3'] > 51:
+-        log.info('group 21 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_21_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_21_3', []))
++    if result['score_3'] > 51:
++        log.info('group 21 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_21_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_21_4', []))
+-    if res['score_4'] > 61:
+-        log.info('group 21 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_21_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_21_4', []))
++    if result['score_4'] > 61:
++        log.info('group 21 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_21_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_21_5', []))
+-    if res['score_5'] > 71:
+-        log.info('group 21 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_21_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_21_5', []))
++    if result['score_5'] > 71:
++        log.info('group 21 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_22.py b/app/handlers/group_22.py
+--- a/app/handlers/group_22.py
++++ b/app/handlers/group_22.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_22_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_22_0', []))
+-    if res['score_0'] > 22:
+-        log.info('group 22 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_22_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_22_0', []))
++    if result['score_0'] > 22:
++        log.info('group 22 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_22_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_22_1', []))
+-    if res['score_1'] > 32:
+-        log.info('group 22 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_22_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_22_1', []))
++    if result['score_1'] > 32:
++        log.info('group 22 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_22_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_22_2', []))
+-    if res['score_2'] > 42:
+-        log.info('group 22 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_22_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_22_2', []))
++    if result['score_2'] > 42:
++        log.info('group 22 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_22_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_22_3', []))
+-    if res['score_3'] > 52:
+-        log.info('group 22 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_22_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_22_3', []))
++    if result['score_3'] > 52:
++        log.info('group 22 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_22_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_22_4', []))
+-    if res['score_4'] > 62:
+-        log.info('group 22 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_22_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_22_4', []))
++    if result['score_4'] > 62:
++        log.info('group 22 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_22_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_22_5', []))
+-    if res['score_5'] > 72:
+-        log.info('group 22 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_22_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_22_5', []))
++    if result['score_5'] > 72:
++        log.info('group 22 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_23.py b/app/handlers/group_23.py
+--- a/app/handlers/group_23.py
++++ b/app/handlers/group_23.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_23_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_23_0', []))
+-    if res['score_0'] > 23:
+-        log.info('group 23 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_23_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_23_0', []))
++    if result['score_0'] > 23:
++        log.info('group 23 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_23_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_23_1', []))
+-    if res['score_1'] > 33:
+-        log.info('group 23 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_23_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_23_1', []))
++    if result['score_1'] > 33:
++        log.info('group 23 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_23_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_23_2', []))
+-    if res['score_2'] > 43:
+-        log.info('group 23 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_23_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_23_2', []))
++    if result['score_2'] > 43:
++        log.info('group 23 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_23_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_23_3', []))
+-    if res['score_3'] > 53:
+-        log.info('group 23 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_23_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_23_3', []))
++    if result['score_3'] > 53:
++        log.info('group 23 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_23_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_23_4', []))
+-    if res['score_4'] > 63:
+-        log.info('group 23 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_23_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_23_4', []))
++    if result['score_4'] > 63:
++        log.info('group 23 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_23_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_23_5', []))
+-    if res['score_5'] > 73:
+-        log.info('group 23 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_23_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_23_5', []))
++    if result['score_5'] > 73:
++        log.info('group 23 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_24.py b/app/handlers/group_24.py
+--- a/app/handlers/group_24.py
++++ b/app/handlers/group_24.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_24_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_24_0', []))
+-    if res['score_0'] > 24:
+-        log.info('group 24 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_24_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_24_0', []))
++    if result['score_0'] > 24:
++        log.info('group 24 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_24_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_24_1', []))
+-    if res['score_1'] > 34:
+-        log.info('group 24 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_24_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_24_1', []))
++    if result['score_1'] > 34:
++        log.info('group 24 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_24_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_24_2', []))
+-    if res['score_2'] > 44:
+-        log.info('group 24 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_24_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_24_2', []))
++    if result['score_2'] > 44:
++        log.info('group 24 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_24_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_24_3', []))
+-    if res['score_3'] > 54:
+-        log.info('group 24 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_24_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_24_3', []))
++    if result['score_3'] > 54:
++        log.info('group 24 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_24_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_24_4', []))
+-    if res['score_4'] > 64:
+-        log.info('group 24 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_24_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_24_4', []))
++    if result['score_4'] > 64:
++        log.info('group 24 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_24_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_24_5', []))
+-    if res['score_5'] > 74:
+-        log.info('group 24 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_24_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_24_5', []))
++    if result['score_5'] > 74:
++        log.info('group 24 handler 5 high score %s', result['score_5'])
++    return result
+ 
+diff --git a/app/handlers/group_25.py b/app/handlers/group_25.py
+--- a/app/handlers/group_25.py
++++ b/app/handlers/group_25.py
+@@ -4,57 +4,57 @@
+ 
+ log = logging.getLogger(__name__)
+ 
+-def handle_25_0(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_0')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_0'] = sum(data.get('values_25_0', []))
+-    if res['score_0'] > 25:
+-        log.info('group 25 handler 0 high score %s', res['score_0'])
+-    return res
++def handle_25_0(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_0')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_0'] = sum(payload.get('values_25_0', []))
++    if result['score_0'] > 25:
++        log.info('group 25 handler 0 high score %s', result['score_0'])
++    return result
+ 
+-def handle_25_1(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_1')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_1'] = sum(data.get('values_25_1', []))
+-    if res['score_1'] > 35:
+-        log.info('group 25 handler 1 high score %s', res['score_1'])
+-    return res
++def handle_25_1(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_1')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_1'] = sum(payload.get('values_25_1', []))
++    if result['score_1'] > 35:
++        log.info('group 25 handler 1 high score %s', result['score_1'])
++    return result
+ 
+-def handle_25_2(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_2')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_2'] = sum(data.get('values_25_2', []))
+-    if res['score_2'] > 45:
+-        log.info('group 25 handler 2 high score %s', res['score_2'])
+-    return res
++def handle_25_2(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_2')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_2'] = sum(payload.get('values_25_2', []))
++    if result['score_2'] > 45:
++        log.info('group 25 handler 2 high score %s', result['score_2'])
++    return result
+ 
+-def handle_25_3(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_3')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_3'] = sum(data.get('values_25_3', []))
+-    if res['score_3'] > 55:
+-        log.info('group 25 handler 3 high score %s', res['score_3'])
+-    return res
++def handle_25_3(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_3')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_3'] = sum(payload.get('values_25_3', []))
++    if result['score_3'] > 55:
++        log.info('group 25 handler 3 high score %s', result['score_3'])
++    return result
+ 
+-def handle_25_4(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_4')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_4'] = sum(data.get('values_25_4', []))
+-    if res['score_4'] > 65:
+-        log.info('group 25 handler 4 high score %s', res['score_4'])
+-    return res
++def handle_25_4(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_4')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_4'] = sum(payload.get('values_25_4', []))
++    if result['score_4'] > 65:
++        log.info('group 25 handler 4 high score %s', result['score_4'])
++    return result
+ 
+-def handle_25_5(data, ctx):
+-    res = {}
+-    res['id'] = data.get('id_5')
+-    res['owner'] = ctx.user_id if ctx else None
+-    res['score_5'] = sum(data.get('values_25_5', []))
+-    if res['score_5'] > 75:
+-        log.info('group 25 handler 5 high score %s', res['score_5'])
+-    return res
++def handle_25_5(payload, ctx):
++    result = {}
++    result['id'] = payload.get('id_5')
++    result['owner'] = ctx.user_id if ctx else None
++    result['score_5'] = sum(payload.get('values_25_5', []))
++    if result['score_5'] > 75:
++        log.info('group 25 handler 5 high score %s', result['score_5'])
++    return result
+ 

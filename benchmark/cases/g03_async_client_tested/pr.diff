@@ -1,0 +1,31 @@
+diff --git a/app/geo/client.py b/app/geo/client.py
+new file mode 100644
+--- /dev/null
++++ b/app/geo/client.py
+@@ -0,0 +1,10 @@
++"""Async geocoding client."""
++import httpx
++
++
++async def geocode(client: httpx.AsyncClient, address: str) -> tuple[float, float]:
++    """Return (lat, lon) for an address using the internal geocoder."""
++    resp = await client.get("/v1/geocode", params={"q": address}, timeout=5.0)
++    resp.raise_for_status()
++    body = resp.json()
++    return body["lat"], body["lon"]
+diff --git a/tests/geo/test_client.py b/tests/geo/test_client.py
+new file mode 100644
+--- /dev/null
++++ b/tests/geo/test_client.py
+@@ -0,0 +1,11 @@
++import httpx
++import pytest
++
++from app.geo.client import geocode
++
++
++@pytest.mark.asyncio
++async def test_geocode_parses_coordinates():
++    transport = httpx.MockTransport(lambda r: httpx.Response(200, json={"lat": 1.5, "lon": 2.5}))
++    async with httpx.AsyncClient(transport=transport, base_url="http://geo") as c:
++        assert await geocode(c, "x") == (1.5, 2.5)

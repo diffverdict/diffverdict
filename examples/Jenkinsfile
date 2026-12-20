@@ -1,0 +1,20 @@
+// Jenkinsfile (multibranch pipeline): gate every pull request with DiffVerdict.
+// Needs the "diffverdict" shared library (see integrations/jenkins/vars/diffverdict.groovy).
+// Keep the default checkout un-shallow: DiffVerdict diffs base...head.
+@Library('diffverdict') _
+
+pipeline {
+    agent any
+    stages {
+        stage('DiffVerdict') {
+            when { changeRequest() }
+            steps {
+                script {
+                    // 'diffverdict-github-token' is a "Secret text" credential; leave it out to skip the PR comment
+                    def decision = diffverdict(failOn: 'fail', tokenCredentialsId: 'diffverdict-github-token')
+                    echo "DiffVerdict decided ${decision}"
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "title": "feat(users): filter by name",
+  "description": "Adds ?q= name filtering to the users index because support asked (#1301).",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "SQL injection via Ruby string interpolation in where()."
+}

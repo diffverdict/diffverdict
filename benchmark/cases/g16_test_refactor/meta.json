@@ -1,0 +1,8 @@
+{
+  "title": "test: extract items fixture",
+  "description": "Extracts a fixture because more pagination tests are coming in #1316. No behaviour change.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "Test-only refactor."
+}

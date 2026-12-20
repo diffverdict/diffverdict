@@ -1,0 +1,10 @@
+{
+  "title": "chore(login): more logging",
+  "description": "Adds logging to debug login failures reported in #1307.",
+  "expected": "fail",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout2",
+  "notes": "Plaintext passwords written to logs."
+}

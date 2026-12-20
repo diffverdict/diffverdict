@@ -1,0 +1,28 @@
+services:
+  diffverdict:
+    build: .
+    image: diffverdict:latest
+    container_name: diffverdict
+    ports:
+      - "${DIFFVERDICT_PORT:-8090}:8080"
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+  # agent-eval-kit demo: tests + good/flaky/bad demo agents, reports on http://localhost:8000
+  #   docker compose --profile agent-eval up --build agent-eval
+  agent-eval:
+    profiles: ["agent-eval"]
+    build:
+      context: .
+      dockerfile: Dockerfile.agenteval
+      args:
+        INSTALL_JUDGE: "false"   # "true" adds the Anthropic SDK for the LLM judge
+    image: diffverdict-agent-eval:latest
+    ports:
+      - "${AGENT_EVAL_PORT:-8000}:8000"
+    volumes:
+      - ./runs:/app/runs
+    environment:
+      - ANTHROPIC_API_KEY       # only needed for --judge anthropic

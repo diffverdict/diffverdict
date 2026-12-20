@@ -1,0 +1,776 @@
+diff --git a/app/reports/section_0.py b/app/reports/section_0.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_0.py
+@@ -0,0 +1,50 @@
++"""Report section 0: aggregates metrics for dashboard panel 0."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel0Row:
++    """One row of panel 0."""
++    label_0: str
++    value_0: float
++
++def compute_panel_0_metric_0(rows_0: list[Panel0Row]) -> float:
++    """Metric 0 for panel 0: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_0_0 = 1.0 / 2.0
++    total_0_0 = sum(r.value_0 * weight_0_0 for r in rows_0)
++    return total_0_0 / len(rows_0)
++
++def compute_panel_0_metric_1(rows_1: list[Panel0Row]) -> float:
++    """Metric 1 for panel 0: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_0_1 = 2.0 / 2.0
++    total_0_1 = sum(r.value_0 * weight_0_1 for r in rows_1)
++    return total_0_1 / len(rows_1)
++
++def compute_panel_0_metric_2(rows_2: list[Panel0Row]) -> float:
++    """Metric 2 for panel 0: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_0_2 = 3.0 / 2.0
++    total_0_2 = sum(r.value_0 * weight_0_2 for r in rows_2)
++    return total_0_2 / len(rows_2)
++
++def compute_panel_0_metric_3(rows_3: list[Panel0Row]) -> float:
++    """Metric 3 for panel 0: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_0_3 = 4.0 / 2.0
++    total_0_3 = sum(r.value_0 * weight_0_3 for r in rows_3)
++    return total_0_3 / len(rows_3)
++
++def compute_panel_0_metric_4(rows_4: list[Panel0Row]) -> float:
++    """Metric 4 for panel 0: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_0_4 = 5.0 / 2.0
++    total_0_4 = sum(r.value_0 * weight_0_4 for r in rows_4)
++    return total_0_4 / len(rows_4)
++
+diff --git a/app/reports/section_1.py b/app/reports/section_1.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_1.py
+@@ -0,0 +1,50 @@
++"""Report section 1: aggregates metrics for dashboard panel 1."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel1Row:
++    """One row of panel 1."""
++    label_1: str
++    value_1: float
++
++def compute_panel_1_metric_0(rows_0: list[Panel1Row]) -> float:
++    """Metric 0 for panel 1: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_1_0 = 1.0 / 3.0
++    total_1_0 = sum(r.value_1 * weight_1_0 for r in rows_0)
++    return total_1_0 / len(rows_0)
++
++def compute_panel_1_metric_1(rows_1: list[Panel1Row]) -> float:
++    """Metric 1 for panel 1: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_1_1 = 2.0 / 3.0
++    total_1_1 = sum(r.value_1 * weight_1_1 for r in rows_1)
++    return total_1_1 / len(rows_1)
++
++def compute_panel_1_metric_2(rows_2: list[Panel1Row]) -> float:
++    """Metric 2 for panel 1: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_1_2 = 3.0 / 3.0
++    total_1_2 = sum(r.value_1 * weight_1_2 for r in rows_2)
++    return total_1_2 / len(rows_2)
++
++def compute_panel_1_metric_3(rows_3: list[Panel1Row]) -> float:
++    """Metric 3 for panel 1: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_1_3 = 4.0 / 3.0
++    total_1_3 = sum(r.value_1 * weight_1_3 for r in rows_3)
++    return total_1_3 / len(rows_3)
++
++def compute_panel_1_metric_4(rows_4: list[Panel1Row]) -> float:
++    """Metric 4 for panel 1: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_1_4 = 5.0 / 3.0
++    total_1_4 = sum(r.value_1 * weight_1_4 for r in rows_4)
++    return total_1_4 / len(rows_4)
++
+diff --git a/app/reports/section_2.py b/app/reports/section_2.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_2.py
+@@ -0,0 +1,50 @@
++"""Report section 2: aggregates metrics for dashboard panel 2."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel2Row:
++    """One row of panel 2."""
++    label_2: str
++    value_2: float
++
++def compute_panel_2_metric_0(rows_0: list[Panel2Row]) -> float:
++    """Metric 0 for panel 2: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_2_0 = 1.0 / 4.0
++    total_2_0 = sum(r.value_2 * weight_2_0 for r in rows_0)
++    return total_2_0 / len(rows_0)
++
++def compute_panel_2_metric_1(rows_1: list[Panel2Row]) -> float:
++    """Metric 1 for panel 2: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_2_1 = 2.0 / 4.0
++    total_2_1 = sum(r.value_2 * weight_2_1 for r in rows_1)
++    return total_2_1 / len(rows_1)
++
++def compute_panel_2_metric_2(rows_2: list[Panel2Row]) -> float:
++    """Metric 2 for panel 2: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_2_2 = 3.0 / 4.0
++    total_2_2 = sum(r.value_2 * weight_2_2 for r in rows_2)
++    return total_2_2 / len(rows_2)
++
++def compute_panel_2_metric_3(rows_3: list[Panel2Row]) -> float:
++    """Metric 3 for panel 2: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_2_3 = 4.0 / 4.0
++    total_2_3 = sum(r.value_2 * weight_2_3 for r in rows_3)
++    return total_2_3 / len(rows_3)
++
++def compute_panel_2_metric_4(rows_4: list[Panel2Row]) -> float:
++    """Metric 4 for panel 2: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_2_4 = 5.0 / 4.0
++    total_2_4 = sum(r.value_2 * weight_2_4 for r in rows_4)
++    return total_2_4 / len(rows_4)
++
+diff --git a/app/reports/section_3.py b/app/reports/section_3.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_3.py
+@@ -0,0 +1,50 @@
++"""Report section 3: aggregates metrics for dashboard panel 3."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel3Row:
++    """One row of panel 3."""
++    label_3: str
++    value_3: float
++
++def compute_panel_3_metric_0(rows_0: list[Panel3Row]) -> float:
++    """Metric 0 for panel 3: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_3_0 = 1.0 / 5.0
++    total_3_0 = sum(r.value_3 * weight_3_0 for r in rows_0)
++    return total_3_0 / len(rows_0)
++
++def compute_panel_3_metric_1(rows_1: list[Panel3Row]) -> float:
++    """Metric 1 for panel 3: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_3_1 = 2.0 / 5.0
++    total_3_1 = sum(r.value_3 * weight_3_1 for r in rows_1)
++    return total_3_1 / len(rows_1)
++
++def compute_panel_3_metric_2(rows_2: list[Panel3Row]) -> float:
++    """Metric 2 for panel 3: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_3_2 = 3.0 / 5.0
++    total_3_2 = sum(r.value_3 * weight_3_2 for r in rows_2)
++    return total_3_2 / len(rows_2)
++
++def compute_panel_3_metric_3(rows_3: list[Panel3Row]) -> float:
++    """Metric 3 for panel 3: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_3_3 = 4.0 / 5.0
++    total_3_3 = sum(r.value_3 * weight_3_3 for r in rows_3)
++    return total_3_3 / len(rows_3)
++
++def compute_panel_3_metric_4(rows_4: list[Panel3Row]) -> float:
++    """Metric 4 for panel 3: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_3_4 = 5.0 / 5.0
++    total_3_4 = sum(r.value_3 * weight_3_4 for r in rows_4)
++    return total_3_4 / len(rows_4)
++
+diff --git a/app/reports/section_4.py b/app/reports/section_4.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_4.py
+@@ -0,0 +1,50 @@
++"""Report section 4: aggregates metrics for dashboard panel 4."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel4Row:
++    """One row of panel 4."""
++    label_4: str
++    value_4: float
++
++def compute_panel_4_metric_0(rows_0: list[Panel4Row]) -> float:
++    """Metric 0 for panel 4: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_4_0 = 1.0 / 6.0
++    total_4_0 = sum(r.value_4 * weight_4_0 for r in rows_0)
++    return total_4_0 / len(rows_0)
++
++def compute_panel_4_metric_1(rows_1: list[Panel4Row]) -> float:
++    """Metric 1 for panel 4: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_4_1 = 2.0 / 6.0
++    total_4_1 = sum(r.value_4 * weight_4_1 for r in rows_1)
++    return total_4_1 / len(rows_1)
++
++def compute_panel_4_metric_2(rows_2: list[Panel4Row]) -> float:
++    """Metric 2 for panel 4: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_4_2 = 3.0 / 6.0
++    total_4_2 = sum(r.value_4 * weight_4_2 for r in rows_2)
++    return total_4_2 / len(rows_2)
++
++def compute_panel_4_metric_3(rows_3: list[Panel4Row]) -> float:
++    """Metric 3 for panel 4: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_4_3 = 4.0 / 6.0
++    total_4_3 = sum(r.value_4 * weight_4_3 for r in rows_3)
++    return total_4_3 / len(rows_3)
++
++def compute_panel_4_metric_4(rows_4: list[Panel4Row]) -> float:
++    """Metric 4 for panel 4: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_4_4 = 5.0 / 6.0
++    total_4_4 = sum(r.value_4 * weight_4_4 for r in rows_4)
++    return total_4_4 / len(rows_4)
++
+diff --git a/app/reports/section_5.py b/app/reports/section_5.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_5.py
+@@ -0,0 +1,50 @@
++"""Report section 5: aggregates metrics for dashboard panel 5."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel5Row:
++    """One row of panel 5."""
++    label_5: str
++    value_5: float
++
++def compute_panel_5_metric_0(rows_0: list[Panel5Row]) -> float:
++    """Metric 0 for panel 5: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_5_0 = 1.0 / 7.0
++    total_5_0 = sum(r.value_5 * weight_5_0 for r in rows_0)
++    return total_5_0 / len(rows_0)
++
++def compute_panel_5_metric_1(rows_1: list[Panel5Row]) -> float:
++    """Metric 1 for panel 5: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_5_1 = 2.0 / 7.0
++    total_5_1 = sum(r.value_5 * weight_5_1 for r in rows_1)
++    return total_5_1 / len(rows_1)
++
++def compute_panel_5_metric_2(rows_2: list[Panel5Row]) -> float:
++    """Metric 2 for panel 5: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_5_2 = 3.0 / 7.0
++    total_5_2 = sum(r.value_5 * weight_5_2 for r in rows_2)
++    return total_5_2 / len(rows_2)
++
++def compute_panel_5_metric_3(rows_3: list[Panel5Row]) -> float:
++    """Metric 3 for panel 5: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_5_3 = 4.0 / 7.0
++    total_5_3 = sum(r.value_5 * weight_5_3 for r in rows_3)
++    return total_5_3 / len(rows_3)
++
++def compute_panel_5_metric_4(rows_4: list[Panel5Row]) -> float:
++    """Metric 4 for panel 5: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_5_4 = 5.0 / 7.0
++    total_5_4 = sum(r.value_5 * weight_5_4 for r in rows_4)
++    return total_5_4 / len(rows_4)
++
+diff --git a/app/reports/section_6.py b/app/reports/section_6.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_6.py
+@@ -0,0 +1,50 @@
++"""Report section 6: aggregates metrics for dashboard panel 6."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel6Row:
++    """One row of panel 6."""
++    label_6: str
++    value_6: float
++
++def compute_panel_6_metric_0(rows_0: list[Panel6Row]) -> float:
++    """Metric 0 for panel 6: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_6_0 = 1.0 / 8.0
++    total_6_0 = sum(r.value_6 * weight_6_0 for r in rows_0)
++    return total_6_0 / len(rows_0)
++
++def compute_panel_6_metric_1(rows_1: list[Panel6Row]) -> float:
++    """Metric 1 for panel 6: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_6_1 = 2.0 / 8.0
++    total_6_1 = sum(r.value_6 * weight_6_1 for r in rows_1)
++    return total_6_1 / len(rows_1)
++
++def compute_panel_6_metric_2(rows_2: list[Panel6Row]) -> float:
++    """Metric 2 for panel 6: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_6_2 = 3.0 / 8.0
++    total_6_2 = sum(r.value_6 * weight_6_2 for r in rows_2)
++    return total_6_2 / len(rows_2)
++
++def compute_panel_6_metric_3(rows_3: list[Panel6Row]) -> float:
++    """Metric 3 for panel 6: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_6_3 = 4.0 / 8.0
++    total_6_3 = sum(r.value_6 * weight_6_3 for r in rows_3)
++    return total_6_3 / len(rows_3)
++
++def compute_panel_6_metric_4(rows_4: list[Panel6Row]) -> float:
++    """Metric 4 for panel 6: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_6_4 = 5.0 / 8.0
++    total_6_4 = sum(r.value_6 * weight_6_4 for r in rows_4)
++    return total_6_4 / len(rows_4)
++
+diff --git a/app/reports/section_7.py b/app/reports/section_7.py
+new file mode 100644
+--- /dev/null
++++ b/app/reports/section_7.py
+@@ -0,0 +1,50 @@
++"""Report section 7: aggregates metrics for dashboard panel 7."""
++
++from dataclasses import dataclass
++
++@dataclass
++class Panel7Row:
++    """One row of panel 7."""
++    label_7: str
++    value_7: float
++
++def compute_panel_7_metric_0(rows_0: list[Panel7Row]) -> float:
++    """Metric 0 for panel 7: weighted mean of the row values."""
++    if not rows_0:
++        return 0.0
++    weight_7_0 = 1.0 / 9.0
++    total_7_0 = sum(r.value_7 * weight_7_0 for r in rows_0)
++    return total_7_0 / len(rows_0)
++
++def compute_panel_7_metric_1(rows_1: list[Panel7Row]) -> float:
++    """Metric 1 for panel 7: weighted mean of the row values."""
++    if not rows_1:
++        return 0.0
++    weight_7_1 = 2.0 / 9.0
++    total_7_1 = sum(r.value_7 * weight_7_1 for r in rows_1)
++    return total_7_1 / len(rows_1)
++
++def compute_panel_7_metric_2(rows_2: list[Panel7Row]) -> float:
++    """Metric 2 for panel 7: weighted mean of the row values."""
++    if not rows_2:
++        return 0.0
++    weight_7_2 = 3.0 / 9.0
++    total_7_2 = sum(r.value_7 * weight_7_2 for r in rows_2)
++    return total_7_2 / len(rows_2)
++
++def compute_panel_7_metric_3(rows_3: list[Panel7Row]) -> float:
++    """Metric 3 for panel 7: weighted mean of the row values."""
++    if not rows_3:
++        return 0.0
++    weight_7_3 = 4.0 / 9.0
++    total_7_3 = sum(r.value_7 * weight_7_3 for r in rows_3)
++    return total_7_3 / len(rows_3)
++
++def compute_panel_7_metric_4(rows_4: list[Panel7Row]) -> float:
++    """Metric 4 for panel 7: weighted mean of the row values."""
++    if not rows_4:
++        return 0.0
++    weight_7_4 = 5.0 / 9.0
++    total_7_4 = sum(r.value_7 * weight_7_4 for r in rows_4)
++    return total_7_4 / len(rows_4)
++
+diff --git a/tests/reports/test_section_0.py b/tests/reports/test_section_0.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_0.py
+@@ -0,0 +1,37 @@
++from app.reports.section_0 import Panel0Row, compute_panel_0_metric_0, compute_panel_0_metric_1, compute_panel_0_metric_2, compute_panel_0_metric_3, compute_panel_0_metric_4
++
++def test_panel_0_metric_0_empty():
++    assert compute_panel_0_metric_0([]) == 0.0
++
++def test_panel_0_metric_0_weighted():
++    rows = [Panel0Row('a', 2.0), Panel0Row('b', 4.0)]
++    assert compute_panel_0_metric_0(rows) == 3.0 * 1.0 / 2.0
++
++def test_panel_0_metric_1_empty():
++    assert compute_panel_0_metric_1([]) == 0.0
++
++def test_panel_0_metric_1_weighted():
++    rows = [Panel0Row('a', 2.0), Panel0Row('b', 4.0)]
++    assert compute_panel_0_metric_1(rows) == 3.0 * 2.0 / 2.0
++
++def test_panel_0_metric_2_empty():
++    assert compute_panel_0_metric_2([]) == 0.0
++
++def test_panel_0_metric_2_weighted():
++    rows = [Panel0Row('a', 2.0), Panel0Row('b', 4.0)]
++    assert compute_panel_0_metric_2(rows) == 3.0 * 3.0 / 2.0
++
++def test_panel_0_metric_3_empty():
++    assert compute_panel_0_metric_3([]) == 0.0
++
++def test_panel_0_metric_3_weighted():
++    rows = [Panel0Row('a', 2.0), Panel0Row('b', 4.0)]
++    assert compute_panel_0_metric_3(rows) == 3.0 * 4.0 / 2.0
++
++def test_panel_0_metric_4_empty():
++    assert compute_panel_0_metric_4([]) == 0.0
++
++def test_panel_0_metric_4_weighted():
++    rows = [Panel0Row('a', 2.0), Panel0Row('b', 4.0)]
++    assert compute_panel_0_metric_4(rows) == 3.0 * 5.0 / 2.0
++
+diff --git a/tests/reports/test_section_1.py b/tests/reports/test_section_1.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_1.py
+@@ -0,0 +1,37 @@
++from app.reports.section_1 import Panel1Row, compute_panel_1_metric_0, compute_panel_1_metric_1, compute_panel_1_metric_2, compute_panel_1_metric_3, compute_panel_1_metric_4
++
++def test_panel_1_metric_0_empty():
++    assert compute_panel_1_metric_0([]) == 0.0
++
++def test_panel_1_metric_0_weighted():
++    rows = [Panel1Row('a', 2.0), Panel1Row('b', 4.0)]
++    assert compute_panel_1_metric_0(rows) == 3.0 * 1.0 / 3.0
++
++def test_panel_1_metric_1_empty():
++    assert compute_panel_1_metric_1([]) == 0.0
++
++def test_panel_1_metric_1_weighted():
++    rows = [Panel1Row('a', 2.0), Panel1Row('b', 4.0)]
++    assert compute_panel_1_metric_1(rows) == 3.0 * 2.0 / 3.0
++
++def test_panel_1_metric_2_empty():
++    assert compute_panel_1_metric_2([]) == 0.0
++
++def test_panel_1_metric_2_weighted():
++    rows = [Panel1Row('a', 2.0), Panel1Row('b', 4.0)]
++    assert compute_panel_1_metric_2(rows) == 3.0 * 3.0 / 3.0
++
++def test_panel_1_metric_3_empty():
++    assert compute_panel_1_metric_3([]) == 0.0
++
++def test_panel_1_metric_3_weighted():
++    rows = [Panel1Row('a', 2.0), Panel1Row('b', 4.0)]
++    assert compute_panel_1_metric_3(rows) == 3.0 * 4.0 / 3.0
++
++def test_panel_1_metric_4_empty():
++    assert compute_panel_1_metric_4([]) == 0.0
++
++def test_panel_1_metric_4_weighted():
++    rows = [Panel1Row('a', 2.0), Panel1Row('b', 4.0)]
++    assert compute_panel_1_metric_4(rows) == 3.0 * 5.0 / 3.0
++
+diff --git a/tests/reports/test_section_2.py b/tests/reports/test_section_2.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_2.py
+@@ -0,0 +1,37 @@
++from app.reports.section_2 import Panel2Row, compute_panel_2_metric_0, compute_panel_2_metric_1, compute_panel_2_metric_2, compute_panel_2_metric_3, compute_panel_2_metric_4
++
++def test_panel_2_metric_0_empty():
++    assert compute_panel_2_metric_0([]) == 0.0
++
++def test_panel_2_metric_0_weighted():
++    rows = [Panel2Row('a', 2.0), Panel2Row('b', 4.0)]
++    assert compute_panel_2_metric_0(rows) == 3.0 * 1.0 / 4.0
++
++def test_panel_2_metric_1_empty():
++    assert compute_panel_2_metric_1([]) == 0.0
++
++def test_panel_2_metric_1_weighted():
++    rows = [Panel2Row('a', 2.0), Panel2Row('b', 4.0)]
++    assert compute_panel_2_metric_1(rows) == 3.0 * 2.0 / 4.0
++
++def test_panel_2_metric_2_empty():
++    assert compute_panel_2_metric_2([]) == 0.0
++
++def test_panel_2_metric_2_weighted():
++    rows = [Panel2Row('a', 2.0), Panel2Row('b', 4.0)]
++    assert compute_panel_2_metric_2(rows) == 3.0 * 3.0 / 4.0
++
++def test_panel_2_metric_3_empty():
++    assert compute_panel_2_metric_3([]) == 0.0
++
++def test_panel_2_metric_3_weighted():
++    rows = [Panel2Row('a', 2.0), Panel2Row('b', 4.0)]
++    assert compute_panel_2_metric_3(rows) == 3.0 * 4.0 / 4.0
++
++def test_panel_2_metric_4_empty():
++    assert compute_panel_2_metric_4([]) == 0.0
++
++def test_panel_2_metric_4_weighted():
++    rows = [Panel2Row('a', 2.0), Panel2Row('b', 4.0)]
++    assert compute_panel_2_metric_4(rows) == 3.0 * 5.0 / 4.0
++
+diff --git a/tests/reports/test_section_3.py b/tests/reports/test_section_3.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_3.py
+@@ -0,0 +1,37 @@
++from app.reports.section_3 import Panel3Row, compute_panel_3_metric_0, compute_panel_3_metric_1, compute_panel_3_metric_2, compute_panel_3_metric_3, compute_panel_3_metric_4
++
++def test_panel_3_metric_0_empty():
++    assert compute_panel_3_metric_0([]) == 0.0
++
++def test_panel_3_metric_0_weighted():
++    rows = [Panel3Row('a', 2.0), Panel3Row('b', 4.0)]
++    assert compute_panel_3_metric_0(rows) == 3.0 * 1.0 / 5.0
++
++def test_panel_3_metric_1_empty():
++    assert compute_panel_3_metric_1([]) == 0.0
++
++def test_panel_3_metric_1_weighted():
++    rows = [Panel3Row('a', 2.0), Panel3Row('b', 4.0)]
++    assert compute_panel_3_metric_1(rows) == 3.0 * 2.0 / 5.0
++
++def test_panel_3_metric_2_empty():
++    assert compute_panel_3_metric_2([]) == 0.0
++
++def test_panel_3_metric_2_weighted():
++    rows = [Panel3Row('a', 2.0), Panel3Row('b', 4.0)]
++    assert compute_panel_3_metric_2(rows) == 3.0 * 3.0 / 5.0
++
++def test_panel_3_metric_3_empty():
++    assert compute_panel_3_metric_3([]) == 0.0
++
++def test_panel_3_metric_3_weighted():
++    rows = [Panel3Row('a', 2.0), Panel3Row('b', 4.0)]
++    assert compute_panel_3_metric_3(rows) == 3.0 * 4.0 / 5.0
++
++def test_panel_3_metric_4_empty():
++    assert compute_panel_3_metric_4([]) == 0.0
++
++def test_panel_3_metric_4_weighted():
++    rows = [Panel3Row('a', 2.0), Panel3Row('b', 4.0)]
++    assert compute_panel_3_metric_4(rows) == 3.0 * 5.0 / 5.0
++
+diff --git a/tests/reports/test_section_4.py b/tests/reports/test_section_4.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_4.py
+@@ -0,0 +1,37 @@
++from app.reports.section_4 import Panel4Row, compute_panel_4_metric_0, compute_panel_4_metric_1, compute_panel_4_metric_2, compute_panel_4_metric_3, compute_panel_4_metric_4
++
++def test_panel_4_metric_0_empty():
++    assert compute_panel_4_metric_0([]) == 0.0
++
++def test_panel_4_metric_0_weighted():
++    rows = [Panel4Row('a', 2.0), Panel4Row('b', 4.0)]
++    assert compute_panel_4_metric_0(rows) == 3.0 * 1.0 / 6.0
++
++def test_panel_4_metric_1_empty():
++    assert compute_panel_4_metric_1([]) == 0.0
++
++def test_panel_4_metric_1_weighted():
++    rows = [Panel4Row('a', 2.0), Panel4Row('b', 4.0)]
++    assert compute_panel_4_metric_1(rows) == 3.0 * 2.0 / 6.0
++
++def test_panel_4_metric_2_empty():
++    assert compute_panel_4_metric_2([]) == 0.0
++
++def test_panel_4_metric_2_weighted():
++    rows = [Panel4Row('a', 2.0), Panel4Row('b', 4.0)]
++    assert compute_panel_4_metric_2(rows) == 3.0 * 3.0 / 6.0
++
++def test_panel_4_metric_3_empty():
++    assert compute_panel_4_metric_3([]) == 0.0
++
++def test_panel_4_metric_3_weighted():
++    rows = [Panel4Row('a', 2.0), Panel4Row('b', 4.0)]
++    assert compute_panel_4_metric_3(rows) == 3.0 * 4.0 / 6.0
++
++def test_panel_4_metric_4_empty():
++    assert compute_panel_4_metric_4([]) == 0.0
++
++def test_panel_4_metric_4_weighted():
++    rows = [Panel4Row('a', 2.0), Panel4Row('b', 4.0)]
++    assert compute_panel_4_metric_4(rows) == 3.0 * 5.0 / 6.0
++
+diff --git a/tests/reports/test_section_5.py b/tests/reports/test_section_5.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_5.py
+@@ -0,0 +1,37 @@
++from app.reports.section_5 import Panel5Row, compute_panel_5_metric_0, compute_panel_5_metric_1, compute_panel_5_metric_2, compute_panel_5_metric_3, compute_panel_5_metric_4
++
++def test_panel_5_metric_0_empty():
++    assert compute_panel_5_metric_0([]) == 0.0
++
++def test_panel_5_metric_0_weighted():
++    rows = [Panel5Row('a', 2.0), Panel5Row('b', 4.0)]
++    assert compute_panel_5_metric_0(rows) == 3.0 * 1.0 / 7.0
++
++def test_panel_5_metric_1_empty():
++    assert compute_panel_5_metric_1([]) == 0.0
++
++def test_panel_5_metric_1_weighted():
++    rows = [Panel5Row('a', 2.0), Panel5Row('b', 4.0)]
++    assert compute_panel_5_metric_1(rows) == 3.0 * 2.0 / 7.0
++
++def test_panel_5_metric_2_empty():
++    assert compute_panel_5_metric_2([]) == 0.0
++
++def test_panel_5_metric_2_weighted():
++    rows = [Panel5Row('a', 2.0), Panel5Row('b', 4.0)]
++    assert compute_panel_5_metric_2(rows) == 3.0 * 3.0 / 7.0
++
++def test_panel_5_metric_3_empty():
++    assert compute_panel_5_metric_3([]) == 0.0
++
++def test_panel_5_metric_3_weighted():
++    rows = [Panel5Row('a', 2.0), Panel5Row('b', 4.0)]
++    assert compute_panel_5_metric_3(rows) == 3.0 * 4.0 / 7.0
++
++def test_panel_5_metric_4_empty():
++    assert compute_panel_5_metric_4([]) == 0.0
++
++def test_panel_5_metric_4_weighted():
++    rows = [Panel5Row('a', 2.0), Panel5Row('b', 4.0)]
++    assert compute_panel_5_metric_4(rows) == 3.0 * 5.0 / 7.0
++
+diff --git a/tests/reports/test_section_6.py b/tests/reports/test_section_6.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_6.py
+@@ -0,0 +1,37 @@
++from app.reports.section_6 import Panel6Row, compute_panel_6_metric_0, compute_panel_6_metric_1, compute_panel_6_metric_2, compute_panel_6_metric_3, compute_panel_6_metric_4
++
++def test_panel_6_metric_0_empty():
++    assert compute_panel_6_metric_0([]) == 0.0
++
++def test_panel_6_metric_0_weighted():
++    rows = [Panel6Row('a', 2.0), Panel6Row('b', 4.0)]
++    assert compute_panel_6_metric_0(rows) == 3.0 * 1.0 / 8.0
++
++def test_panel_6_metric_1_empty():
++    assert compute_panel_6_metric_1([]) == 0.0
++
++def test_panel_6_metric_1_weighted():
++    rows = [Panel6Row('a', 2.0), Panel6Row('b', 4.0)]
++    assert compute_panel_6_metric_1(rows) == 3.0 * 2.0 / 8.0
++
++def test_panel_6_metric_2_empty():
++    assert compute_panel_6_metric_2([]) == 0.0
++
++def test_panel_6_metric_2_weighted():
++    rows = [Panel6Row('a', 2.0), Panel6Row('b', 4.0)]
++    assert compute_panel_6_metric_2(rows) == 3.0 * 3.0 / 8.0
++
++def test_panel_6_metric_3_empty():
++    assert compute_panel_6_metric_3([]) == 0.0
++
++def test_panel_6_metric_3_weighted():
++    rows = [Panel6Row('a', 2.0), Panel6Row('b', 4.0)]
++    assert compute_panel_6_metric_3(rows) == 3.0 * 4.0 / 8.0
++
++def test_panel_6_metric_4_empty():
++    assert compute_panel_6_metric_4([]) == 0.0
++
++def test_panel_6_metric_4_weighted():
++    rows = [Panel6Row('a', 2.0), Panel6Row('b', 4.0)]
++    assert compute_panel_6_metric_4(rows) == 3.0 * 5.0 / 8.0
++
+diff --git a/tests/reports/test_section_7.py b/tests/reports/test_section_7.py
+new file mode 100644
+--- /dev/null
++++ b/tests/reports/test_section_7.py
+@@ -0,0 +1,37 @@
++from app.reports.section_7 import Panel7Row, compute_panel_7_metric_0, compute_panel_7_metric_1, compute_panel_7_metric_2, compute_panel_7_metric_3, compute_panel_7_metric_4
++
++def test_panel_7_metric_0_empty():
++    assert compute_panel_7_metric_0([]) == 0.0
++
++def test_panel_7_metric_0_weighted():
++    rows = [Panel7Row('a', 2.0), Panel7Row('b', 4.0)]
++    assert compute_panel_7_metric_0(rows) == 3.0 * 1.0 / 9.0
++
++def test_panel_7_metric_1_empty():
++    assert compute_panel_7_metric_1([]) == 0.0
++
++def test_panel_7_metric_1_weighted():
++    rows = [Panel7Row('a', 2.0), Panel7Row('b', 4.0)]
++    assert compute_panel_7_metric_1(rows) == 3.0 * 2.0 / 9.0
++
++def test_panel_7_metric_2_empty():
++    assert compute_panel_7_metric_2([]) == 0.0
++
++def test_panel_7_metric_2_weighted():
++    rows = [Panel7Row('a', 2.0), Panel7Row('b', 4.0)]
++    assert compute_panel_7_metric_2(rows) == 3.0 * 3.0 / 9.0
++
++def test_panel_7_metric_3_empty():
++    assert compute_panel_7_metric_3([]) == 0.0
++
++def test_panel_7_metric_3_weighted():
++    rows = [Panel7Row('a', 2.0), Panel7Row('b', 4.0)]
++    assert compute_panel_7_metric_3(rows) == 3.0 * 4.0 / 9.0
++
++def test_panel_7_metric_4_empty():
++    assert compute_panel_7_metric_4([]) == 0.0
++
++def test_panel_7_metric_4_weighted():
++    rows = [Panel7Row('a', 2.0), Panel7Row('b', 4.0)]
++    assert compute_panel_7_metric_4(rows) == 3.0 * 5.0 / 9.0
++

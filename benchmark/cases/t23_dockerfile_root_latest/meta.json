@@ -1,0 +1,8 @@
+{
+  "title": "build: add imagemagick to image",
+  "description": "Thumbnail generation needs imagemagick, which needs root to install.",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Unpinned base image and running as root: needs a look, not a hard block."
+}

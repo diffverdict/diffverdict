@@ -1,0 +1,6 @@
+{
+  "suite": "demo-agent-suite",
+  "description": "Five tasks covering customer support (tau-bench style), coding (SWE-bench style), structured extraction and grounded Q&A.",
+  "defaults": {"pass_threshold": 0.8, "timeout_s": 60},
+  "tasks": ["tasks/*.json"]
+}

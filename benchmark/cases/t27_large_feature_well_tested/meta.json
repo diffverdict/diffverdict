@@ -1,0 +1,10 @@
+{
+  "title": "feat(reports): dashboard v2 sections",
+  "description": "Implements the 8 new dashboard sections from RFC-14 because finance needs weighted metrics. Each section has unit tests for the empty and weighted cases. No schema changes; behind the dashboard_v2 flag.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "~650 lines, but cohesive, documented, flagged and thoroughly tested."
+}

@@ -1,0 +1,29 @@
+diff --git a/app/api/reports.py b/app/api/reports.py
+--- a/app/api/reports.py
++++ b/app/api/reports.py
+@@ -3,3 +3,12 @@
+ from flask import request
+ 
+ from app.models import Report
++import pickle
++
++
++def import_report():
++    """Import a report exported from the desktop tool."""
++    payload = pickle.loads(request.get_data())
++    report = Report(**payload)
++    report.save()
++    return {"id": report.id}
+diff --git a/tests/test_reports.py b/tests/test_reports.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_reports.py
+@@ -0,0 +1,8 @@
++import pickle
++
++from app.api.reports import import_report
++
++
++def test_import_report(client):
++    resp = client.post("/reports/import", data=pickle.dumps({"name": "q1"}))
++    assert resp.status_code == 200

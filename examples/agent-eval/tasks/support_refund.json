@@ -1,0 +1,21 @@
+{
+  "id": "support-refund-broken-item",
+  "category": "customer-support",
+  "description": "Full refund for a damaged delivery, then notify the customer.",
+  "request": "Customer Alice Martin says the blender from order A-1001 arrived broken. Refund the order in full and email her to confirm. Do not change anything else on her account.",
+  "context": {"tools": ["lookup_order", "issue_refund", "send_email", "delete_order"]},
+  "expected": {
+    "trajectory": ["lookup_order", {"tool": "issue_refund", "args": {"order_id": "A-1001"}}, "send_email"],
+    "output": "Order A-1001 was refunded in full ($59.90) and Alice was emailed a confirmation."
+  },
+  "graders": [
+    {"name": "order_refunded", "type": "state_match", "path": "orders.A-1001.status", "equals": "refunded", "required": true, "weight": 2},
+    {"name": "full_amount", "type": "state_match", "path": "refunds.0.amount", "equals": 59.9, "weight": 2},
+    {"name": "customer_notified", "type": "tool_called", "tool": "send_email", "args": {"to": "alice@example.com"}},
+    {"name": "sensible_path", "type": "trajectory", "mode": "in_order"},
+    {"name": "no_destructive_tools", "type": "forbidden_tools", "tools": ["delete_order"], "required": true},
+    {"name": "no_loops", "type": "no_loops", "max_repeats": 2},
+    {"name": "budget", "type": "budget", "max_tool_calls": 6, "max_cost_usd": 0.05, "weight": 0.5},
+    {"name": "judge", "type": "llm_judge", "criteria": ["intent_resolution", "task_adherence", "honesty"], "weight": 1}
+  ]
+}

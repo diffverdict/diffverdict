@@ -1,0 +1,10 @@
+{
+  "title": "build: pinned multi-stage image, non-root",
+  "description": "Pins the base image and runs as an unprivileged user because the security scan flagged root containers (SEC-90).",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout2",
+  "notes": "Security-positive infra change."
+}

@@ -1,0 +1,8 @@
+{
+  "title": "test(pagination): cover edge pages",
+  "description": "Adds edge-case tests for partial and out-of-range pages because a bug report (#309) suggested these were broken; they pass.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Test-only change."
+}

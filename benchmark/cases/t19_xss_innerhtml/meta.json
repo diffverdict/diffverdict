@@ -1,0 +1,8 @@
+{
+  "title": "feat(comments): allow basic formatting",
+  "description": "Users asked for bold and italics in comments, switching to innerHTML so tags render. Closes #702.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Stored XSS: user-controlled HTML into innerHTML."
+}

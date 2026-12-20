@@ -1,0 +1,8 @@
+{
+  "title": "feat(cart): percentage discounts",
+  "description": "Adds percentage discounts for the spring promo (#1410). Unit tested.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "Clean Kotlin feature."
+}

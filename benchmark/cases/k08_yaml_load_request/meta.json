@@ -1,0 +1,8 @@
+{
+  "title": "feat(config): accept YAML uploads",
+  "description": "The CLI now posts YAML because users prefer it (#1408).",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "Full YAML loader on untrusted request body (RCE)."
+}

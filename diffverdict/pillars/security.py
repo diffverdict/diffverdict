@@ -1,0 +1,620 @@
+"""Security pillar: secrets, injection, unsafe deserialization, weakened transport, infra exposure.
+
+v2 adds context on top of plain pattern matching:
+  * code rules run on comment/docstring-masked text (secrets still run on raw text);
+  * dangerous sinks escalate to CRITICAL + blocking when fed by user input (light taint heuristic);
+  * secrets are entropy-checked, known documentation keys are recognised, test fixtures relaxed;
+  * new rules for pwn-request CI workflows, admin ports open to the internet, URL credentials,
+    unquoted secrets in env/config files and fast hashes used for passwords.
+"""
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+from .. import context as ctx
+from .. import deps
+from ..models import FileChange, Finding, PillarResult, PullRequest, Severity
+from . import security_config as cfgchecks
+from .base import Pillar
+
+
+@dataclass(frozen=True)
+class Rule:
+    id: str
+    pattern: re.Pattern
+    severity: Severity
+    message: str
+    suggestion: str = ""
+    langs: frozenset[str] | None = None    # None = any file
+    blocking: bool = False
+    kind: str = "code"                      # code (masked text) | secret (raw text)
+    taint_escalates: bool = False           # user input reaching this sink => critical + blocking
+
+
+def R(id, rx, sev, msg, sug="", langs=None, blocking=False, kind="code", taint=False, flags=0):
+    return Rule(id, re.compile(rx, flags), sev, msg, sug,
+                frozenset(langs) if langs else None, blocking, kind, taint)
+
+
+PY = {"python"}
+JS = {"javascript", "typescript"}
+CONFIG_LANGS = {"yaml", "toml", "json", "shell", "other", "text", "terraform", "dockerfile", "xml", "plist"}
+JVM = {"java", "kotlin"}
+CODE = {"python", "javascript", "typescript", "go", "java", "kotlin", "ruby", "php", "rust", "csharp", "c",
+        "cpp", "swift", "shell"}
+
+# Where untrusted data usually enters a request handler.
+TAINT_SOURCE = re.compile(
+    r"\brequest\.(args|form|values|json|data|files|get_data|get_json|body|GET|POST|query_params|params)"
+    r"|\breq\.(body|query|params|headers)|\bsys\.argv|\binput\(|\bevent\[['\"](body|queryStringParameters)"
+    r"|\blocation\.(hash|search|href)|\bparams\[|\.args\.get\(|\bctx\.(query|request\.body)"
+    r"|\bcomment\.body\b|\buser(_input|Input)\b|\.innerText\b|\bmessage\.(text|content)\b"
+    # v3: Java servlets, PHP superglobals, Go net/http, Rails params
+    r"|\.getParameter\(|\.getHeader\(|\$_(GET|POST|REQUEST|COOKIE)\b|\.FormValue\(|\.URL\.Query\(\)"
+    r"|\bparams\[:|\.PostForm\b")
+
+PASSWORD_HASH = re.compile(r"^\$(2[abxy]?\$\d\d\$[./A-Za-z0-9]{53}|argon2(id|i|d)\$|scrypt\$|[156]\$[./A-Za-z0-9]{1,16}\$)")
+CLI_SOURCE = re.compile(r"\bsys\.argv\b(\[\d+\])?|\binput\(")
+
+KNOWN_EXAMPLE_SECRETS = {"AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+                         "ASIAIOSFODNN7EXAMPLE"}
+PLACEHOLDER_VALUE = re.compile(r"(?i)^(\$\{.*\}|\{\{.*\}\}|<.*>|x+|\*+|changeme|example\w*|dummy\w*|"
+                               r"test\w*|fake\w*|placeholder|your[-_].*|redacted|none|null|\.\.\.|pass(word)?|secret|pwd|user)$")
+# variable names that hold a *reference* to a secret, not the secret itself
+REFERENCE_NAME = re.compile(r"(?i)(_|^)(name|id|arn|path|file|url|uri|field|label|env|var|header|prefix|"
+                            r"length|len|type|key_id|hint|placeholder|regex|pattern|endpoint|expiry|expires|ttl|count|limit)$")
+CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+def _is_reference_name(name: str) -> bool:
+    """`token_id` and `tokenCredentialsId` name a secret, they don't hold one. camelCase is split at its
+    case boundaries first; an all-lowercase run-on name (`apisecretid`) has none, so it is still reported."""
+    return bool(REFERENCE_NAME.search(CAMEL_BOUNDARY.sub("_", name)))
+
+
+# v4 SQL detection: SQL text or a DB call, plus any string-assembly idiom on the same line
+# v6: bounded gaps ({0,300}) instead of .* / .+? so a long line can't backtrack quadratically
+SQL_TEXT = re.compile(r"""(?i)['"`]\s*(select\s.{0,300}?\sfrom\b|insert\s+into\b|update\s+\w+\s+set\b|"""
+                      r"""delete\s+from\b|[^'"`]{0,300}\bwhere\s+[\w.`]+\b\s*(=|like|ilike|in)\b)""")
+SQL_CALL = re.compile(r"""(?i)\.(query|queryrow|queryrowcontext|querycontext|exec|execute|executemany|raw|rawquery|execsql|"""
+                      r"""where|having|order|find_by_sql|select_all|extra)\s*\(\s*[fF]?['"`]""")
+# v7: `.execute(` / `.query(` / `.exec(` are also task queues, shells and HTTP clients (okhttp's
+# `taskQueue.execute("${host} dns")` was blocked as SQL injection in the git backtest). For these generic
+# names the string itself must contain SQL vocabulary; SQL-fragment methods (where/order/raw...) need not.
+GENERIC_SQL_CALL = re.compile(r"""(?i)\.(query|exec|execute)\s*\(\s*[fF]?['"`]""")
+SQL_WORDS = re.compile(r"""(?i)\b(select|insert|update|delete|from|where|values|into|join|set|order\s+by|"""
+                       r"""group\s+by|limit|create|drop|alter|truncate|table|union|call|pragma|returning|vacuum|grant|revoke|explain|describe|reindex)\b""")
+SQL_INTERP = re.compile(r"""['"`]\s*(\+|\.(?!\w)|\|\|)\s*[\w$(]|[\w)\]]\s*(\+|\.(?=\s*['"]))\s*['"`]|\$\{|#\{|"""
+                        r"""\bf['"].*\{\w|['"]\s*%\s*[\w(]|\.format\(|Sprintf\(""")
+# v6.1: "$var" / "{$var}" interpolation is checked *inside* double-quoted literals (PHP, Ruby, Kotlin,
+# shell). The old `"[^"]*\$var` form also matched from a closing quote, e.g. q("... = ?", [$id]).
+DQ_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
+# v7.3: a quoted literal. The body is `\\.` or a character that is neither the quote nor a backslash: with
+# `(?!\1).` a backslash matched both branches, and an unterminated literal on a minified line backtracked
+# exponentially (a 53 KB dist/ line with 1,045 backslashes stalled the review for hours).
+STR_LITERAL = re.compile(r"""(['"`])(?:\\.|(?!\1)[^\\])*\1""")
+QUOTED = re.compile(r"""(['"])(?:\\.|(?!\1)[^\\])*\1""")
+DQ_INTERP = re.compile(r"\$\{?[A-Za-z_]\w*|\{\$")
+# interpolation idioms other than concatenation / "$var" (those are listed by _interpolated_parts)
+OTHER_INTERP = re.compile(r"""\$\{|#\{|\bf['"].*\{\w|['"]\s*%\s*[\w(]|\.format\(|Sprintf\(""")
+# placeholders of a parameterised statement: ?, :name, $1, %s / %(name)s
+BOUND_PARAM = re.compile(r"""['"`][^'"`]*(\?|:[a-z_]\w*|\$\d|%s|%\([a-z_]+\)s)[^'"`]*['"`]""", re.I)
+# a value concatenated into SQL that is a constant or a cast, not data: ' . TTL_DAYS . ' / (int)$x / intval($x)
+SAFE_PART = re.compile(r"^(\(int\)\s*\$?\w+|intval\(.*\)|int\(.*\)|[A-Z][A-Z0-9_]{2,}|\d+|self::[A-Z_]+|static::[A-Z_]+)$")
+# rules that are expected (or harmless) inside test code: downgraded to LOW there
+TEST_RELAXED = {"SEC-TLS-OFF", "SEC-DEBUG", "SEC-EVAL", "SEC-DESER", "SEC-CMDI", "SEC-WEAK-HASH", "SEC-RANDOM",
+                "SEC-CORS-ANY", "SEC-SQLI", "SEC-PATH-TRAVERSAL", "SEC-REDOS", "SEC-OPEN-REDIRECT", "SEC-SSTI",
+                "SEC-NOSQLI", "SEC-MASS-ASSIGNMENT", "SEC-PROTO-POLLUTION", "SEC-CRYPTO-ECB", "SEC-CRYPTO-STATIC-IV",
+                "SEC-CRYPTO-WEAK-CIPHER", "SEC-COOKIE-FLAGS", "SEC-XXE", "SEC-JWT-WEAK", "SEC-SSRF", "SEC-ZIP-SLIP",
+                "SEC-WEBVIEW", "SEC-PHP-LOOSE-COMPARE",
+                "SEC-XSS"}   # v7: test code and fixture apps do not ship to users (React fixtures/ was blocked)
+PATH_SANITIZER = re.compile(r"basename|secure_filename|realpath|getCanonicalPath|filepath\.(Clean|Base)|normpath|"
+                            r"is_relative_to|HasPrefix|startsWith\(|startswith\(|safe_?join|path\.resolve")
+ADMIN_PORTS = {"22", "23", "3389", "3306", "5432", "6379", "27017", "9200", "5601", "11211", "2375"}
+
+RULES: list[Rule] = [
+    # ---- secrets (raw text) ----------------------------------------------------------------
+    R("SEC-SECRET-AWS", r"\b(AKIA|ASIA)[0-9A-Z]{16}\b", Severity.CRITICAL,
+      "AWS access key id committed", "Revoke the key and load it from a secret manager.",
+      blocking=True, kind="secret"),
+    R("SEC-SECRET-PRIVKEY", r"-----BEGIN (RSA |EC |DSA |OPENSSH |PGP |ENCRYPTED )?PRIVATE KEY", Severity.CRITICAL,
+      "Private key material committed", "Remove the key from history and rotate it.",
+      blocking=True, kind="secret"),
+    R("SEC-SECRET-TOKEN", r"\b(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|xox[baprs]-[A-Za-z0-9-]{10,}"
+      r"|sk_live_[A-Za-z0-9]{20,}|sk-(proj-)?[A-Za-z0-9_\-]{32,}|AIza[0-9A-Za-z_\-]{35}|glpat-[A-Za-z0-9_\-]{20})",
+      Severity.CRITICAL, "Provider API token committed", "Rotate the token; inject via environment/secret store.",
+      blocking=True, kind="secret"),
+    R("SEC-SECRET-URL", r"\b[a-z][a-z0-9+.\-]{1,15}://[^/\s:@'\"]{1,64}:([^/\s@'\"]{4,})@[\w.\-]+",
+      Severity.CRITICAL, "Credentials embedded in a connection URL",
+      "Move the password to a secret store; build the URL at runtime.", blocking=True, kind="secret"),
+    R("SEC-SECRET-WEBHOOK", r"https://(hooks\.slack\.com/services/T[\w]+/B[\w]+/[\w]+|discord(app)?\.com/api/webhooks/\d+/[\w\-]+"
+      r"|[\w.]*webhook\.office\.com/webhookb2/[\w@\-/]+|chat\.googleapis\.com/v1/spaces/[\w]+/messages\?key=[\w\-]+)",
+      Severity.CRITICAL, "Incoming-webhook URL committed (it is a bearer secret)",
+      "Rotate the webhook and load it from the environment.", blocking=True, kind="secret"),
+    R("SEC-SECRET-GENERIC",
+      r"""(?i)\b(\w*(?:password|passwd|pwd|secret|api[_-]?key|token|client[_-]?secret"""
+      r"""|private[_-]?key)\w*)['"]?\s*[:=]\s*['"]([^'"\s]{6,})['"]""",
+      Severity.HIGH, "Hard-coded credential-like value",
+      "Read credentials from configuration or a secret manager.", kind="secret"),
+    R("SEC-SECRET-ASSIGN",
+      r"""^\s*(export\s+)?[A-Za-z0-9_]*(SECRET|TOKEN|PASSWORD|PASSWD|API_KEY|APIKEY|PRIVATE_KEY|ACCESS_KEY)"""
+      r"""[A-Za-z0-9_]*\s*[=:]\s*([^\s'"$#{][^\s'"#]{11,})\s*$""",
+      Severity.CRITICAL, "Unquoted secret assigned in a config/env file",
+      "Keep secrets out of the repo; commit an example file with placeholders.",
+      langs=CONFIG_LANGS, blocking=True, kind="secret", flags=re.I),
+    # ---- injection -------------------------------------------------------------------------
+    # SEC-SQLI is detected by `_sql_injection` (language-agnostic), see below
+    R("SEC-CMDI", r"subprocess\.\w+\([^)]*shell\s*=\s*True|os\.system\(|os\.popen\(|child_process.*\bexec\("
+      r"|\bexecSync\(|Runtime\.getRuntime\(\)\.exec\(\s*(?!new\s+String\[\])|new\s+ProcessBuilder\([^)]*\+"
+      r"|exec\.Command\(\s*\"(ba|z)?sh\"\s*,\s*\"-c\"|\b(shell_exec|passthru|proc_open|popen)\s*\("
+      r"|(?<![\w.>])system\s*\(\s*[\"'$]|`[^`]*#\{",
+      Severity.HIGH, "Shell command execution (command-injection risk)",
+      "Pass an argument vector to the process API; never build a shell string.", taint=True),
+    R("SEC-EVAL", r"(?<![\w.])(eval|exec)\s*\(|new\s+Function\s*\(", Severity.HIGH,
+      "Dynamic code evaluation", "Avoid eval/exec; use a parser or explicit dispatch.", langs=PY | JS, taint=True),
+    R("SEC-DESER", r"pickle\.loads?\(|yaml\.load\((?![^)]*Loader\s*=\s*yaml\.SafeLoader)|marshal\.loads\(|"
+      r"jsonpickle\.decode\(|shelve\.open\(", Severity.HIGH,
+      "Unsafe deserialization", "Use json or yaml.safe_load for untrusted data.", langs=PY, taint=True),
+    R("SEC-XSS", r"""\.(innerHTML|outerHTML)\s*=\s*(?!\s*['"`][^'"`$]*['"`]\s*;?\s*$)|dangerouslySetInnerHTML|"""
+      r"""document\.write\(|\.insertAdjacentHTML\(""", Severity.HIGH,
+      "Raw HTML injection sink (XSS)", "Use textContent or a sanitiser such as DOMPurify.",
+      langs=JS | {"html"}, taint=True),
+    R("SEC-SSRF", r"\b(requests|httpx|session|client)\.(get|post|put|request)\(\s*(request\.|url\b|target\b)"
+      r"|\bfetch\(\s*(req\.(query|body)|url\b)|urlopen\(\s*(request\.|url\b)|http\.Get\(\s*(r\.|url\b)",
+      Severity.MEDIUM, "Outbound request to a variable URL (possible SSRF)",
+      "Validate the host against an allow-list and block private/metadata ranges.", taint=True),
+    R("SEC-CSRF-OFF", r"@csrf_exempt|csrf\(\)\.disable\(\)|skip_before_action\s+:verify_authenticity_token|"
+      r"WTF_CSRF_ENABLED\s*=\s*False|csrf\s*:\s*false|CSRF_COOKIE_SECURE\s*=\s*False", Severity.HIGH,
+      "CSRF protection disabled", "Keep CSRF on for cookie-authenticated endpoints; use token auth for APIs."),
+    R("SEC-SECRET-IN-LOG", r"(?i)\b(log(ger)?\.(debug|info|warn|warning|error|critical)|console\.log|print|"
+      r"logging\.\w+|fmt\.Print\w*|puts|NSLog|os_log|Log\.[dviwe]|Timber\.[dviwe]|println|error_log)\s*\(.*"
+      r"\b(password|passwd|secret|token|api_?key|ssn|card_?number|cvv)\b",
+      Severity.HIGH, "Sensitive value written to logs", "Never log credentials; log an identifier instead."),
+    R("SEC-PUBLIC-EXPOSURE", r"""(?i)acl\s*[=:]\s*['"]public-read(-write)?['"]|block_public_(acls|policy)\s*=\s*false|"""
+      r"""restrict_public_buckets\s*=\s*false|['"]allUsers['"]|['"]allAuthenticatedUsers['"]|"""
+      r"""public_network_access_enabled\s*=\s*true|PublicAccess\s*:\s*['"]?(Blob|Container)|"""
+      r"""publicly_accessible\s*=\s*true|map_public_ip_on_launch\s*=\s*true|associate_public_ip_address\s*=\s*true""",
+      Severity.CRITICAL, "Cloud resource made publicly accessible",
+      "Keep buckets private; share via signed URLs or a CDN with auth.", blocking=True),
+    # ---- transport / crypto ----------------------------------------------------------------
+    R("SEC-TLS-OFF", r"verify\s*=\s*False|rejectUnauthorized\s*:\s*false|InsecureSkipVerify\s*:\s*true"
+      r"|NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['\"]?0|CERT_NONE|check_hostname\s*=\s*False", Severity.CRITICAL,
+      "TLS certificate verification disabled", "Keep verification on; pin a CA bundle if needed.",
+      blocking=True),
+    R("SEC-WEAK-PASSWORD-HASH", r"(?i)(md5|sha1|sha256|sha512)\s*\(\s*\w*(password|passwd|pwd|pass)\w*",
+      Severity.CRITICAL, "Fast hash used for password storage",
+      "Use bcrypt, scrypt or argon2 with a per-user salt.", blocking=True),
+    R("SEC-WEAK-HASH", r"(?i)hashlib\.(md5|sha1)\(|createHash\(['\"](md5|sha1)|\bMD5\.Create\(", Severity.MEDIUM,
+      "Weak hash algorithm", "Use SHA-256+ (or a password KDF for passwords)."),
+    R("SEC-RANDOM", r"(?i)(token|secret|password|nonce|salt|otp|session_?id|reset_?code|api_?key)\w*\s*[:=].*"
+      r"(Math\.random\(|\brandom\.(random|randint|choice|choices|getrandbits)\(|new\s+Random\(|\brand\.(Intn?|Int63|Read)\("
+      r"|\bmt_rand\(|(?<![\w.])rand\(|\buniqid\(|\blcg_value\(|Random\.next\w*\(|\bInt\.random\(|\bSecureRandom\(\)\.(?!x)\B)",
+      Severity.CRITICAL, "Non-cryptographic RNG used for a secret (predictable)",
+      "Use a CSPRNG: `secrets` (Python), crypto.randomBytes (Node), crypto/rand (Go), SecureRandom (JVM), "
+      "random_bytes (PHP), SecRandomCopyBytes (Swift).", langs=CODE),
+    R("SEC-JWT-NONE", r"""(?i)algorithms?\s*[:=]\s*\[?\s*['"]none['"]|verify_signature['"]?\s*:\s*False""",
+      Severity.CRITICAL, "JWT signature verification disabled", blocking=True),
+    # ---- config / infra --------------------------------------------------------------------
+    R("SEC-DEBUG", r"(?i)\bDEBUG\s*=\s*True\b|app\.run\([^)]*debug\s*=\s*True", Severity.MEDIUM,
+      "Debug mode enabled", "Drive debug flags from environment, default off."),
+    R("SEC-ALLOWED-HOSTS-ANY", r"""ALLOWED_HOSTS\s*=\s*\[\s*['"]\*['"]""", Severity.MEDIUM,
+      "Host header validation disabled (ALLOWED_HOSTS = ['*'])", "List the real hostnames.", langs=PY),
+    R("SEC-CORS-ANY", r"""(?i)(Access-Control-Allow-Origin['"]?\s*[:,]\s*['"]\*|allow_origins\s*=\s*\[\s*['"]\*"""
+      r"""|origin\s*:\s*['"]\*['"])""", Severity.MEDIUM, "CORS allows any origin",
+      "Restrict to an explicit allow-list of origins."),
+    R("SEC-OPEN-INGRESS", r"""0\.0\.0\.0/0|::/0""", Severity.HIGH,
+      "Network rule open to the whole internet", "Restrict CIDR ranges to known networks.",
+      langs={"terraform", "yaml", "json"}),
+    R("SEC-CHMOD", r"chmod\s+(-R\s+)?0?777|os\.chmod\([^)]*0o?777", Severity.MEDIUM,
+      "World-writable permissions", "Grant the minimum permissions required."),
+    R("SEC-CURL-BASH", r"(curl|wget)[^|\n]*\|\s*(sudo\s+)?(ba|z)?sh\b", Severity.HIGH,
+      "Piping a remote script into a shell", "Download, verify checksum, then execute."),
+    R("SEC-DOCKER-ROOT", r"^\s*USER\s+(root|0)\s*$", Severity.HIGH, "Container switched to run as root",
+      "Install as root in a build stage, then drop to a non-root USER.", langs={"dockerfile"}),
+    R("SEC-DOCKER-UNPINNED", r"^\s*FROM\s+(?!scratch\b)[\w./\-]+(:latest)?(\s+AS\s+\w+)?\s*$", Severity.MEDIUM,
+      "Base image not pinned to a version/digest", "Pin to a version tag or @sha256 digest.",
+      langs={"dockerfile"}, flags=re.I),
+    R("SEC-PRIVILEGED", r"privileged\s*:\s*true|--privileged|hostNetwork\s*:\s*true|hostPID\s*:\s*true",
+      Severity.CRITICAL,
+      "Privileged container", "Drop privileged mode; grant specific capabilities."),
+    # ---- v6: rules from the 2026 research pass (see docs/review-research.md) -------------
+    R("SEC-CRYPTO-ECB", r"""(?i)AES/ECB|Cipher\.getInstance\(\s*"(AES|DES|DESede)"\s*\)|MODE_ECB|modes\.ECB\(|"""
+      r"""['"]aes-\d+-ecb['"]|kCCOptionECBMode""", Severity.HIGH,
+      "Block cipher in ECB mode (leaks plaintext patterns; Java's bare \"AES\" defaults to ECB)",
+      "Use an authenticated mode such as AES-GCM with a random nonce."),
+    R("SEC-CRYPTO-WEAK-CIPHER", r"""Cipher\.getInstance\(\s*"(DES|DESede|RC4|RC2|Blowfish|ARCFOUR)|"""
+      r"""algorithms\.(TripleDES|ARC4|Blowfish)\(|createCipheriv\(\s*['"](des|rc4|bf|des-ede3)""", Severity.HIGH,
+      "Broken or legacy cipher", "Use AES-GCM or ChaCha20-Poly1305."),
+    R("SEC-CRYPTO-STATIC-IV", r"""(?i)\b(iv|nonce)\w*\s*[:=]\s*(b?['"][^'"]{8,}['"]|bytes\(\s*\d+\s*\)|"""
+      r"""new\s+byte\[\s*\d+\s*\]|Buffer\.alloc\(\s*\d+\s*\)|\[\s*0\s*(,\s*0\s*)+\])|new\s+IvParameterSpec\(\s*"""
+      r"""(new\s+byte\[|"[^"]*"\.getBytes)""", Severity.HIGH, "Constant IV / nonce (breaks encryption)",
+      "Generate a fresh random IV/nonce per message.", langs=CODE),
+    R("SEC-CRYPTO-HARDCODED-KEY", r"""new\s+SecretKeySpec\(\s*"([^"]{6,})"\.getBytes|jwt\.sign\([^,]+,\s*['"]([^'"$]{6,})['"]"""
+      r"""|\b(?i:aes|enc(?:ryption)?|signing|hmac|jwt|cipher)_?(?i:key|secret)\s*[:=]\s*b?['"]([^'"$]{8,})['"]""",
+      Severity.CRITICAL, "Hard-coded encryption / signing key", "Load keys from a KMS or secret store.",
+      blocking=True, kind="secret"),
+    R("SEC-JWT-WEAK", r"""ignoreExpiration\s*:\s*true|verify_exp['"]?\s*:\s*False|jwt\.decode\([^)]*verify\s*=\s*False""",
+      Severity.HIGH, "JWT expiry / signature checks weakened", "Keep exp and signature verification on."),
+    R("SEC-PATH-TRAVERSAL", r"""\b(open|send_file|send_from_directory|FileResponse|readFile(Sync)?|createReadStream|sendFile|"""
+      r"""res\.download|FileInputStream|Files\.(readAllBytes|newInputStream|readString|write)|Paths\.get|os\.(Open|ReadFile|Create)|"""
+      r"""ioutil\.ReadFile|file_get_contents|file_put_contents|fopen|readfile|File\.(read|open|write))\s*\(""",
+      Severity.HIGH, "File path built from user input (path traversal)",
+      "Resolve the path and check it stays inside the allowed directory (realpath + prefix check).", taint=True),
+    R("SEC-FILE-INCLUSION", r"""\b(include|require)(_once)?\s*\(?\s*\$_(GET|POST|REQUEST|COOKIE)""", Severity.CRITICAL,
+      "File inclusion from request data (LFI/RFI)", "Map request values to an allow-list of files.",
+      langs={"php"}, blocking=True),
+    R("SEC-ZIP-SLIP", r"""\.extractall\((?![^)]*filter\s*=)""", Severity.MEDIUM,
+      "Archive extracted without path filtering (zip-slip)", "Use tarfile's filter='data' or validate member paths.",
+      langs=PY),
+    R("SEC-XXE", r"""resolve_entities\s*=\s*True|XMLParser\([^)]*load_dtd\s*=\s*True|LIBXML_NOENT|"""
+      r"""libxml_disable_entity_loader\(\s*false|DtdProcessing\s*=\s*DtdProcessing\.Parse|XmlResolver\s*=\s*new\s+XmlUrlResolver""",
+      Severity.HIGH, "XML parser resolves external entities (XXE)", "Disable DTDs and external entity resolution."),
+    R("SEC-PROTO-POLLUTION", r"""(_\.(merge|mergeWith|defaultsDeep|set|setWith|zipObjectDeep)|\$\.extend\(\s*true|"""
+      r"""deepmerge|\bmerge)\s*\([^)]*req\.(body|query|params)""", Severity.HIGH,
+      "Deep merge of request data (prototype pollution)", "Validate the shape first; reject __proto__/constructor keys.",
+      langs=JS),
+    R("SEC-MASS-ASSIGNMENT", r"""params\.permit!|\(\*\*request\.(json|data|POST|form|get_json\(\))\)|"""
+      r"""\.(create|update|insert\w*|findOneAndUpdate|updateOne|build)\(\s*req\.body\s*\)|new\s+\w+\(\s*req\.body\s*\)|"""
+      r"""::(create|update|fill|forceFill)\(\s*\$request->all\(\)\)|\$guarded\s*=\s*\[\s*\]""", Severity.HIGH,
+      "Mass assignment from request data (users can set any field, e.g. is_admin)",
+      "Whitelist the fields that may be set."),
+    R("SEC-REDOS", r"""new\s+RegExp\(\s*(req\.|request\.|params|query|input|user)|re\.(compile|match|search|fullmatch)\(\s*request\.""",
+      Severity.HIGH, "Regular expression built from user input (ReDoS / injection)",
+      "Escape the input (re.escape / lodash.escapeRegExp) or avoid dynamic regexes."),
+    R("SEC-OPEN-REDIRECT", r"""redirect(_to)?\(\s*(request\.(args|GET|query_params|values)|req\.(query|body)|params\[:?['"]?(next|url|return_to|redirect))""",
+      Severity.HIGH, "Redirect target taken from the request (open redirect)",
+      "Only redirect to relative paths or an allow-listed host."),
+    R("SEC-SSTI", r"""render_template_string\(|Handlebars\.compile\(|\bnew\s+Template\(|Template\(\s*request\.|ejs\.render\(\s*req\.""",
+      Severity.MEDIUM, "Template compiled from a string (server-side template injection if user-controlled)",
+      "Render fixed template files; pass user data only as context variables.", taint=True),
+    R("SEC-NOSQLI", r"""\.(find|findOne|update\w*|delete\w*|count\w*)\(\s*req\.(body|query)\s*\)|['"]\$where['"]""",
+      Severity.HIGH, "NoSQL query built from raw request data (operator injection)",
+      "Cast fields to expected types; never pass request objects as filters.", langs=JS | PY | {"php"}),
+    R("SEC-COOKIE-FLAGS", r"""httpOnly\s*:\s*false|\bsecure\s*:\s*false|SESSION_COOKIE_(SECURE|HTTPONLY)\s*=\s*False|"""
+      r"""setHttpOnly\(\s*false|setSecure\(\s*false""", Severity.MEDIUM, "Session cookie without Secure/HttpOnly",
+      "Set Secure, HttpOnly and SameSite on session cookies."),
+    R("SEC-DESER", r"""new\s+ObjectInputStream\(|XMLDecoder\(|enableDefaultTyping\(|activateDefaultTyping\(|JsonTypeInfo\.Id\.CLASS|"""
+      r"""new\s+Yaml\(\s*\)""", Severity.HIGH, "Unsafe deserialization (JVM gadget chains)",
+      "Use JSON with explicit types, or an ObjectInputFilter allow-list.", langs=JVM, taint=True),
+    R("SEC-DESER", r"""Marshal\.load|YAML\.unsafe_load|YAML\.load\((?![^)]*permitted)""", Severity.HIGH,
+      "Unsafe deserialization", "Use YAML.safe_load / JSON.", langs={"ruby"}, taint=True),
+    R("SEC-DESER", r"""\bunserialize\(""", Severity.HIGH, "Unsafe deserialization (PHP object injection)",
+      "Use json_decode.", langs={"php"}, taint=True),
+    R("SEC-DESER", r"""BinaryFormatter|NetDataContractSerializer|TypeNameHandling\.(All|Auto|Objects)""", Severity.HIGH,
+      "Unsafe deserialization (.NET)", "Use System.Text.Json without type name handling.", langs={"csharp"}, taint=True),
+    R("SEC-DESER", r"""NSKeyedUnarchiver\.unarchiveObject\(|node-serialize|serialize\.unserialize\(""", Severity.HIGH,
+      "Unsafe deserialization", "Use NSSecureCoding / JSON.", taint=True),
+    R("SEC-PHP-SINK", r"""\bextract\(\s*\$_(GET|POST|REQUEST)|preg_replace\(\s*['"].*/[a-z]*e[a-z]*['"]|\bassert\(\s*\$""",
+      Severity.CRITICAL, "Dangerous PHP construct (variable injection / code execution)",
+      "Remove extract()/the /e modifier/assert() on input.", langs={"php"}, blocking=True),
+    R("SEC-PHP-LOOSE-COMPARE", r"""(md5|sha1|hash|hash_hmac)\([^)]*\)\s*==[^=]|[^=!]==\s*(md5|sha1|hash|hash_hmac)\(""",
+      Severity.MEDIUM, "Loose comparison of hashes (type juggling bypass)", "Use hash_equals().", langs={"php"}),
+    # mobile
+    R("SEC-ANDROID-CLEARTEXT", r'android:usesCleartextTraffic\s*=\s*"true"|cleartextTrafficPermitted\s*=\s*"true"',
+      Severity.HIGH, "Cleartext (HTTP) traffic allowed", "Use HTTPS; scope any exception to debug builds.",
+      langs={"xml"}),
+    R("SEC-ANDROID-DEBUGGABLE", r'android:debuggable\s*=\s*"true"', Severity.HIGH,
+      "App marked debuggable", "Let the build type set debuggable; never in release manifests.", langs={"xml"}),
+    R("SEC-ANDROID-USER-CERTS", r'<certificates\s+src\s*=\s*"user"', Severity.MEDIUM,
+      "User-installed CAs trusted (enables TLS interception)", "Trust user CAs only in debug-overrides.",
+      langs={"xml"}),
+    R("SEC-ANDROID-BACKUP", r'android:allowBackup\s*=\s*"true"', Severity.LOW,
+      "App data included in device backups", "Set allowBackup=false or define backup rules.", langs={"xml"}),
+    R("SEC-WEBVIEW", r"""addJavascriptInterface\(|setAllow(File|UniversalAccessFromFile|FileAccessFromFile)\w*\(\s*true|"""
+      r"""allow(File|UniversalAccessFromFile|FileAccessFromFile)\w*\s*=\s*true|MODE_WORLD_(READABLE|WRITEABLE)""",
+      Severity.HIGH, "WebView / storage exposed to other code (JS bridge, file access or world-readable)",
+      "Avoid JS bridges on untrusted content; keep file access and world modes off.", langs=JVM),
+    R("SEC-TLS-OFF", r"""handler\.proceed\(\)|ALLOW_ALL_HOSTNAME_VERIFIER|HostnameVerifier\s*\{[^}]*true|"""
+      r"""verify\([^)]*\)\s*(=|:\s*Boolean\s*=)\s*true|checkServerTrusted\([^)]*\)\s*\{\s*\}""", Severity.CRITICAL,
+      "TLS certificate / hostname verification disabled", "Keep verification on; use network-security-config pinning.",
+      langs=JVM, blocking=True),
+    R("SEC-IOS-INSECURE-STORAGE", r"""UserDefaults\.standard\.set\(.*\b(token|password|secret|apiKey|api_key)\b|kSecAttrAccessibleAlways\b""",
+      Severity.HIGH, "Secret stored in UserDefaults / always-accessible keychain item",
+      "Store secrets in the Keychain with kSecAttrAccessibleWhenUnlockedThisDeviceOnly.", langs={"swift"}),
+    # cloud / k8s
+    R("SEC-K8S-ESCALATION", r"""allowPrivilegeEscalation\s*:\s*true|runAsUser\s*:\s*0\b|add\s*:\s*\[?.*\b(SYS_ADMIN|NET_ADMIN|ALL)\b""",
+      Severity.HIGH, "Container can escalate privileges / runs as root / gains broad capabilities",
+      "Set allowPrivilegeEscalation: false, runAsNonRoot: true and drop ALL capabilities.", langs={"yaml", "json"}),
+    R("SEC-DOCKER-SOCKET", r"""/var/run/docker\.sock""", Severity.CRITICAL,
+      "Docker socket mounted (root on the host)", "Don't mount the Docker socket; use a rootless builder.",
+      langs={"yaml", "json", "dockerfile", "shell", "terraform"}, blocking=True),
+    R("SEC-INFRA-WEAKENED", r"""(?i)\b(storage_)?encrypted\s*=\s*false|enable_key_rotation\s*=\s*false|"""
+      r"""deletion_protection\s*=\s*false|skip_final_snapshot\s*=\s*true|enable_logging\s*=\s*false|is_logging\s*=\s*false""",
+      Severity.MEDIUM, "Infrastructure safeguard disabled (encryption, key rotation, deletion protection or logging)",
+      "Keep encryption, rotation, deletion protection and audit logging on.", langs={"terraform", "yaml", "json"}),
+]
+
+
+class SecurityPillar(Pillar):
+    name = "security"
+    title = "Security"
+    default_weight = 0.30
+
+    def analyze(self, pr: PullRequest) -> PillarResult:
+        findings: list[Finding] = []
+        allow = set(self.config.get("allow_secrets", [])) | KNOWN_EXAMPLE_SECRETS
+        moved = ctx.moved_lines(pr.files)
+        for f in pr.files:
+            if f.is_binary or f.status == "deleted":
+                continue
+            lang = ctx.language(f.path)
+            is_test = ctx.is_test(f.path)
+            # SQL quoted in documentation is an example; code that lives under docs/ (a docs-site server,
+            # a Django `docs` app, a migration under docs/) is still code
+            prose = ctx.is_docs(f.path) and not (ctx.is_code(f.path) or lang == "sql")
+            raw = [l.text for l in f.added]
+            masked = ctx.code_only(raw, lang)
+            file_tainted = any(TAINT_SOURCE.search(t) for t in masked)
+            for idx, line in enumerate(f.added):
+                was_moved = ctx.is_moved(line.text, moved)
+                for rule in RULES:
+                    if rule.langs and lang not in rule.langs:
+                        continue
+                    if was_moved and rule.kind != "secret":   # v6: moved code is not a new change
+                        continue
+                    text = raw[idx] if rule.kind == "secret" else masked[idx]
+                    m = rule.pattern.search(text)
+                    if not m:
+                        continue
+                    fd = self._contextualise(rule, m, text, f, idx, masked, is_test, file_tainted, allow)
+                    if fd:
+                        findings.append(fd)
+                sqli = None if was_moved or prose else self._sql_injection(masked, idx, is_test, file_tainted)
+                if sqli:
+                    sev, blocking, msg = sqli
+                    findings.append(self.finding("SEC-SQLI", sev, msg, file=f.path, line=line.number,
+                                                 blocking=blocking, evidence=masked[idx].strip()[:160],
+                                                 suggestion="Use parameterised queries / bound parameters."))
+            findings.extend(self._file_level(f, raw, masked, findings))
+        # dependency changes in manifests and lockfiles (deps.py): install scripts, non-registry sources,
+        # dependency confusion, typosquats, and, opt-in, OSV advisories for every added name@version
+        findings.extend(deps.findings(pr.files, self.config))
+        crit = sum(1 for x in findings if x.severity == Severity.CRITICAL)
+        summary = "No security issues detected." if not findings else \
+            f"{len(findings)} security finding(s), {crit} critical."
+        return self.result(findings, summary, findings_total=len(findings), critical=crit)
+
+    # -- per-line context -------------------------------------------------------------------
+    def _contextualise(self, rule: Rule, m: re.Match, text: str, f: FileChange, idx: int,
+                       masked: list[str], is_test: bool, file_tainted: bool, allow: set[str]) -> Finding | None:
+        sev, blocking, msg = rule.severity, rule.blocking, rule.message
+        line = f.added[idx]
+
+        if rule.kind == "secret":
+            value = m.group(m.lastindex) if m.lastindex else m.group(0)
+            if m.group(0) in allow or value in allow or any(a in text for a in allow):
+                return None if is_test else self.finding(
+                    rule.id, Severity.LOW, "Documented example credential (not a live secret).",
+                    file=f.path, line=line.number, evidence=_redact(text))
+            if rule.id in {"SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN", "SEC-SECRET-URL", "SEC-CRYPTO-HARDCODED-KEY"}:
+                if PLACEHOLDER_VALUE.match(value) or "${" in value or "{{" in value:
+                    return None
+                if PASSWORD_HASH.match(value):
+                    # v6.1: a bcrypt/argon2/scrypt/crypt hash (e.g. a dummy hash for constant-time login)
+                    # is not a usable credential
+                    return self.finding(rule.id, Severity.LOW, "Password hash literal (not a credential)",
+                                        file=f.path, line=line.number, evidence=_redact(text))
+                if rule.id == "SEC-SECRET-GENERIC" and _is_reference_name(m.group(1)):
+                    return None
+                ent = ctx.shannon_entropy(value)
+                if is_test:
+                    return None if ent < 4.0 else self.finding(
+                        rule.id, Severity.MEDIUM, msg + " (in test code)", file=f.path,
+                        line=line.number, evidence=_redact(text))
+                if rule.id == "SEC-SECRET-GENERIC":
+                    if ent >= 3.5 and len(value) >= 16:
+                        sev, blocking = Severity.CRITICAL, True
+                        msg = "High-entropy hard-coded credential"
+                    elif ent < 2.5:
+                        sev = Severity.MEDIUM
+                elif rule.id == "SEC-SECRET-ASSIGN" and ent < 3.0:
+                    sev, blocking = Severity.MEDIUM, False
+                elif rule.id == "SEC-CRYPTO-HARDCODED-KEY" and ent < 3.0:
+                    sev, blocking = Severity.HIGH, False
+            elif is_test and rule.id != "SEC-SECRET-PRIVKEY":
+                sev, blocking = Severity.HIGH, False  # real-looking token in tests: still rotate it
+            return self.finding(rule.id, sev, msg, file=f.path, line=line.number, blocking=blocking,
+                                evidence=_redact(text), suggestion=rule.suggestion)
+
+        # code rules -------------------------------------------------------------------------
+        if ctx.is_docs(f.path):
+            return None  # v5: install snippets in docs are not executable changes
+        if rule.id == "SEC-SECRET-IN-LOG":
+            # v5: the sensitive name must be an argument, not just a word inside the message text
+            args = STR_LITERAL.sub("", text)
+            if not re.search(r"(?i)\b(password|passwd|secret|token|api_?key|ssn|card_?number|cvv)\b", args):
+                return None
+        if rule.id == "SEC-XSS" and m.group(1):
+            # v6.1: look at the whole assigned value, which often starts on the next line
+            kind = _html_value_kind(_statement_after(masked, idx, m.end()))
+            if kind == "static":
+                return None
+            if kind == "escaped":
+                return self.finding(rule.id, Severity.LOW, "innerHTML built only from escaped values",
+                                    file=f.path, line=line.number, evidence=text.strip()[:160],
+                                    suggestion=rule.suggestion, confidence="medium")
+        if is_test and rule.id in TEST_RELAXED:
+            sev, blocking = Severity.LOW, False
+            msg += " (in test code)"
+        elif rule.taint_escalates:
+            near = " ".join(masked[max(0, idx - 3): idx + 1])
+            interpolated = bool(re.search(r"""f['"]|\.format\(|%\s*\(|\+\s*\w|\$\{""", text))
+            if TAINT_SOURCE.search(near) or (file_tainted and (interpolated or rule.id in
+                                                                 {"SEC-DESER", "SEC-XSS"})):
+                sev, blocking = Severity.CRITICAL, True
+                msg += ", reachable from user input"
+            elif rule.id == "SEC-CMDI" and interpolated:
+                sev = Severity.CRITICAL
+                msg += " with interpolated arguments"
+        if rule.id == "SEC-PATH-TRAVERSAL":
+            # v6: file APIs are everywhere; only user-controlled paths without confinement count
+            if not blocking or PATH_SANITIZER.search(" ".join(masked[max(0, idx - 5): idx + 6])):
+                return None
+            if re.match(r"""\s*(['"])[^'"]*\1\s*[,)]""", text[m.end():]):
+                return None     # v6.1: a literal path (e.g. 'php://input') is not user-controlled
+            # v6.1: a command-line argument comes from whoever runs the script, who already has the
+            # file system: sys.argv / input() in a CLI or build script is not an attacker-controlled path
+            web = lambda s: TAINT_SOURCE.search(CLI_SOURCE.sub(" ", s))
+            if not (web(" ".join(masked[max(0, idx - 3): idx + 1])) or any(web(x) for x in masked)):
+                return None
+        if rule.id == "SEC-OPEN-INGRESS":
+            window = " ".join(masked[max(0, idx - 6): idx + 6])
+            ports = set(re.findall(r"(?:from_port|to_port|port|containerPort)\D{0,6}(\d{2,5})", window))
+            if ports & ADMIN_PORTS:
+                sev, blocking = Severity.CRITICAL, True
+                msg = f"Administrative port {', '.join(sorted(ports & ADMIN_PORTS))} open to the internet"
+        if rule.id in {"SEC-DEBUG", "SEC-CORS-ANY", "SEC-ALLOWED-HOSTS-ANY"} and \
+                re.search(r"(?i)(^|[/_.\-])(prod|production|live)([/_.\-]|$)", f.path):
+            sev = Severity.CRITICAL if rule.id == "SEC-DEBUG" else Severity.HIGH
+            msg += " in production configuration"
+        if rule.id == "SEC-CSRF-OFF" and ctx.sensitive_area(f.path):
+            sev, blocking = Severity.CRITICAL, True
+            msg += f" on a {ctx.sensitive_area(f.path)} endpoint"
+        if rule.id == "SEC-SECRET-IN-LOG" and is_test:
+            return None
+        if rule.id == "SEC-CURL-BASH" and ctx.is_ci(f.path):
+            msg += " inside CI (supply-chain risk)"
+        return self.finding(rule.id, sev, msg, file=f.path, line=line.number, blocking=blocking,
+                            evidence=text.strip()[:160], suggestion=rule.suggestion)
+
+    # -- v4: language-agnostic SQL injection ------------------------------------------------
+    def _sql_injection(self, masked: list[str], idx: int, is_test: bool, file_tainted: bool):
+        """A SQL statement (or ORM raw-SQL call) whose string is assembled from non-literal parts."""
+        t = masked[idx]
+        has_sql = SQL_TEXT.search(t) or SQL_CALL.search(t)
+        if not has_sql:
+            return None
+        if not SQL_TEXT.search(t) and not (SQL_CALL.search(t) and not GENERIC_SQL_CALL.search(t)):
+            literals = " ".join(m.group(1) or m.group(2) or "" for m in re.finditer(r'"((?:[^"\\]|\\.)*)"|'
+                                                                                  r"'((?:[^'\\]|\\.)*)'", t))
+            if not SQL_WORDS.search(re.sub(r"\$\{[^}]*\}|\{[^}]*\}|\$\w+", " ", literals)):
+                return None     # v7: a generic execute()/query() whose string is not SQL
+        parts = _interpolated_parts(t)
+        if not parts and not SQL_INTERP.search(t):
+            return None
+        if parts and all(SAFE_PART.match(x) for x in parts) and not OTHER_INTERP.search(t):
+            return None     # v6.1: only constants / integer casts are spliced in
+        if is_test:
+            return Severity.LOW, False, "SQL assembled by string interpolation (in test code)"
+        tainted = TAINT_SOURCE.search(" ".join(masked[max(0, idx - 3): idx + 1]))
+        if tainted:
+            return Severity.CRITICAL, True, "SQL built by string interpolation (SQL injection), reachable from user input"
+        spliced = _interpolated_parts(t, with_pos=True)
+        if spliced and not OTHER_INTERP.search(t) and all(IDENT_POS.search(b) for _, b in spliced):
+            return (Severity.HIGH, False,
+                    "Dynamic table/column name in SQL: make sure it comes from an allow-list")
+        gen = [x for x, _ in spliced if re.match(r"^\$?\w+$", x) and any(
+            re.search(r"%s\s*=.*['\"]\?" % re.escape(x if x.startswith("$") else x), m)
+            for m in masked[max(0, idx - 8): idx])]
+        if spliced and gen and len(gen) == len(spliced) and not OTHER_INTERP.search(t):
+            return None     # v6.1: "IN ($in)" where $in = implode(',', array_fill(..., '?')) — still bound
+        if BOUND_PARAM.search(t) and not re.search(r"""['"]\s*%\s*[\w(]""", t):   # not Python %-formatting
+            # v6.1: values are bound; what is spliced in is a table/column name. Usually an allow-list, but
+            # still worth a look — not a merge blocker on its own
+            return (Severity.HIGH, False,
+                    "Dynamic identifier in a parameterised query: make sure it comes from an allow-list")
+        return Severity.CRITICAL, True, "SQL built by string interpolation (SQL injection)"
+
+    # -- whole-file rules -------------------------------------------------------------------
+    def _file_level(self, f: FileChange, raw: list[str], masked: list[str], so_far: list[Finding]):
+        out = []
+        base = f.path.rsplit("/", 1)[-1]
+        if base.startswith(".env") and not base.endswith((".example", ".sample", ".template", ".dist")):
+            has_secret = any(x.file == f.path and x.rule.startswith("SEC-SECRET") and x.blocking for x in so_far)
+            out.append(self.finding(
+                "SEC-ENV-FILE", Severity.CRITICAL if has_secret else Severity.HIGH,
+                f"Environment file `{base}` committed" + (" containing live secrets" if has_secret else ""),
+                file=f.path, blocking=has_secret,
+                suggestion="Add it to .gitignore; commit a .env.example instead."))
+        if ctx.is_ci(f.path):
+            text = "\n".join(masked)
+            if "pull_request_target" in text and re.search(
+                    r"github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref|refs/pull/", text):
+                out.append(self.finding(
+                    "SEC-CI-PWN-REQUEST", Severity.CRITICAL,
+                    "pull_request_target workflow checks out untrusted PR code (secrets exposed to forks)",
+                    file=f.path, blocking=True,
+                    suggestion="Use `pull_request`, or never check out the PR head in a privileged job."))
+            out.extend(cfgchecks.github_actions(self, f, raw, text))
+            if re.search(r"permissions\s*:\s*write-all", text):
+                out.append(self.finding("SEC-CI-PERMS", Severity.HIGH, "Workflow grants write-all token permissions",
+                                        file=f.path))
+        out.extend(cfgchecks.config_blocks(self, f, raw, masked))
+        return out
+
+
+def _redact(text: str) -> str:
+    """Never echo a full secret back into a report."""
+    t = text.strip()
+    return re.sub(r"([A-Za-z0-9+/_\-]{4})[A-Za-z0-9+/_\-!@.]{8,}", r"\1••••", t)[:160]
+
+
+def _strip_dq(text: str) -> str:
+    """The line with double-quoted literals emptied (so their `$` doesn't look like concatenation)."""
+    return DQ_LITERAL.sub('""', text)
+
+
+IDENT_POS = re.compile(r"""(?i)(\b(select|from|into|update|join|table|set|by|distinct|exists)\s*|[`"\[.]|,\s*)$""")
+
+
+def _interpolated_parts(text: str, with_pos: bool = False) -> list:
+    """Expressions spliced into a string on this line: "$x"/"{$x}" inside double quotes, and the operands
+    of PHP/JS/Python concatenation next to a literal ('...' . $x . '...'). With `with_pos`, each item is
+    (expression, literal text right before it), which says whether it lands in an identifier position."""
+    out = []
+    for lit in DQ_LITERAL.findall(text):
+        for m in re.finditer(r"\{\$([^}]+)\}|\$\{([^}]+)\}|\$([A-Za-z_]\w*(?:->\w+|\[[^\]]*\])*)", lit):
+            out.append(((m.group(1) or m.group(2) or "$" + m.group(3)).strip(), lit[:m.start()]))
+    lits = [m.group(0)[1:-1] for m in STR_LITERAL.finditer(text)]
+    bare = STR_LITERAL.sub("\x00", text)
+    segs = bare.split("\x00")
+    for i, seg in enumerate(segs[1:], 1):
+        m = re.match(r"\s*(\.(?!\w)|\+|\|\|)\s*", seg)
+        if not m:
+            continue
+        rest, depth, j = seg[m.end():], 0, 0
+        for j, ch in enumerate(rest + ";"):
+            if ch in "([{":
+                depth += 1
+            elif ch in ")]}":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif ch in ";," and depth == 0:
+                break
+        operand = re.split(r"""\s*(?:\.|\+|\|\|)\s*['"`]""", rest[:j])[0]   # literal left open: next line
+        operand = re.sub(r"\s*(\.|\+|\|\|)\s*$", "", operand).strip()
+        if operand:
+            out.append((operand, lits[i - 1] if i - 1 < len(lits) else ""))
+    return out if with_pos else [x for x, _ in out]
+
+
+def _statement_after(lines: list[str], idx: int, start: int, max_lines: int = 12) -> str:
+    """The rest of the statement that begins at lines[idx][start:]: follows continuation lines until the
+    template literals are closed and the line ends a statement."""
+    out = lines[idx][start:]
+    j = idx
+    while j + 1 < len(lines) and j - idx < max_lines:
+        body = out.strip()
+        if body and out.count("`") % 2 == 0 and re.search(r"[;})]\s*$|['\"`]\s*$", body) \
+                and not re.search(r"(\+|\.|=|\(|,|\?|:|&&|\|\|)\s*$", body):
+            break
+        j += 1
+        out += "\n" + lines[j]
+    return out
+
+
+def _html_value_kind(value: str) -> str:
+    """'static' (only string literals), 'escaped' (every interpolation goes through an escaper) or 'dynamic'."""
+    rest = QUOTED.sub("", value)
+    rest = re.sub(r"`(?:\\.|[^`\\])*`", lambda m: m.group(0) if "${" in m.group(0) else "", rest)
+    if not re.sub(r"[\s+;()]", "", rest):
+        return "static"
+    interps = re.findall(r"\$\{([^}]*)\}", value)
+    others = re.sub(r"`(?:\\.|[^`\\])*`", "", rest)
+    if interps and not re.sub(r"[\s+;()]", "", others) and all(
+            re.match(r"\s*(esc\w*|escape\w*|sanitize\w*|DOMPurify\.sanitize|encode\w*|\w+\.escape\w*)\s*\(", x)
+            for x in interps):
+        return "escaped"
+    return "dynamic"

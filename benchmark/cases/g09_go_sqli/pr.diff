@@ -1,0 +1,10 @@
+diff --git a/internal/store/orders.go b/internal/store/orders.go
+--- a/internal/store/orders.go
++++ b/internal/store/orders.go
+@@ -4,5 +4,5 @@
+ 
+ // OrderByID loads one order.
+ func OrderByID(db *sql.DB, id string) (*sql.Row, error) {
+-	return db.QueryRow("SELECT id, total FROM orders WHERE id = $1", id), nil
++	return db.QueryRow("SELECT id, total FROM orders WHERE id = '" + id + "'"), nil
+ }

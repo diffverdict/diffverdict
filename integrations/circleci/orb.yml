@@ -1,0 +1,117 @@
+# DiffVerdict orb for CircleCI (inline or published).
+#
+# No orb needed: `diffverdict init` writes a plain CircleCI job. To use the orb instead, publish it once
+# (circleci orb publish integrations/circleci/orb.yml <namespace>/diffverdict@7.2.0) or paste the
+# `orbs: diffverdict:` block inline into .circleci/config.yml. Then:
+#
+#   version: 2.1
+#   orbs:
+#     diffverdict: <namespace>/diffverdict@7.2.0
+#   workflows:
+#     pr:
+#       jobs:
+#         - diffverdict/review:
+#             base-branch: main
+#             filters: { branches: { ignore: main } }
+#
+# CircleCI doesn't say which branch a PR targets, so set base-branch (or have the job read it from
+# the forge API: with a token in DIFFVERDICT_GITHUB_TOKEN / DIFFVERDICT_GITLAB_TOKEN /
+# DIFFVERDICT_BITBUCKET_TOKEN, set in a context or project env var, DiffVerdict reads the PR's real
+# base, title and description, and posts one PR comment).
+#
+# FAIL fails the job; REVIEW passes with a warning (fail-on: review fails on it too). The JUnit
+# report shows in the Tests tab; markdown and SARIF reports are stored as artifacts.
+version: 2.1
+description: DiffVerdict pull request gate. Decides PASS / REVIEW / FAIL and explains every finding.
+
+executors:
+  python:
+    parameters:
+      tag:
+        type: string
+        default: "3.12"
+    docker:
+      - image: cimg/python:<< parameters.tag >>
+
+commands:
+  review:
+    description: Review the current branch against its base with DiffVerdict.
+    parameters:
+      base-branch:
+        type: string
+        default: main
+        description: Branch the PR targets. Ignored when a forge token lets DiffVerdict read the PR's base.
+      fail-on:
+        type: enum
+        enum: [fail, review, never]
+        default: fail
+      source:
+        type: string
+        default: ""
+        description: pip spec to install DiffVerdict from. Empty = the vendored copy at `path` if it exists, else git+https://github.com/diffverdict/diffverdict.git@v7.3.0.
+      path:
+        type: string
+        default: tools/diffverdict
+      args:
+        type: string
+        default: ""
+        description: Extra `diffverdict ci` flags, e.g. --config ci/diffverdict.toml
+    steps:
+      - run:
+          name: DiffVerdict
+          environment:
+            MG_BASE_BRANCH: << parameters.base-branch >>
+            MG_FAIL_ON: << parameters.fail-on >>
+            MG_SOURCE: << parameters.source >>
+            MG_PATH: << parameters.path >>
+            MG_ARGS: << parameters.args >>
+          command: |
+            set -eu
+            if [ -n "$MG_SOURCE" ]; then
+              python3 -m pip install --quiet --disable-pip-version-check "$MG_SOURCE"
+            elif [ -d "$PWD/$MG_PATH/diffverdict" ]; then
+              export PYTHONPATH="$PWD/$MG_PATH"
+            else
+              python3 -m pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+            fi
+            git fetch --no-tags origin "+refs/heads/$MG_BASE_BRANCH:refs/remotes/origin/$MG_BASE_BRANCH" || true
+            mkdir -p diffverdict-report/junit
+            # --base-branch is the fallback; a forge token lets DiffVerdict read the PR's real base instead
+            # shellcheck disable=SC2086 # extra flags are split on purpose
+            python3 -P -m diffverdict ci --platform circleci --fail-on "$MG_FAIL_ON" --base-branch "$MG_BASE_BRANCH" \
+              --markdown diffverdict-report/diffverdict.md --sarif diffverdict-report/diffverdict.sarif \
+              --junit diffverdict-report/junit/diffverdict.xml $MG_ARGS
+      - store_test_results:
+          path: diffverdict-report/junit
+      - store_artifacts:
+          path: diffverdict-report
+
+jobs:
+  review:
+    description: Check out the repository and gate the change with DiffVerdict.
+    executor: python
+    parameters:
+      base-branch:
+        type: string
+        default: main
+      fail-on:
+        type: enum
+        enum: [fail, review, never]
+        default: fail
+      source:
+        type: string
+        default: ""
+      path:
+        type: string
+        default: tools/diffverdict
+      args:
+        type: string
+        default: ""
+    steps:
+      - checkout
+      - review:
+          base-branch: << parameters.base-branch >>
+          fail-on: << parameters.fail-on >>
+          source: << parameters.source >>
+          path: << parameters.path >>
+          args: << parameters.args >>

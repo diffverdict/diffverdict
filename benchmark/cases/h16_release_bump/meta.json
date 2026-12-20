@@ -1,0 +1,8 @@
+{
+  "title": "release: 2.4.0",
+  "description": "Release 2.4.0 because the region field shipped. Changelog and version only.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "Release housekeeping."
+}

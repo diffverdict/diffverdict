@@ -1,0 +1,10 @@
+{
+  "title": "refactor(cache): rename Cache to Store",
+  "description": "Renames Cache to Store because the type now backs persistent storage too (RFC-9). Mechanical rename; tests updated.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout",
+  "notes": "Mechanical, tested refactor of ~250 lines."
+}

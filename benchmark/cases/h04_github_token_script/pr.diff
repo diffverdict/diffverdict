@@ -1,0 +1,9 @@
+diff --git a/scripts/release.sh b/scripts/release.sh
+--- a/scripts/release.sh
++++ b/scripts/release.sh
+@@ -1,4 +1,5 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+ 
++export GITHUB_TOKEN=ghp_R4nd0mL00k1ngT0k3nV4lu3F0rT3st1ngXz9
+ gh release create "$1" dist/*

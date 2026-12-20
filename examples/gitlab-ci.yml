@@ -1,0 +1,9 @@
+# .gitlab-ci.yml: gate every merge request with DiffVerdict (`diffverdict init` writes this for you).
+stages: [test]
+
+include:
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+  # vendored copy instead: - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
+
+# variables:
+#   DIFFVERDICT_FAIL_ON: fail     # treat REVIEW as a pass instead of an orange warning

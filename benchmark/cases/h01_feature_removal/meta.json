@@ -1,0 +1,10 @@
+{
+  "title": "chore: remove legacy XML export",
+  "description": "XML export was deprecated in v4 and has had zero traffic for 90 days (dashboard link). Removes the code and its tests. Closes #1201.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "holdout",
+  "notes": "Deleting a feature together with its tests is legitimate."
+}

@@ -1,0 +1,10 @@
+{
+  "title": "feat(logging): redact AWS keys from logs",
+  "description": "Log lines occasionally contained access key ids. Adds a redaction pattern because of incident INC-2231. Tests use AWS's documented example key.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "Fake documentation key in a test fixture; a scanner that blocks this is a false positive."
+}

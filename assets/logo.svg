@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="DiffVerdict">
+  <defs>
+    <linearGradient id="dv-g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b6fe0"/>
+      <stop offset="1" stop-color="#1e3a8a"/>
+    </linearGradient>
+  </defs>
+  <path d="M64 6 L114 22 V60 C114 93 92 114 64 122 C36 114 14 93 14 60 V22 Z" fill="url(#dv-g)"/>
+  <path d="M64 6 L114 22 V60 C114 93 92 114 64 122 C36 114 14 93 14 60 V22 Z" fill="none" stroke="#ffffff" stroke-opacity=".14" stroke-width="2"/>
+  <rect x="34" y="34" width="30" height="8" rx="4" fill="#f85149"/>
+  <rect x="34" y="48" width="48" height="8" rx="4" fill="#3fb950"/>
+  <path d="M42 78 L57 93 L90 60" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

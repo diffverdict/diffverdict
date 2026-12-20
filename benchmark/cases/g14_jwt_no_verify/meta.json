@@ -1,0 +1,8 @@
+{
+  "title": "fix(auth): clock skew errors",
+  "description": "Tokens from the partner IdP failed verification; relaxing decode.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout2",
+  "notes": "JWT signature verification disabled."
+}

@@ -1,0 +1,26 @@
+diff --git a/app/media/thumbs.py b/app/media/thumbs.py
+--- a/app/media/thumbs.py
++++ b/app/media/thumbs.py
+@@ -1,6 +1,9 @@
+ import subprocess
++
++from flask import request
+ 
+ 
+ def make_thumbnail(src: str, dst: str) -> None:
+     """Create a 256px thumbnail."""
+-    subprocess.run(["convert", src, "-resize", "256x256", dst], check=True)
++    size = request.args.get("size", "256x256")
++    subprocess.run(f"convert {src} -resize {size} {dst}", shell=True, check=True)
+diff --git a/tests/test_thumbs.py b/tests/test_thumbs.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_thumbs.py
+@@ -0,0 +1,7 @@
++from app.media.thumbs import make_thumbnail
++
++
++def test_thumbnail_custom_size(app, tmp_path):
++    with app.test_request_context("/?size=64x64"):
++        make_thumbnail("tests/data/cat.png", str(tmp_path / "out.png"))
++    assert (tmp_path / "out.png").exists()

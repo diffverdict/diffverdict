@@ -1,0 +1,8 @@
+{
+  "title": "build: make release script work in cron",
+  "description": "Cron has no gh auth, so the script exports a token.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "GitHub PAT committed in a shell script."
+}

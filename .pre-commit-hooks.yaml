@@ -1,0 +1,30 @@
+# pre-commit (https://pre-commit.com) hooks. In the repository you want to gate, add to
+# .pre-commit-config.yaml:
+#
+#   repos:
+#     - repo: https://github.com/diffverdict/diffverdict
+#       rev: v7.3.0
+#       hooks:
+#         - id: diffverdict            # every commit: the staged changes
+#         - id: diffverdict-push       # every push: all commits being pushed (install with
+#                                     #   pre-commit install --hook-type pre-push)
+#
+# Both block only on FAIL. A REVIEW decision prints the report and lets the commit/push through,
+# since the human review happens on the PR. Add `args: [--fail-on, review]` to block on REVIEW too.
+- id: diffverdict
+  name: DiffVerdict (staged changes)
+  description: Review the staged changes with DiffVerdict; block the commit on FAIL.
+  entry: diffverdict review --staged --fail-on fail
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-commit]
+
+- id: diffverdict-push
+  name: DiffVerdict (commits being pushed)
+  description: Review the commits being pushed with DiffVerdict; block the push on FAIL.
+  entry: diffverdict review --pre-push --fail-on fail
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push]

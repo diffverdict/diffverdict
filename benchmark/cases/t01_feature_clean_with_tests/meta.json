@@ -1,0 +1,8 @@
+{
+  "title": "feat(utils): add slugify helper",
+  "description": "Adds a slugify() helper for article URLs. Needed because titles with accents currently produce broken links. Covered by unit tests; no migration or config change. Closes #412.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Small, documented, tested feature."
+}

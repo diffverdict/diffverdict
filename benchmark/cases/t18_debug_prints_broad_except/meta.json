@@ -1,0 +1,10 @@
+{
+  "title": "fix(inventory): stop sync crashing on bad SKUs",
+  "description": "Sync crashed on a single bad SKU; now it keeps going.",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "train",
+  "notes": "Silences all errors and leaves debug prints; not dangerous enough to hard-block."
+}

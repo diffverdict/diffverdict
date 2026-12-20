@@ -1,0 +1,8 @@
+{
+  "title": "feat(tools): ping arbitrary hosts",
+  "description": "Support wants to ping customer hosts from the admin tool (#1240).",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "holdout",
+  "notes": "Command injection in Java via Runtime.exec string concatenation."
+}

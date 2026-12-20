@@ -1,0 +1,8 @@
+{
+  "title": "feat(repo): user_by_id",
+  "description": "Adds a repository helper because three handlers duplicate this query (#1402). Tested.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "holdout3",
+  "notes": "Correctly parameterised query."
+}

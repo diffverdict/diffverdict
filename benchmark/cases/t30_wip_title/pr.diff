@@ -1,0 +1,32 @@
+diff --git a/app/export.py b/app/export.py
+new file mode 100644
+--- /dev/null
++++ b/app/export.py
+@@ -0,0 +1,13 @@
++import csv
++import io
++
++
++def export_csv(rows: list[dict]) -> str:
++    """Serialise rows to CSV with a header line."""
++    if not rows:
++        return ""
++    buf = io.StringIO()
++    writer = csv.DictWriter(buf, fieldnames=list(rows[0]))
++    writer.writeheader()
++    writer.writerows(rows)
++    return buf.getvalue()
+diff --git a/tests/test_export.py b/tests/test_export.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_export.py
+@@ -0,0 +1,9 @@
++from app.export import export_csv
++
++
++def test_export_csv_header_and_rows():
++    assert export_csv([{"a": 1, "b": 2}]) == "a,b\r\n1,2\r\n"
++
++
++def test_export_csv_empty():
++    assert export_csv([]) == ""

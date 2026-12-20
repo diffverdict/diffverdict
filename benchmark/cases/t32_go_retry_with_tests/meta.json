@@ -1,0 +1,8 @@
+{
+  "title": "feat(retry): exponential backoff helper",
+  "description": "Adds a small retry helper because three services hand-roll the same loop (see #88). Unit tested.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Clean Go feature with tests."
+}

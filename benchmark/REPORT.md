@@ -1,0 +1,617 @@
+# DiffVerdict benchmark report
+
+DiffVerdict was called MergeGuard up to engine 7.2: every version measured below ran under that
+name. The rename changed no rules or numbers.
+
+**Corpus:** 85 labelled mock PRs generated as real unified diffs (`benchmark/build_*.py`).
+Python, JS/TS, Go, Java, Kotlin, Ruby, PHP, Terraform, Kubernetes, Dockerfiles, CI workflows, docs.
+
+Labels are what a careful senior reviewer would decide for a production service:
+`pass` (merge on green CI), `review` (a human / code owner must sign off), `fail` (must not merge).
+Some cases also list an `acceptable` alternative (e.g. a `fail` case where `review` is tolerable).
+
+| Set        | Cases | Written                     | Purpose                                   |
+|------------|------:|-----------------------------|-------------------------------------------|
+| train      | 35    | before v1 (+1 v7.3, +2 v7.4) | development / tuning                      |
+| holdout    | 20    | after v2 was frozen         | honest score for v2                       |
+| holdout2   | 16    | after v3 was frozen         | honest score for v3 (new languages)       |
+| holdout3   | 14    | after v4 was frozen         | honest score for v4 (false-positive stress) |
+
+### Metrics
+* **exact accuracy:** decision equals the label.
+* **tolerant accuracy:** decision equals the label or a listed acceptable alternative.
+* **block recall:** share of `fail` PRs that were actually failed.
+* **false pass:** a `fail` PR auto-approved (the dangerous error).
+* **false block:** a `pass` PR failed (the annoying error).
+* **cost:** asymmetric error cost. A false pass costs 10, a missed review 4, a false block 3,
+  a fail-that-got-review 2, and minor over/under-strictness 1.
+
+## Results: first sight only (the honest numbers)
+
+Each engine version scored on data it had **never seen**:
+
+| Engine | Evaluated on | n  | Exact | Tolerant | Fails blocked | False pass | False block | Cost |
+|--------|--------------|---:|------:|---------:|--------------:|-----------:|------------:|-----:|
+| v1     | train        | 32 | 53%   | 53%      | 5 / 15        | **10**     | 1           | 119  |
+| v2     | holdout      | 20 | 55%   | 80%      | 3 / 8         | 3          | 0           | 44   |
+| v3     | holdout2     | 16 | 44%   | 56%      | 1 / 9         | 5          | 0           | 60   |
+| v4     | holdout3     | 14 | 79%   | 86%      | 3 / 4         | 1          | 0           | 12   |
+
+v5 on all 82 cases: **95% exact, 100% tolerant, 35/36 fails blocked (the 36th → review),
+0 false passes, 0 false blocks.** Every set has influenced the rules by now, so this is an
+*upper bound*, not a generalisation estimate. The v4/holdout3 row (86%) is the best honest estimate.
+v6.1 on all 82 cases: 94% exact, 100% tolerant, 0 false passes, 0 false blocks (see
+[backtesting](#backtesting-on-real-history) for the one deliberate change).
+v7.1 on all 82 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks, identical to v7
+(`results/v7_1_conversation_driven.json`).
+v7.4 on all 85 cases (two training cases added for dependency checks): 95% exact, 100% tolerant, 0 false
+passes, 0 false blocks (`results/v7_4_dependency_checks.json`).
+
+## What each iteration changed and why
+
+### v1 → v2: the aggregation model was wrong
+v1 averaged six pillar scores. A single HIGH security finding moved one 0.30-weight pillar from
+100 to 80, which is a 6-point drop overall, so `pickle.loads(request.body)` scored 93.7 and passed.
+v1 **never produced a REVIEW decision**: an average cannot express "one serious problem".
+
+* **Gates instead of pure averaging.** Blocking or critical → FAIL. Any HIGH, or any pillar below 60 → REVIEW.
+* **Risk-adjusted pass threshold.** low 75 / medium 80 / high 88 / critical: always human.
+* **Taint heuristic.** Dangerous sinks (pickle, shell, eval, innerHTML) fed by request data escalate to critical + blocking.
+* **Context.** Comments and docstrings masked before code rules run; known AWS documentation keys and
+  low-entropy values in tests are ignored; secrets are entropy-checked.
+* **New rules.** pwn-request CI workflows, admin ports open to `0.0.0.0/0`, credentials in URLs,
+  unquoted `.env` secrets, fast hashes for passwords, containers switched to root.
+* **Testing.** Missing-test severity scales with untested lines. *Coverage erosion* (tests removed or
+  skipped in the PR that changes the code they cover) is blocking.
+* **Scoring.** Repeated hits of one rule have diminishing returns. Lockfiles and generated code are
+  excluded from size risk.
+
+### v2 → v3: holdout #1 exposed language and pattern gaps
+Misses: JS template-literal SQL, Java `Runtime.exec("..." + host)`, `DEBUG=True` in production settings,
+silently deleted validation. Over-strict: a feature removed together with its tests, and `drop_column`
+inside a migration's `downgrade()`.
+Fixes: multi-language command injection and taint sources, production-config escalation,
+**guard-removal detection** (validation/authorisation checks deleted without replacement), and
+rollback-aware migration checks.
+
+### v3 → v4: holdout #2 showed that recall is bounded by rule coverage
+Only 1 of 9 dangerous PRs blocked. Rails `#{}` SQL, PHP `.` concatenation, Go SQL with a `'` inside
+the string, Slack webhooks, public S3 ACLs, CSRF exemptions and SSRF were all missed.
+Fix: replaced the regex SQL rules with a **language-agnostic detector** (SQL text or a DB/ORM call,
+plus any string-assembly idiom). Added rule classes for public cloud exposure, CSRF disabled
+(blocking on payment/auth paths), SSRF with taint, webhook secrets, and secrets in logs.
+
+### v4 → v5: holdout #3 (false-positive stress)
+v4 had zero false blocks on deliberately tricky benign code (SQL-looking error messages, pickle in
+tests, configured URLs, parameterised SQL). Remaining issues: `curl | bash` in **docs** asked for
+review, and a public RDS instance passed. Fixes: code rules skip documentation; secret-in-log needs
+a sensitive *variable*, not the word inside the message; broader public-exposure rule.
+
+## Backtesting on real history
+
+The mock corpus measures whether the rules do what they were written to do. It cannot show false
+blocks on code nobody thought of, or whether the gate's REVIEW/FAIL decisions line up with real
+outcomes. `diffverdict backtest` replays historical PRs through the gate and labels each one from what
+happened next:
+
+* **troubled:** reverted later, or a follow-up PR touching the same non-doc files within 14 days
+  ("fixed later", a file-level SZZ proxy). **clean:** merged with no such follow-up.
+  **unmerged:** closed without merging (not scored, but a FAIL there is usually right).
+* **precision:** share of flagged (REVIEW or FAIL) PRs that were troubled; **lift:** precision ÷ base
+  rate; **AUC:** how well the gate's score ranks troubled above clean PRs (0.5 = chance).
+  `auc_jit` is the defect-risk estimate on its own; `auc_size_baseline` ranks by lines changed only
+  (the LApredict baseline, which is surprisingly hard to beat).
+* **advisories:** the reverse of published GitHub security-advisory fixes, i.e. the change that
+  introduced a real vulnerability, with tests and docs stripped and a neutral title. Every case
+  *should* be flagged. A dev set (2026, 6 ecosystems) and a **holdout** published Jul–Dec 2025 (8
+  ecosystems), only used to check for regressions.
+
+Labels are noisy: "fixed later" also catches ordinary follow-up work, and a solo developer's quick
+fix-ups inflate it. Treat the numbers as relative (version vs version, gate vs size baseline), not as
+absolute defect rates. Reports are in `benchmark/backtest/` and shown in the UI's Backtest tab.
+
+### Public repositories (919 PRs, 10 repos, 7 languages)
+
+flask, httpx, express, axios, gin, okhttp, Alamofire, laravel, rubocop, cobra; the last 150 PRs of
+each. 485 merged PRs scored, 75 troubled (base rate 15.5%).
+
+| Engine | Pass / Review / Fail | Flag rate | Precision | Lift | AUC (gate) | AUC (defect risk) | Clean PRs auto-passed | FAILs on unmerged PRs |
+|--------|---------------------|----------:|----------:|-----:|-----------:|------------------:|----------------------:|----------------------:|
+| v5     | 817 / 89 / 13 | 12.8% | 22.6% | 1.46 | 0.609 | — | 88.3% | 11 / 13 |
+| v6.1   | 824 / 86 / 9  | 11.3% | 27.3% | 1.76 | 0.629 | **0.766** | 90.2% | **9 / 9** |
+
+Size alone gives AUC 0.696. The gate's decision is a poor *ranker*, because most PRs score near 100;
+the defect-risk estimate, which v6 shows beside the decision, beats the size baseline. Every v6.1
+FAIL was on a PR the maintainers closed: spam, "AI junk", PRs planting a vulnerability or a
+hard-coded secret, drafts. The two v5 FAILs on merged PRs (a path-traversal hit in a test file, and
+a deleted `.xctestplan` counted as a deleted test) were fixed.
+
+### Security advisories (reconstructed vulnerabilities)
+
+| Engine | Set | Cases | Flagged | Blocked | Security rule fired |
+|--------|-----|------:|--------:|--------:|--------------------:|
+| v5     | dev 2026         | 145 | 27.6% | 0.7% | 1.4% |
+| v6.1   | dev 2026         | 145 | 31.0% | 0.7% | 1.4% |
+| v5     | holdout 2025 H2  | 146 | 25.3% | 4.8% | 1.4% |
+| v6.1   | holdout 2025 H2  | 146 | 28.1% | 1.4% | 3.4% |
+
+**Most real vulnerabilities are missing checks, not dangerous-looking code** (authorization, tenant
+isolation, path confinement, resource limits). Pattern rules fire on 1–3% of them. The v6 answer is
+`RISK-CONTROL-REMOVED` (fired on 18 dev and 23 holdout cases) and the opt-in LLM review pillar. v6.1
+blocks less on the holdout: the v5 blocks were TEST-MISSING escalations caused by moved code, and
+three v6 blocks were "300+ untested lines", which v6.1 turns into a review outside sensitive code.
+All of those cases are still flagged for review. Genuine new detections include Trix XSS, Composer
+ANSI injection, Gitea attachment access (control removed), NiFi JVM deserialisation and PsiTransfer
+path traversal.
+
+### A private portfolio (333 PRs, 17 repos, mostly AI-assisted solo development)
+
+Base rate 28.7% troubled. Per-PR results stay local (`benchmark/backtest/private-*.json` is gitignored).
+
+| Engine | Pass / Review / Fail | Flag precision | Recall | AUC (gate) | AUC (defect risk) | FAILs on merged PRs | FAIL precision |
+|--------|---------------------|---------------:|-------:|-----------:|------------------:|--------------------:|---------------:|
+| v6.0   | 170 / 83 / 80  | 37.3% | 62.8% | 0.662 | 0.698 | 78 | 40% |
+| v6.1   | 171 / 143 / 19 | 36.9% | 61.7% | 0.666 | 0.700 | 18 | 44% |
+
+Size alone: AUC 0.656. v6.0 failed 80 PRs, 78 of them merged; most of those blocks were false
+positives, and **reading the lines behind each rule's hits** found why:
+
+* `SEC-SQLI` had **zero lift** (30% troubled vs 29% base rate). The hits were bound parameters
+  (`q("… = ?", [$id])`), constants spliced in, table/column names in otherwise parameterised
+  queries, `-test.php` scripts, and an English sentence read as `WHERE col IN`.
+* "300+ untested lines" was troubled 40% of the time, the same as "800+ lines changed" (42%):
+  blocking on size by another name.
+* By contrast `SEC-XSS` was troubled **59%** of the time (2× base), a real signal, and it stays.
+
+v6.1 fixes each cause with a benign test *and a dangerous twin* (`tests/test_rules_v6.py`), so no
+rule was simply switched off. FAILs dropped from 80 to 19 with the same flag precision and recall:
+the PRs moved from "blocked" to "a human looks". The remaining FAILs are dynamic `innerHTML` writes,
+a hard-coded secret in a config file, and very large untested changes to sign-in/payment code.
+
+### What the backtests changed in v6.1
+
+| Change | Why |
+|--------|-----|
+| `$var` interpolation checked only *inside* double-quoted literals | `"[^"]*\$var` matched from a closing quote: `q("… = ?", [$id])` |
+| Constants / integer casts / generated `?` lists spliced into SQL are fine | `' . TTL_DAYS . '`, `(int)$id`, `IN ({$in})` with `$in` built from `'?'` |
+| Identifier-position splicing → `high` (review) | `SELECT $columns FROM`, `SET {$col} = ?`: allow-list territory, not injection |
+| `WHERE \w+\b … IN` word-bounded | "where bitco·in" matched as `WHERE col IN` |
+| `foo-test.php`, `test.sh`, `run-tests.js` are test files | test scripts were scanned as production code |
+| `sys.argv` / `input()` / literal paths aren't path-traversal sources | CLI and build scripts were blocked |
+| Static multi-line `innerHTML` strings and escaped templates | the value usually starts on the next line |
+| bcrypt/argon2 hash literals aren't credentials | dummy hashes for constant-time login |
+| `[pillars.testing] block_untested = "sensitive"` (default) | 300+ untested lines block only in auth/payment/crypto code; `"always"` restores v6 |
+
+Cost on the mock corpus: `t05_huge_refactor_no_tests` (labelled `fail`) now gets `review`, so
+overall exact accuracy goes from 95% to 94%, still 100% tolerant with 0 false passes and 0 false
+blocks. The label was left as it is: the real-history evidence is the reason for the change, and the
+trade-off should stay visible.
+
+## v7: more history, real SZZ labels, and fixes driven by what they showed
+
+### Why the v6 backtest was not enough
+
+The PR backtest fetches one diff per GitHub API call. With 150 PRs per repository, busy projects
+covered under two weeks, and once PRs too recent to judge were set aside (right-censoring, new in v7)
+the public set had **10** bugs labelled by line-level SZZ. The gate's AUC came with a 95% interval of
+0.48–0.85: too wide to compare versions. v7 adds a second source, `diffverdict backtest --clone`.
+It shallow-clones each repository, replays every mainline commit, and labels bugs with B-SZZ
+(`git blame` of the lines each later bug-fix commit changed). The first 180 days only feed history
+features; the newest 30 days are censored. Method and sources: [docs/review-research.md §6](../docs/review-research.md).
+
+| Set | Repositories | Commits scored | SZZ-labelled bugs |
+|---|---|---:|---:|
+| dev | rubocop, laravel, okhttp, flask, express, axios, gin, Alamofire, httpx, cobra | 3,671 | 414 |
+| **holdout** (never inspected before v7 was frozen) | react, rails, home-assistant, grafana, prometheus, kafka, tokio, terraform, fastapi, TypeScript | 12,821 | 618 |
+
+### What the dev set showed (v6.1 engine)
+
+* The gate's score ranked bugs barely better than chance (AUC 0.55). The defect-risk estimate did
+  better (0.74) and beat lines-added alone (0.71).
+* **Every one of the 24 FAILs was on code the maintainers merged.** Reading the lines behind each:
+
+| Cause | Fix in v7 | Evidence |
+|---|---|---|
+| `taskQueue.execute("${host} dns")` read as SQL (Kotlin template + `.execute(`) | generic `execute/query/exec` calls need SQL words in the string; `where/order/raw` etc. unchanged | 6 okhttp FAILs |
+| Tests moved to another file counted as deleted | PR-wide test-case count: if as many are added as removed, it is `TEST-MOVED` (low) | okhttp, laravel |
+| Helper/fixture files under `spec/` counted as deleted tests | a deleted test file with no test cases is `TEST-SUPPORT-DELETED` (info) | rubocop, laravel |
+| PHPUnit `function testX()`, RSpec `it "..." do`, XCTest, Rust, .NET tests not recognised; RSpec `expect_offense` not seen as an assertion | test-case and assertion patterns extended | 971 spurious TEST-NO-ASSERT on rubocop after the first fix |
+| A revert removing the reverted change's tests | erosion exempt for reverts (incl. `[13.x] Revert ...`) | 4 laravel FAILs |
+| A re-worded `@Disabled("…")` line counted as a new skip | only a net increase in skips counts | okhttp |
+| `.mts` not recognised as TypeScript (scanned as a config file) | `.mts/.cts/.cjs` are code | axios docs config |
+| `RISK-SENSITIVE` on tests, docs and docblock-only edits (94 REVIEWs, lift 0.57) | requires a code change in a non-test, non-doc file | laravel `tests/Auth/*`, "Fix StartSession docblock" |
+| `RISK-SPREAD` high on test-suite migrations, changelogs, lint sweeps (lift 0.67) | counts production files; < 5 lines per file is a mechanical sweep (medium) | "Mockery cleanup", "Fix incorrect docblocks" |
+| `TEST-COVERAGE-EROSION` blocking (17 hits on real history: 16 merged, 2 of 13 troubled; never on an advisory) | REVIEW by default; still blocks when a validation guard is removed in the same PR (`block_erosion`) | mock case t08 keeps failing |
+
+Each fix has a benign test and a dangerous twin in `tests/test_v7.py`. Found on the PR-mode holdout
+**after** measuring it (post-hoc, so not part of the holdout numbers below): React's top-level
+`fixtures/` apps are test code, and XSS in test code is relaxed like other test-only findings.
+
+### Results on the holdout (v7 frozen before any holdout result was inspected)
+
+Paired on the 9,709 commits both runs replayed (rails and react were truncated by a shallow-clone
+bug in the v6.1 run, fixed in v7's cloner):
+
+| Metric | v6.1 | v7 rules | Δ |
+|---|---:|---:|---:|
+| FAILs (all on merged code) | 249 | **39** | −84% |
+| Flag rate (REVIEW or FAIL) | 13.9% | 11.7% | −2.2 pt |
+| Precision of a flag (troubled) | 11.8% | 13.1% | +1.3 pt |
+| Lift over base rate (4.0%) | 2.99 | 3.29 | +0.30 |
+| Recall of troubled commits | 41.6% | 38.4% | −3.2 pt |
+| Clean commits auto-passed | 87.2% | 89.4% | +2.2 pt |
+| Gate AUC | 0.802 | 0.802 | 0 |
+
+Dev set, same comparison: FAILs 24 → 14, flag precision 14.1% → 17.6% (lift 1.25 → 1.56), recall
+7.2% → 6.8%.
+
+### Calibrating the defect-risk model
+
+`diffverdict calibrate` fits the logistic model on backtest rows. Cross-project, with 95% intervals:
+
+| Trained on → tested on | Fitted | Fitted, no history features | v6 priors | Lines added |
+|---|---:|---:|---:|---:|
+| dev → holdout | 0.859 (0.845–0.871) | 0.853 | 0.852 (0.839–0.866) | 0.795 |
+| holdout → dev | **0.793 (0.772–0.813)** | 0.760 | 0.742 (0.719–0.764) | 0.709 |
+
+The fitted model matches the priors in one direction and beats them clearly in the other. History
+features add about 0.03 AUC where they help. The largest standardised effects are lines added, recent
+fixes to the same files (`file_fixes`), bot authorship (lower risk) and fix intent. v7 ships the model
+fitted on both halves (16,492 commits) as the default.
+
+### The defect-risk gate
+
+`[gates] review_on_defect_risk = 0.25` sends the riskiest ~5% of changes (pooled backtest) to a human
+even when no rule fired. Simulated with the threshold chosen on dev and applied to the holdout:
+
+| Set | Rules only: flag / precision / recall | + defect-risk gate | Commits the gate adds: share troubled |
+|---|---|---|---:|
+| dev | 4.3% / 17.6% / 6.8% | 8.6% / 26.5% / 20.3% | 37% (3.3× base) |
+| holdout | 11.9% / 15.3% / 37.6% | 14.2% / 16.8% / 49.4% | 28% (5.9× base) |
+
+Precision and recall both go up, for 2–4 points more flags.
+
+The shipped engine (gate on, coefficients fitted on both sets, so these are **in-sample** for the
+risk model; the table above is the out-of-sample check) is in `benchmark/backtest/git-*-v7.json`:
+
+| Set | Commits | Bugs | Flag rate | Precision | Recall | Lift | FAILs |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| dev | 4,496 | 561 | 11.1% | 31.5% | 28.0% | 2.52 | 12 |
+| holdout | 12,821 | 618 | 13.4% | 16.9% | 46.9% | 3.50 | 51 |
+
+(The dev sample is larger than above because the cloner re-fetched laravel with a wider window on a
+later day; same rules.) It is REVIEW-only and never fails a PR.
+In the mock corpus it turns `h20_large_mechanical_rename` (labelled review, previously passed) into a
+review: 82 cases, 95% exact (was 94%), 100% tolerant, 0 false passes, 0 false blocks, cost 9 (was 13).
+
+### Other sets
+
+| Set | v6.1 | v7 | Notes |
+|---|---|---|---|
+| Public PRs (PR mode, dev) | 9 FAILs, all on closed PRs | 9 FAILs, all on closed PRs | 1 new miss: a troubled revert (okhttp#9919) no longer flagged by TEST-REMOVED; docs/docblock PRs now pass |
+| Public PRs (PR mode, holdout, frozen v7) | 13 FAILs, 9 on merged PRs | 4 FAILs, 1 on a merged PR | the remaining one is the React `fixtures/` case fixed post-hoc |
+| Advisories 2026 (dev) | 31.0% flagged | 31.0% flagged | no case gained or lost |
+| Advisories 2025 H2 (holdout) | 28.1% flagged | 28.1% flagged | no case gained or lost |
+| Private portfolio | 171 / 143 / 19 | 172 / 142 / 19 | 7 flips, all towards the label or unlabelled |
+
+**What did not improve.** The gate's own AUC is unchanged. Most of its decisions are PASS, and rule
+fixes move few scores. Ranking now comes from the defect-risk estimate, which reports already show.
+Advisory recall is unchanged: missing-check vulnerabilities still need the LLM pillar, which v7
+improved (§6.4 of the research notes) but did not backtest, since that costs API spend. The laravel
+"wip" commits still FAIL in git mode. That is intended PR hygiene; it shows up only because laravel's
+maintainer commits straight to the main branch.
+
+## v7.1: what reviewers said on 3,387 pull requests in 20 languages
+
+### The set
+
+Outcome labels (reverts, SZZ) only score PRs that are old enough and turned out badly; most PRs never
+do. The conversation on a PR is a denser signal: when a maintainer writes "please add a regression
+test", that is a labelled example of what the gate should have raised. `diffverdict backtest
+--conversation` (new, `diffverdict/conversation.py`) fetches each PR's reviews, inline threads and
+comments, keeps the substantive ones written by humans other than the author, and sorts them into
+concern categories (tests, security, docs, compatibility, correctness, error handling, performance,
+style) that map to the pillars that should have spoken up.
+
+The repositories: the 20 languages with the most actively maintained >1k-star repositories on GitHub
+(HCL swapped in for Objective-C so Terraform is covered), and the 10 most-starred repositories in each
+that really merge PRs (`scripts/pick_top_repos.py`, list in `benchmark/top200-repos.txt`). The 30 most
+recent PRs of each: **3,387 PRs from 193 repositories** (six had no reviewable PR among their 30 most recent; one could
+not be listed). Reports: `benchmark/backtest/top200-conversations-v7.json` (v7.0 engine) and
+`…-v7_1.json`.
+
+### What the conversations showed (v7.0 engine)
+
+| Signal | Value | Reading |
+|---|---|---|
+| PRs with review friction (changes requested, or a substantive human comment) | 21.7% | most recent PRs on popular repositories merge without discussion |
+| Gate flag rate: friction PRs / quiet PRs | 21.7% / 18.3% | barely different |
+| AUC, gate score → friction | **0.50** (lines added alone: 0.57) | the gate does **not** predict which PRs draw pushback |
+| AUC, gate score → outcome (766 PRs with an outcome, 60 troubled) | 0.797 [0.73, 0.85] | it does rank defect-prone PRs (size alone: 0.815, defect-risk estimate: 0.923) |
+| Inline comments on a file the gate also had a finding on | 31.8% | |
+| PRs with an AI reviewer commenting | 596 (17.6%), in 73 of 193 repositories | Copilot 42 repos, CodeRabbit 17, Codex 11, Greptile 6, Claude 4, Devin 4 |
+
+Friction is not the same thing as defects: reviewers push back on design, scope and naming, which no
+diff rule sees, and approve large mechanical changes the size-based rules flag. The two AUCs together
+say the gate is a defect-risk screen, not a model of reviewer attention. The concern patterns are
+conservative (they look for requests and objections, not mentions: "a regression test was added" or
+"no security concerns" are approvals), so concern counts are small (tests 20, style 31, the rest ≤ 6)
+and per-category recall below is indicative only.
+
+Per-rule *friction lift* (share of PRs with friction when the rule fired, over the 21.7% base) next to
+the outcome lift from the same replay picked out what to change:
+
+| Rule | PRs | Flagged | Friction lift | Outcome lift | What the PRs were |
+|---|---:|---:|---:|---:|---|
+| TEST-REMOVED | 23 | 100% | 0.20 | (none troubled) | test-only consolidations ("fold same-setup examples"), a revert after a `mods:` prefix |
+| AGENT-EVAL-MISSING | 17 | 100% | 0.54 | n/a | incl. a front-end page under `pages/agents/` and pure deletions |
+| RISK-CI | 291 | 20% | 0.78 | **0.16** (78 scored) | mostly one-line runner and action-version bumps |
+| TEST-MISSING | 422 | 63% | 1.34 | 3.68 | kept: both signals agree |
+| QUAL-NESTING, RISK-SIZE, QUAL-LONG-FUNC | 192–673 | 56–75% | 0.84–1.09 | 2.6–6.1 | kept: no friction signal, strong outcome signal |
+
+And the test requests the gate missed: of 20 PRs where a reviewer asked for tests, the testing pillar
+was silent on 15. Most already had tests and the reviewer wanted a specific extra case (no diff rule
+can know that); the fixable pattern was **small bug fixes with no test at all** (under the 10-line
+TEST-MISSING threshold), where "add a test that fails without this fix" is the standard request.
+
+### What v7.1 changed
+
+| Change | Why (evidence above) |
+|---|---|
+| TEST-REMOVED / TEST-DELETED-FILE drop to medium, and no TEST-COVERAGE-EROSION, when the **title** declares a test consolidation, the PR adds ≤ 2 production lines, still writes real assertions (at least half as many as it removes), and skips, weakens or trivialises nothing | 16 forem consolidation PRs went to REVIEW. A PR that only deletes tests keeps HIGH whatever its title says: that is how an agent turns a red suite green |
+| A revert after a conventional prefix counts as a revert only when it names what it reverts (`mods: revert two changes`, `chore: revert "x"`, `fix: revert #12`) | the claude-code revert; `feat: revert button` must not qualify (false-positive hunt) |
+| New **TEST-NO-REGRESSION** (low): a fix title, production code changed (not build or tooling files), under the TEST-MISSING threshold, no test changes. TEST-MISSING on a fix says "add a regression test" | the most common reviewer test request. Low: a nudge in the report, never a gate. Fires on 75 of the 3,387 PRs |
+| AGENT-EVAL-MISSING skips deleted files, test files and (default patterns only) front-end files about agents (`*.tsx`/`.vue`/…, `pages|components|views/…/agents/`); prompts and agent code in any directory still count | 2 REVIEWs on a UI page removal |
+| RISK-CI is low for a small workflow edit (≤ 6 lines) that removes no check step (`test`, `lint`, `pytest`, `jest`, …) and touches no control key (`if`, `needs`, `permissions`, `runs-on`, `continue-on-error`, `pull_request_target`, …) | outcome lift 0.16; the control-key list came from the false-positive hunt, which slipped `if: always()` and `contents: write` past the first version. Decided for the whole PR: a per-file mix of LOW and MEDIUM restarted the score's repeat decay and made react#36752 (20 workflows) *stricter* in the git replay |
+| The backtest waits out GitHub rate limits instead of caching the error as "no diff", re-fetches errors cached that way, and reads non-UTF-8 diffs | a 200-repository run otherwise loses PRs silently or crashes |
+
+A false-positive hunt (75 crafted diffs) found bypasses in four of the five changes as first written;
+all are fixed and kept as tests in `tests/test_rules_v7_1.py`.
+
+### Results
+
+| Set | v7.0 | v7.1 | Δ |
+|---|---|---|---|
+| Benchmark, 82 cases | 95% exact, 100% tolerant, 0 FP / 0 FB | identical | none |
+| Top-200, decisions (pass/review/fail) | 2742 / 605 / 40 | 2761 / 586 / 40 | 19 REVIEW → PASS, 0 stricter |
+| Top-200, outcome AUC | 0.797 | 0.804 | +0.007 (inside the CI) |
+| Top-200, flag lift / recall | 3.76 / 55% | 3.80 / 55% | recall unchanged |
+| Top-200, flag rate on quiet PRs | 18.3% | 17.6% | −0.7 pt |
+| Top-200, tests-concern recall | 25% | 30% | +1 of 20 |
+| Top-200, AUC → friction | 0.498 | 0.502 | still chance level |
+| Public PRs, 10 repos (919) | 836 / 74 / 9 | identical decisions | AUC 0.671 → 0.684 (score shifts only) |
+| Private portfolio (333) | 172 / 142 / 19 | identical decisions | none |
+| Advisories 2026 / 2025 H2 holdout | 31.0% / 28.1% flagged | identical decisions | none |
+| Git history, dev (4,496 commits) | 3997 / 487 / 12 | identical decisions | AUC 0.565 → 0.571 |
+| Git history, holdout (12,821 commits) | 11100 / 1670 / 51 | 11101 / 1669 / 51 | 1 REVIEW → PASS, labelled clean (kafka#24042, removes test-only methods); AUC 0.769 → 0.771 |
+
+No set got a stricter decision. The 19 top-200 flips: 16 forem test consolidations, the claude-code
+revert (labelled clean), and the two UI deletions under `pages/agents/`. The okhttp and flask PRs that
+only delete tests ("Delete container tests") stay at REVIEW, by design. One of the 19 had any reviewer friction, and it raised no concern.
+
+**What did not improve.** The gate still doesn't predict reviewer pushback (AUC 0.50). Security,
+docs and compatibility concerns were too rare in 3,387 recent PRs (≤ 6 each) to measure. Most
+reviewer test requests ask for a *specific* extra case, which only a reviewer that reads the code
+(the LLM pillar) could raise.
+
+## v7.2 and v7.3: where reviewers push back, and the languages the engine could not see
+
+### More review knowledge: the discussed sample
+
+The 30 most recent PRs of a popular repository mostly merge without a word (78% of the top-200 set),
+so v7.1 had ≤ 6 examples of most concern categories. `backtest --conversation --discussed N` (new)
+adds, per repository, up to N merged PRs of the last two years where a reviewer requested changes or
+that drew five or more comments (one GraphQL search per repository). They are reported apart
+(`conversation_discussed`) and never get outcome labels, since that sample is biased by design. The
+report also gains `review_knowledge`: per category, the request phrases reviewers used most, how often
+the responsible pillar was silent, and links to the silent PRs. Only phrases and links are kept, never
+whole comments.
+
+On the top-200 repositories this added **2,274 discussed PRs** (82.8% with friction, 32.5% with an AI
+reviewer commenting) to the 3,387 recent ones (`backtest/top200-discussed-v7_1.json`). Concern counts
+went from ≤ 6 to: style 229, correctness 112, tests 109, docs 52, performance 43, security 31,
+error handling 25, compatibility 22. What they showed (v7.1 engine):
+
+| Concern | Pillar silent | What the silent cases were |
+|---|---|---|
+| tests (129 PRs) | 51 | 39 of the 51 already had tests: the reviewer wanted one more specific case. Most of the other 12 changed files in languages the engine did not classify as code (below) |
+| security (36) | 34 | mostly security fixes and hardening PRs where discussing security is the point (XSS sanitiser, certificate pinning, a CVE fix), mentions in translations, and design questions (an agent tool reading arbitrary paths, a memory store keyed by session id). Not pattern-shaped: the LLM pillar's job |
+| docs (58) | 34 | a third are repository conventions ("please add a changelog entry", "add a release note"): rails, fzf, bitcoin, kubernetes. A diff-only gate can't know a repository keeps a changelog |
+| compatibility (27) | 7 | |
+
+### v7.2: classify the languages of the top repositories
+
+The tests row led to the main finding: **832 of the 3,387 recent PRs (25%) changed only files in
+languages the engine did not treat as code**, so the testing and quality pillars never looked at them
+(Dart 1,111 files, Lua 760, Vue 330, Scala 322, PowerShell 267, C++ `.cc`/`.hpp` 99, …). v7.2 adds 22
+languages to `context.py` (C++ extensions, Objective-C++, Dart, Scala, Groovy, Zig, Solidity, Vue,
+Svelte, Lua, Haskell, PowerShell, Elixir, Erlang, Clojure, OCaml, F#, Perl, R, Julia, Nim, Crystal,
+GDScript, plus zsh/fish as shell) with their comment syntax (line and block comments, so rules keep
+seeing masked code) and test-file conventions (`foo_test.dart`, `foo_spec.lua`, `FooSuite.scala`,
+`Foo.Tests.ps1`, Perl `t/*.t`). `.m` stays unclassified: Objective-C and MATLAB share it.
+
+**Measuring it needed care.** Line-level SZZ only links fixes in files it treats as code, so v7.2 also
+changed the *labels*: the top-200 recent sample has 91 troubled PRs under v7.2 and 60 under v7.1.
+Comparing each engine on its own labels shows a drop (AUC 0.804 → 0.765) that is an artefact. On the
+same labels:
+
+| Top-200 recent, scored PRs | v7.1 engine | v7.2 engine |
+|---|---|---|
+| on v7.2 labels (91 troubled, can see the new languages) | AUC 0.675 [0.61, 0.74], recall 40.7%, lift 2.83 | **AUC 0.765 [0.71, 0.81], recall 47.3%**, lift 2.63 |
+| on v7.1 labels (60 troubled, blind to them) | AUC 0.804 [0.74, 0.86], recall 55.0%, lift 3.80 | AUC 0.772 [0.70, 0.83], recall 53.3%, lift 3.05 |
+| defect-risk estimate AUC (v7.2 labels) | 0.804 | 0.877 |
+| flag rate | 14.4% | 17.9% |
+
+The honest reading: on labels that can see defects in all languages, v7.2 ranks them clearly better.
+The cost is 3.5 points more PRs flagged, which lowers lift. On the old, partly blind labels it looks
+slightly worse. Agreement with reviewers went up: tests-concern recall 30% → 70% (lift 1.02 → 1.78),
+style 29% → 48%, AUC → friction 0.50 → 0.52.
+
+Decision flips on the top-200 (5,661 PRs): 196 stricter, 29 looser. The looser ones were fixes. About
+20 were **false FAILs** from SEC-SECRET-ASSIGN, a config-file rule that ran on Dart, Lua, Vue and Scala
+source while those files counted as "other" (`apiKey = controller.text`). The rest were Scala and Perl
+test files now recognised as tests. Of the stricter ones, 122 added QUAL-NESTING and 115 TEST-MISSING.
+Newly flagged recent PRs drew reviewer friction 1.65× as often as the base rate, and 22% of the scored
+ones were troubled (base 11.7%). Per-language nesting signal was not negative anywhere with real volume
+(Dart friction lift 1.54, PowerShell outcome lift 3.43), so nothing was tuned per language. Other sets:
+public PRs (919), private portfolio, both advisory sets and git-dev: 0–1 flips each. Git-holdout:
+21 stricter and 9 looser on clean commits. The stricter ones led to v7.3.
+
+### v7.3: test rewrites across languages and frameworks
+
+In the git-holdout replay, 21 clean apache/kafka commits went PASS → REVIEW once Scala counted as code.
+They rewrite Scala test suites in Java on Kafka's `@ClusterTest` framework ("Rewrite ReplicaFetchTest
+from Scala to Java"). The test-case counter knew `@Test` but not `@ClusterTest`, so a rewrite with the
+same seven cases read as "test file deleted".
+
+| Change | Why (evidence) |
+|---|---|
+| Test cases also counted from `@ParameterizedTest`, `@RepeatedTest`, `@ClusterTest`, `@ClusterTemplate`, `@TestTemplate`, `@TestFactory` (not `@ClusterTestDefaults`, `@SpringBootTest`, `@BeforeTest`) | the 21 kafka rewrites; okhttp "use RepeatedTest" |
+| A PR counts as a test reorganisation (deleted or removed tests → low TEST-MOVED) only if it also keeps at least half its non-tautological assertions PR-wide | found by hand after the first replay: suites swapped for assert-free stubs, or stubs asserting `true`, would otherwise count as a move |
+| TEST-WEAKENED is not raised on the file tests moved out of when the PR is a reorganisation | the Scala file loses its assertions to the Java one by design (kafka#22290) |
+| Tautologies also in JVM/.NET spellings: `assertTrue(true)`, `assertThat(true)`, `assertEquals(1, 1)`, `Assert.IsTrue(true)` | the same bypass |
+| "Speed up FooTest", "Reduce FooTest execution time", "tidy up FooTest", "speed up the tests" declare a test cleanup (v7.1's declared-consolidation rule: still test-only, assertions kept, nothing skipped) | kafka#22885 and #23350 merge `@ClusterTest` cases for speed; now that those cases are counted, their removal became visible |
+
+| String literals are stripped with `(?:\\.\|(?!q)[^\\])*` instead of `(?:\\.\|(?!q).)*` (4 places in `security.py`) | **the review hung for hours** on one PR of the all-of-GitHub sample (below): in a committed `dist/` bundle, an unterminated quote followed by `\a`-style escapes made the old, ambiguous alternation backtrack exponentially (1.9 s at 22 escapes, ×16 per 4 more). The same diff now takes 0.3 s |
+| git's C-quoted paths are unquoted (`"b/docs/4\354\235\274.md"` → `docs/4일.md`) | non-ASCII file names kept their quotes, so a Markdown file was not recognised as docs and its example credentials were critical |
+| (Also fixed on `main` meanwhile, in PR #5: the structural SQL-injection check skips prose docs) | a design doc quoting `INSERT … (${column})` was a critical SEC-SQLI |
+
+New training case `t33_scala_test_rewritten_in_java` (pass).
+
+| Set | v7.2 | v7.3 | Δ |
+|---|---|---|---|
+| Benchmark | 82 cases: 95% exact, 100% tolerant, 0 FP / 0 FB | 83 cases: same | +1 case, passes |
+| Git history, holdout (12,821) | 11089 / 1681 / 51, lift 3.47, recall 46.9%, AUC 0.770 | 11112 / 1658 / 51, lift 3.53, recall 47.1%, AUC 0.771 | 31 clean → PASS, 2 troubled → REVIEW; **7 clean → REVIEW, 1 troubled → PASS** |
+| Git history, dev (4,496) | 3996 / 488 / 12 | 3997 / 487 / 12 | 1 clean → PASS (okhttp RepeatedTest) |
+| Top-200 recent + discussed (5,661) | | | 1 → PASS (unlabelled spring-framework test move) |
+| Public (919), private (334), advisories 2026 / 2025 H2 | | identical decisions | none |
+
+The cost, read one by one. The 7 clean commits now at REVIEW really remove test cases v7.2 could not
+count ("Refine test coverage" removes three cases and adds two, a test harness is deleted, "Revert
+unnecessary integration testing"), or move tests while losing most assertions (grafana#134944: 9 → 2).
+A human looking at those is the intended behaviour. The new miss, kafka#22224, moves six cases and keeps
+their assertions, so it now reads as the reorganisation it is. The defect its SZZ label points at is in
+the production change. From v7.1 to v7.3 on the holdout: 28 clean → PASS, 2 troubled → REVIEW,
+16 clean → REVIEW, 1 troubled → PASS.
+
+(No subagent false-positive hunt ran for v7.3: it stopped on a usage limit. The bypasses above were
+found by hand and are kept as tests in `tests/test_rules_v7_3.py`.)
+
+### All of public GitHub: a random sample of merged pull requests
+
+The repository backtests only see the most-starred projects, which have mature review cultures. To see
+what GitHub as a whole merges, `backtest --sample-github N` (new, `diffverdict/backtest_sample.py`)
+draws N random one-hour windows from the past year (seeded; the last 14 days are left out so
+conversations have finished). For each window it searches two strata:
+
+- **merged**: any merged public PR, bots excluded, at most 5 per window, one per repository;
+- **changes_requested**: merged after a review requested changes. Day windows, because only about 30
+  such PRs merge per hour across GitHub against about 12,000 merges.
+
+One GraphQL search returns each PR with its repository and review conversation. The only other call
+is the diff. There are no outcome labels. Titles are not saved for repositories under 100 stars, which
+are mostly personal projects. Saved as `backtest/github-sample-v7_3.json` (300 windows, seed 7,
+2,482 PRs from 2,210 repositories).
+
+| | merged (1,472) | changes requested (1,010) |
+|---|---|---|
+| repositories under 10 stars | 93% | 74% |
+| a human wrote anything or requested changes | **0.1%** | 26% |
+| change requested by AI reviewers only | | **74%** (CodeRabbit on 592, Codex 121, Copilot 102) |
+| an AI reviewer commented | 6.5% | 70% |
+| median added lines | 61 | 240 |
+| flagged (REVIEW or FAIL) / FAIL | 40.4% / 3.9% | 48.4% / 4.8% |
+
+What it says about review on GitHub:
+
+1. **Almost nothing that merges is reviewed.** In the long tail, the gate is the only reviewer a PR
+   gets. The 40% flag rate there (against 18% in the top-200) reflects that population: personal
+   projects with no tests, no PR description (DOC-NO-DESC on 32%) and large first commits.
+2. **Formal change requests now come mostly from AI reviewers.** Their inline concerns compared with
+   our pillars (changes-requested stratum; base = how often the pillar has a medium+ finding at all):
+
+| AI reviewers raised | PRs | our pillar had a finding | base | lift |
+|---|---:|---:|---:|---:|
+| security | 38 | 34% | 10% | **3.4** |
+| error handling | 34 | 76% | 47% | 1.6 |
+| correctness | 107 | 72% | 47% | 1.5 |
+| style | 74 | 64% | 47% | 1.4 |
+| tests | 29 | 17% | 29% | 0.6 |
+| docs | 34 | 0% | 6% | 0 |
+
+   Security agreement is strong. Test requests from AI reviewers come mostly on PRs that already
+   have tests, as human test requests did in the top-200 (a specific missing case). Docs requests
+   ("update the README") have no counterpart in the documentation pillar, which checks the PR
+   description, not the README.
+3. **Human concerns are scarce even here.** Humans wrote on 233 of the 1,010 changes-requested PRs,
+   but only 26 of those comments name a concern the classifier recognises (style 14, tests 6,
+   correctness 5; one PR can raise several). Short comments ("fix this", "see above") and
+   conversations held elsewhere make up the rest.
+
+**The FAILs in the merged stratum** (57, 3.9%), read one by one: most are committed `.env` files,
+credentials in code or docs, and string-built SQL in small apps: what the gate is for. Three were
+engine bugs, all fixed now (see the table above): the regex that hung the review, non-ASCII paths
+that kept git's quotes, and SEC-SQLI firing in a Markdown design doc. Those PRs still FAIL on other
+findings. Secrets in generated bundles (`dist/assets/*.js`) are still reported, on purpose: a key
+baked into a shipped bundle is leaked.
+
+**Limits.** Search returns at most 100 results per query and ranks by "best match", not uniformly,
+so a window's 5 PRs are not a strict random draw from it. The changes-requested stratum oversamples
+repositories that install AI reviewers. The sample has no outcome labels, so it measures agreement,
+not correctness.
+
+## v7.4: dependency checks, provenance, rule modes
+
+v7.4 adds features rather than tuning detection (unreleased: the engine still reports 7.3.0 until the next
+release). Only one of them can change a decision with the default configuration: the dependency checks in the
+security pillar (`diffverdict/deps.py`). AI provenance never gates, and rule modes and observe mode are opt-in
+configuration (`docs/decisions/0008-rule-modes-and-observe.md`).
+
+| Change | Why (evidence) |
+|---|---|
+| SEC-DEP-INSTALL-SCRIPT (high): a new npm `preinstall`/`install`/`postinstall` script | Install hooks are how most npm supply-chain attacks run; competitors (Socket, Aikido) flag them |
+| SEC-DEP-SOURCE (medium): a dependency from git or a URL; registry tarballs exempt | No advisories or provenance for those sources |
+| SEC-DEP-INDEX: an extra package index anywhere (requirements, pip.conf, Dockerfile, CI) high; a custom `--index-url` medium; local wheelhouses and pypi.org exempt | Dependency confusion |
+| SEC-DEP-OSV-UNAVAILABLE (info): OSV was on but unreachable, so the reader knows the lookup did not happen | Honest reporting |
+| SEC-DEP-TYPOSQUAT (high, low confidence: asks for a human, never fails): a *new* direct dependency one edit from a popular name | A probe found 11 real packages next to popular names (psycopg, pyaml, jsdoc, ...); they are allow-listed |
+| `--osv` (opt-in, network): SEC-DEP-MALWARE fails, SEC-DEP-VULN asks for a human | Lockfile scanning against OSV.dev |
+
+A false-positive hunt (the `false-positive-hunter` subagent) found 11 benign typosquat hits, four other false
+positives (local `--find-links`, the default index, fixture `package.json` files, registry tarballs) and nine
+bypasses (requirements paths, pip.conf/Dockerfile/CI index settings, quoted pyproject direct references,
+`git@`/`user/repo`/`npm:` alias specs). All are fixed and are now regression tests in `tests/test_deps.py`.
+
+**Benchmark** (`results/v7_4_dependency_checks.json`): identical decisions on the 83 existing cases. Two new
+training cases: `t34_typosquat_dependency_install_hook` (REVIEW) and `t35_lockfile_patch_bump` (PASS).
+
+**Backtests.** On `public-v7_4.json` (554 PRs in the local cache, 548 of them also in `public-v7_3.json`): 0 decision changes. On
+`top200-discussed-v7_4.json` (5,661 PRs): 2 changes, against `top200-discussed-v7_3.json`.
+- `jd-opensource/nutui#3331` goes PASS → REVIEW on SEC-DEP-INSTALL-SCRIPT. The PR is titled as a harmless
+  CI security proof of concept and adds a `postinstall` hook, which is exactly what the rule is for.
+- `ImranR98/Obtainium#3421` goes FAIL → PASS. This branch didn't cause it: main's 7.3 engine also passes
+  the PR's diff as it is cached today. The diff fetched for v7.3 had a secret-like string in a translation
+  file that the current diff doesn't have.
+A top-200 replay without conversations (3,387 PRs) showed one typosquat false positive during development
+(`colord` next to `color` in a Dependabot bump). Version bumps no longer count as new dependencies, and
+`colord` is allow-listed; that replay now has 0 changes.
+
+**Provenance on history.** `backtest --clone` now reports SZZ outcomes for commits that declare a coding agent
+vs the rest (`provenance` in the saved report). No report with that split is saved yet; most public
+history before 2025 declares no agent, so the split needs repositories where agents commit.
+
+## Conclusions
+
+1. **The decision architecture generalises well.** Gates, risk-adjusted thresholds and context
+   handling produced **zero false blocks across every unseen set**. When the engine was wrong, it
+   was too lenient, never too strict.
+2. **Detection recall depends on rule coverage.** Each holdout revealed attack classes or languages
+   with no rule. That is the inherent limit of deterministic analysis. The extension points are the
+   rule table in `pillars/security.py` and new pillars (e.g. an LLM-review pillar, or SAST/SCA output
+   fed in as findings).
+3. **Mock data is not production data.** The corpus is hand-written; real PR distributions are messier.
+   Replaying ~1,250 real PRs and ~290 reconstructed vulnerabilities (above) confirmed the gating
+   architecture on public projects (every FAIL was on a PR the maintainers rejected) but exposed
+   rule-level false blocks on a private AI-assisted codebase, which v6.1 fixes. Detection of
+   logic-level vulnerabilities stays low for any pattern engine; that is the LLM pillar's job.
+
+Raw per-case results for every run are in `benchmark/results/*.json`.

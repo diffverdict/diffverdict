@@ -1,0 +1,21 @@
+diff --git a/app/repo/users.py b/app/repo/users.py
+new file mode 100644
+--- /dev/null
++++ b/app/repo/users.py
+@@ -0,0 +1,6 @@
++from sqlalchemy import text
++
++
++def user_by_id(conn, user_id: int):
++    """Fetch one user with a bound parameter."""
++    return conn.execute(text("SELECT id, email FROM users WHERE id = :id"), {"id": user_id}).one()
+diff --git a/tests/repo/test_users.py b/tests/repo/test_users.py
+new file mode 100644
+--- /dev/null
++++ b/tests/repo/test_users.py
+@@ -0,0 +1,5 @@
++from app.repo.users import user_by_id
++
++
++def test_user_by_id(conn, user):
++    assert user_by_id(conn, user.id).email == user.email

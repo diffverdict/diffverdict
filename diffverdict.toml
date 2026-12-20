@@ -1,0 +1,148 @@
+# DiffVerdict configuration. Every key is optional; these are the built-in defaults.
+# Put this file at the repository root (or pass --config).
+
+[thresholds]
+pass = 75.0          # fallback pass threshold
+review = 55.0        # below this the PR fails outright
+
+# The bar to merge without a human rises with the risk level computed by the Risk pillar.
+[thresholds.pass_by_risk]
+low = 75.0
+medium = 80.0
+high = 88.0
+critical = 101.0     # unreachable: critical-risk changes always need a human
+
+[gates]
+fail_on = "critical"   # any finding at/above this severity fails the PR
+review_on = "high"     # any finding at/above this severity requires a human
+pillar_floor = 60.0    # any pillar scoring below this requires a human
+# Defect-risk gate (Meta Diff Risk Score style): the riskiest changes get a human even when no rule
+# fired. Probability from the model in [jit]; 0 = off. Only ever asks for a review.
+review_on_defect_risk = 0.25   # ~ the riskiest 5% of commits in the backtest
+# enforce: the decision sets the exit code. observe: the real decision is reported (comment, labels,
+# dashboard) but every exit code is 0; for rolling the gate out before it can block anyone.
+mode = "enforce"
+
+[pillars.security]
+weight = 0.30
+# Dependency changes are always checked offline (install scripts, git/URL sources, --extra-index-url,
+# typosquats of popular packages). osv = true also checks every name@version the PR adds against OSV.dev:
+# a known malicious package fails the PR, a known vulnerability needs a human. Needs network; the endpoint
+# is DIFFVERDICT_OSV_URL (default https://api.osv.dev), never this file. Same as `--osv`.
+osv = false
+osv_timeout = 10              # seconds per OSV request; on failure the review notes it and goes on
+# allow_secrets = ["my-known-public-test-token"]
+
+[pillars.risk]
+weight = 0.20
+size_medium = 400
+size_high = 1000
+files_medium = 15
+files_high = 40               # production files; test/doc-only spread is at most medium
+mechanical_lines_per_file = 5 # below this average, a wide change is a mechanical sweep (medium)
+ci_small_lines = 6            # RISK-CI is low when every workflow edit is this small, removes no check
+                              # step and touches no control key (if/needs/permissions/runs-on/...)
+
+[pillars.quality]
+weight = 0.15
+max_line_length = 120
+max_function_lines = 60
+max_nesting = 4
+
+[pillars.testing]
+weight = 0.20
+min_source_lines = 10
+# 300+ untested lines: "sensitive" = block only in auth/payment/crypto/... code (default),
+# "always" = always block (v6 behaviour), "never" = always just ask for review
+block_untested = "sensitive"
+# Tests removed alongside the code they cover: a review by default; blocking only when a validation
+# guard is removed in the same PR. true = always block (v6 behaviour).
+block_erosion = false
+
+[pillars.documentation]
+weight = 0.05
+
+[pillars.ai_hygiene]
+weight = 0.10
+
+# Agent Reliability: gate AI-agent changes on agent-eval-kit results (python3 -m agenteval run ...).
+# Takes part only when results are given (here or with --agent-eval) or agent/eval files change.
+[pillars.agent_eval]
+weight = 0.20
+# results = "runs/ci/results.json"     # results of the eval run for this change
+# baseline = "evals/baseline.json"     # frozen results to compare against
+min_pass_rate = 0.8      # below: FAIL
+min_pass_hat_k = 0.0     # e.g. 0.6: pass^k below it needs a human
+k = 3
+max_regression = 0.05    # pass-rate drop vs baseline that needs a human
+max_cost_increase = 0.25 # cost-per-success rise vs baseline (medium finding)
+min_trials = 3
+regression_test = "statistical"   # or "threshold": flag any drop larger than max_regression
+alpha = 0.05             # significance level of the paired regression test
+# agent_paths = ["agents/*", "*/agents/*", "prompts/*", "*/prompts/*", "*.prompt", "*.prompt.md", "*system_prompt*"]
+# suite_paths = ["evals/*", "*/evals/*"]
+
+# LLM Review: a model reads the diff for semantic issues rules can't see (missing authorization,
+# tenant isolation, path traversal, unbounded work, logic errors). Off by default; needs
+# `pip install anthropic` plus `ant auth login` or ANTHROPIC_API_KEY (or a command backend).
+# By default it can only ask for a human (max_severity = "high"); it never fails a PR on its own.
+[pillars.llm_review]
+enabled = false
+weight = 0.20
+backend = "anthropic"        # or "command": any CLI that reads the prompt on stdin and prints JSON
+model = "claude-opus-5-5"
+effort = "high"
+min_confidence = 0.6         # drop findings the model is less sure about
+max_severity = "high"        # "critical" lets the model fail PRs on its own
+verify = true                # second, independent call re-judges each finding (drops false alarms)
+# command = "my-llm --json"
+
+# Defect-risk model (jit.py): logistic coefficients. The defaults below were fitted on 20 public
+# repositories (benchmark/REPORT.md, "v7"). Fit your own history for a better ranking:
+#   diffverdict backtest --clone owner/name --save me.json && diffverdict calibrate me.json
+# then paste the printed [jit] table here.
+# [jit]
+# b0 = ...
+
+# Per-rule overrides: "off" or a severity (info, low, medium, high, critical)
+[rules]
+# Per rule: off | monitor | comment | block | <severity>. Default: none.
+#   monitor: recorded in stats.monitored only, never shown or scored (measure a rule before enforcing it)
+#   comment: shown as advisory, never changes the score or decision
+#   block:   any finding of this rule fails the PR
+# "QUAL-TODO" = "off"
+# "QUAL-LONG-FUNC" = "comment"
+# "SEC-DEP-TYPOSQUAT" = "monitor"
+# "RISK-SENSITIVE" = "medium"   # don't require a human for every auth/payments change
+
+# Waivers for findings your team has reviewed: narrower than [rules] ("off" everywhere), because each one
+# names a rule (glob allowed) and optionally a path glob, a reason and an expiry date (YYYY-MM-DD).
+# Expired entries stop applying. Default: none. The hosted platform keeps these per project.
+# [[suppress]]
+# rule = "QUAL-LONG-FUNC"
+# path = "legacy/*"
+# reason = "scheduled for deletion in Q3"
+# expires = "2027-06-30"
+
+# What `diffverdict ci` does with the verdict (docs/decisions/0007-verdict-actions.md). All off by default;
+# read from the base branch like the rest of this file, so a PR can't switch on its own approval.
+[actions]
+approve = false                 # approve PASS PRs that qualify; withdraw when a later push stops qualifying
+approve_max_risk = "low"        # highest risk level approved automatically: low | medium | high
+approve_authors = "trusted"     # trusted: GitHub owners / members / collaborators only; any: everyone
+# CODEOWNERS-style patterns a PR must not touch to be approved automatically
+never_approve_paths = [".github/", ".gitlab-ci.yml", ".gitlab/", ".circleci/", "bitbucket-pipelines.yml",
+                       "azure-pipelines.yml", "Jenkinsfile", "CODEOWNERS", "diffverdict.toml",
+                       ".diffverdict.toml", ".pre-commit-config.yaml"]
+request_reviewers = false       # on REVIEW, request the owners below
+codeowners = true               # ... the CODEOWNERS of the changed files (the base branch's file)
+max_reviewers = 10
+labels = false                  # diffverdict/<decision>, diffverdict/risk-<level>, diffverdict/size-<xs..xl>
+
+[actions.route]                 # extra owners for sensitive paths (CODEOWNERS patterns), default none
+# "auth/" = ["@acme/security"]
+# "*.sql" = ["@dba-lead"]
+
+[ignore]
+paths = ["benchmark/cases/*", "examples/agent-eval/*"]   # glob patterns excluded from analysis
+# (the agent-eval demo deliberately contains bad behaviour for the "bad" demo agent)

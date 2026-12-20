@@ -1,0 +1,8 @@
+{
+  "title": "feat(ui): unread badge component",
+  "description": "Adds an UnreadBadge component for the inbox redesign (DES-31) because the old count overflowed. Tested with RTL.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Clean TypeScript feature with tests."
+}

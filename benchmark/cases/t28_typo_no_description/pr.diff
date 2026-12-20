@@ -1,0 +1,6 @@
+diff --git a/app/errors.py b/app/errors.py
+--- a/app/errors.py
++++ b/app/errors.py
+@@ -1 +1 @@
+-ERROR_MESSAGES = {"not_found": "The requested resouce was not found."}
++ERROR_MESSAGES = {"not_found": "The requested resource was not found."}

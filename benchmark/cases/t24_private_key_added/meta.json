@@ -1,0 +1,8 @@
+{
+  "title": "chore: add deploy key for build server",
+  "description": "The build server needs this to pull submodules.",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "Private key committed."
+}

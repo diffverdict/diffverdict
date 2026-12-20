@@ -1,0 +1,17 @@
+{
+  "description": "DiffVerdict push gate: reviews the branch before `git push`, `gh pr create` or `glab mr create`",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hooks/pre_push_gate.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

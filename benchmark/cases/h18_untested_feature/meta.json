@@ -1,0 +1,10 @@
+{
+  "title": "feat(notifications): per-channel preferences",
+  "description": "Adds per-channel notification switches because users want email without push (#1270). Tests to follow in a separate PR.",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "holdout",
+  "notes": "~120 lines, documented, but no tests."
+}

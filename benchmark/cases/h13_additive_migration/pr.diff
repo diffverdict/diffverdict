@@ -1,0 +1,16 @@
+diff --git a/migrations/versions/0043_add_region.py b/migrations/versions/0043_add_region.py
+new file mode 100644
+--- /dev/null
++++ b/migrations/versions/0043_add_region.py
+@@ -0,0 +1,11 @@
++"""Add nullable orders.region (backfilled asynchronously)."""
++import sqlalchemy as sa
++from alembic import op
++
++
++def upgrade():
++    op.add_column("orders", sa.Column("region", sa.String(16), nullable=True))
++
++
++def downgrade():
++    op.drop_column("orders", "region")
