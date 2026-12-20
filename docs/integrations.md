@@ -242,13 +242,13 @@ pipeline {
 
 `diffverdict init` writes a plain job, no orb needed. To use the orb
 [integrations/circleci/orb.yml](../integrations/circleci/orb.yml) instead, publish it under your
-namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.2.0`) or inline it,
+namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.3.0`) or inline it,
 then:
 
 ```yaml
 version: 2.1
 orbs:
-  diffverdict: <ns>/diffverdict@7.2.0
+  diffverdict: <ns>/diffverdict@7.3.0
 workflows:
   pr:
     jobs:
@@ -299,9 +299,13 @@ pull request write access. Other templates take the flags through `DIFFVERDICT_A
 
 ## Gitea / Forgejo
 
-Gitea and Forgejo Actions run `action.yml` as is (`uses: diffverdict/action@v7`, or a mirror on
-your instance). DiffVerdict notices it runs there and posts the PR comment through the Gitea API
-with `GITHUB_TOKEN` (or `DIFFVERDICT_GITEA_TOKEN`). Annotations appear in the job log.
+Gitea and Forgejo Actions run `action.yml` as is. Reference it by full URL,
+`uses: https://github.com/diffverdict/action@v7` (what `diffverdict init --platform gitea` writes): Forgejo
+resolves a short `owner/repo` against its own action mirror, which doesn't carry it. A mirror on your
+instance works too. The runner's image needs `python3` (3.11+) and `git`, and `runs-on` must be a label
+your runner has. DiffVerdict notices it runs there and posts the PR comment through the Gitea API
+with `GITHUB_TOKEN` (or `DIFFVERDICT_GITEA_TOKEN`). Annotations appear in the job log. Leave `sarif` off:
+code scanning upload is GitHub-only. Step by step: [integrations/gitea](../integrations/gitea/README.md).
 
 ## pre-commit and git hooks
 
@@ -424,9 +428,10 @@ claude mcp add --transport http diffverdict https://diffverdict.example.com/mcp 
 
 There are two options:
 
-* **Skill (simplest).** Run `make skill` to build `dist/diffverdict-skill.zip`, which bundles
-  DiffVerdict with instructions. Upload it in claude.ai's skills settings (code execution must be
-  enabled). Then paste or upload a diff and ask whether it's safe to merge. It runs
+* **Skill (simplest).** Download [`diffverdict-skill.zip`](https://github.com/diffverdict/diffverdict/releases/latest/download/diffverdict-skill.zip)
+  from the latest release (or build it with `make skill`), which bundles DiffVerdict with instructions.
+  Upload it in claude.ai's skills settings (code execution must be enabled); step by step:
+  [integrations/claude-ai-skill](../integrations/claude-ai-skill/README.md). Then paste or upload a diff and ask whether it's safe to merge. It runs
   in Claude's sandbox, so nothing needs hosting.
 * **Remote MCP connector.** Host `diffverdict serve` at a public HTTPS URL and add `https://…/mcp`
   as a custom connector. claude.ai reaches the server from Anthropic's cloud, so it must be

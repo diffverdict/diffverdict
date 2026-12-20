@@ -6,6 +6,7 @@
     {
       "name": "diffverdict",
       "source": "./",
+      "author": { "name": "DiffVerdict", "url": "https://diffverdict.com" },
       "description": "Review branches with DiffVerdict and block pushes or PRs it would fail."
     }
   ]

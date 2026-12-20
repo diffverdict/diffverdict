@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="210" viewBox="0 0 1000 210" role="img" aria-label="PASS, REVIEW and FAIL">
+<title>PASS, REVIEW and FAIL</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<rect width="1000" height="210" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="30" y="40" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" font-weight="bold" text-anchor="start">Three possible answers</text>
+<rect x="30" y="60" width="300" height="126" rx="10" fill="#dafbe1" stroke="#1a7f37"/>
+<text x="48" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#1a7f37" font-weight="bold" text-anchor="start">PASS</text>
+<text x="48" y="120" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">Safe to merge on the evidence.</text>
+<text x="48" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">Check is green.</text>
+<text x="48" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">Exit code 0.</text>
+<rect x="350" y="60" width="300" height="126" rx="10" fill="#fff8c5" stroke="#9a6700"/>
+<text x="368" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#9a6700" font-weight="bold" text-anchor="start">REVIEW</text>
+<text x="368" y="120" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">A human should look first.</text>
+<text x="368" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">Green with a warning (or red</text>
+<text x="368" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">with fail-on: review). Exit 0/2.</text>
+<rect x="670" y="60" width="300" height="126" rx="10" fill="#ffebe9" stroke="#cf222e"/>
+<text x="688" y="92" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="18" fill="#cf222e" font-weight="bold" text-anchor="start">FAIL</text>
+<text x="688" y="120" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">Blocking or critical finding,</text>
+<text x="688" y="142" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">or a very low score.</text>
+<text x="688" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14" fill="#1f2328" font-weight="normal" text-anchor="start">Check is red. Exit code 1.</text>
+</svg>

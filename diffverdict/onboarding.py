@@ -117,6 +117,11 @@ def _github_workflow(hosted: bool, gitea: bool) -> str:
                "          DIFFVERDICT_SERVER: ${{ vars.DIFFVERDICT_SERVER }}\n"
                "          DIFFVERDICT_API_KEY: ${{ secrets.DIFFVERDICT_API_KEY }}\n")
     head = "# Written by `diffverdict init`." + (" Gitea / Forgejo run GitHub-style workflows." if gitea else "")
+    # Forgejo resolves a short `uses: owner/repo` against its own action mirror (data.forgejo.org), which
+    # doesn't carry the action; a full URL works on Gitea and Forgejo alike.
+    action = f"https://github.com/{ACTION_REF}" if gitea else ACTION_REF
+    runs_on = ("ubuntu-latest   # a label your runner has; its image needs python3 (3.11+) and git"
+               if gitea else "ubuntu-latest")
     return f"""{head}
 # Gates every pull request: one PR comment kept up to date, annotations on the changed lines,
 # and a red check on FAIL. Options: {REPO_URL}/blob/main/docs/integrations.md#github-actions
@@ -129,12 +134,12 @@ permissions:
 
 jobs:
   diffverdict:
-    runs-on: ubuntu-latest
+    runs-on: {runs_on}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0  # DiffVerdict diffs base...head, so it needs the history
-      - uses: {ACTION_REF}
+      - uses: {action}
         with:
           fail-on: fail   # fail | review | never
 {env}"""
@@ -437,6 +442,13 @@ def cmd_init(a: argparse.Namespace) -> int:
     root = Path(gitutil.toplevel(repo))
     if a.platform == "auto":
         platform, why = detect_setup(root)
+        if platform is None and a.hooks:
+            # local checks only (no CI yet): the hooks need no platform, so install them instead of refusing
+            print(f"DiffVerdict {__version__}: installing git hooks only (no CI found; "
+                  f"`diffverdict init --platform <ci>` sets up one of {', '.join(INIT_PLATFORMS)} later)\n")
+            for line in install_hooks(root, a.force, a.dry_run):
+                print(f"  {line}")
+            return 0
         if platform is None:
             print(f"diffverdict init: {why}: one of {', '.join(INIT_PLATFORMS)}", file=sys.stderr)
             return 2

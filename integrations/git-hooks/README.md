@@ -1,0 +1,70 @@
+# DiffVerdict as git hooks (pre-commit and pre-push)
+
+Catch problems on your own machine before they reach a pull request: a **pre-commit** hook reviews the
+staged changes, a **pre-push** hook reviews every commit being pushed. Only FAIL stops the commit or
+push; REVIEW prints the report and lets it through. Everything runs locally. Works on its own or next to
+any CI integration.
+
+<p align="center"><img src="../../docs/images/flow-git-hooks.svg" alt="git commit and git push run DiffVerdict locally" width="100%"></p>
+
+**Time:** 2 minutes. **You need:** Python 3.11+ and git. **No account needed.**
+
+## Option A: plain git hooks
+
+```bash
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+cd your-repository
+diffverdict init --hooks
+```
+
+This installs `.git/hooks/pre-commit` and `.git/hooks/pre-push`. Hooks you already have are never
+overwritten; `init` prints the line to add to them instead.
+
+## Option B: the pre-commit framework
+
+If the repository uses [pre-commit](https://pre-commit.com), add to `.pre-commit-config.yaml`:
+
+```yaml
+repos:
+  - repo: https://github.com/diffverdict/diffverdict
+    rev: v7.3.0
+    hooks:
+      - id: diffverdict            # every commit: the staged changes
+      - id: diffverdict-push       # every push: all commits being pushed
+```
+
+then:
+
+```bash
+pre-commit install
+pre-commit install --hook-type pre-push
+```
+
+pre-commit builds its own environment for the hook, so nothing else needs installing. To block on
+REVIEW too, add `args: [--fail-on, review]` under a hook.
+
+## Check it worked
+
+Stage something DiffVerdict blocks on, for example a reply pasted from a chat assistant into source code:
+
+```bash
+printf 'Sure! Here is the updated code:\n\nprint("hi")\n' > app.py
+git add app.py && git commit -m "Add app"
+```
+
+The commit is stopped with **FAIL**, the finding (*Chat-assistant text pasted into source*) and its fix.
+Delete the first line and the commit goes through.
+
+## Everyday use
+
+* Skip the check once: `DIFFVERDICT_HOOK_DISABLE=1 git commit …` (or `git commit --no-verify`).
+* Review a whole branch by hand: `diffverdict review --git main..HEAD`.
+* Tune the rules in `diffverdict.toml` at the repository root ([reference](../../diffverdict.toml)).
+
+## Remove
+
+Plain hooks: delete `.git/hooks/pre-commit` and `.git/hooks/pre-push` (or the DiffVerdict line in them).
+pre-commit: remove the entries from `.pre-commit-config.yaml` and run `pre-commit install` again.
+
+More: [docs/integrations.md#pre-commit-and-git-hooks](../../docs/integrations.md#pre-commit-and-git-hooks) ·
+[how DiffVerdict decides](../../docs/how-it-works.md)
