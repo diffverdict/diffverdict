@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="290" viewBox="0 0 1100 290" role="img" aria-label="DiffVerdict on your machine (git hooks)">
+<title>DiffVerdict on your machine (git hooks)</title>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#59636e"/></marker></defs>
+<rect width="1100" height="290" rx="12" fill="#ffffff" stroke="#d0d7de"/>
+<text x="30" y="40" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="20" fill="#1f2328" font-weight="bold" text-anchor="start">DiffVerdict on your machine (git hooks)</text>
+<rect x="30.0" y="62" width="328.0" height="136" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+<circle cx="54.0" cy="88" r="13" fill="#0969da"/>
+<text x="54.0" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">1</text>
+<text x="76.0" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" font-weight="bold" text-anchor="start">git commit</text>
+<text x="48.0" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">pre-commit hook:</text>
+<text x="48.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">the staged changes</text>
+<line x1="360.0" y1="130" x2="384.0" y2="130" stroke="#59636e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="386.0" y="62" width="328.0" height="136" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+<circle cx="410.0" cy="88" r="13" fill="#0969da"/>
+<text x="410.0" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">2</text>
+<text x="432.0" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" font-weight="bold" text-anchor="start">git push</text>
+<text x="404.0" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">pre-push hook: every</text>
+<text x="404.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">commit being pushed</text>
+<line x1="716.0" y1="130" x2="740.0" y2="130" stroke="#59636e" stroke-width="2" marker-end="url(#a)"/>
+<rect x="742.0" y="62" width="328.0" height="136" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+<circle cx="766.0" cy="88" r="13" fill="#0969da"/>
+<text x="766.0" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#ffffff" font-weight="bold" text-anchor="middle">3</text>
+<text x="788.0" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" fill="#1f2328" font-weight="bold" text-anchor="start">Review</text>
+<text x="760.0" y="124" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">runs locally,</text>
+<text x="760.0" y="146" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">nothing leaves the machine</text>
+<rect x="30" y="216" width="1040" height="54" rx="10" fill="#f6f8fa" stroke="#d0d7de"/>
+<rect x="46" y="230" width="70" height="26" rx="13" fill="#ffebe9" stroke="#cf222e"/><text x="81.0" y="247.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#cf222e" font-weight="bold" text-anchor="middle">FAIL</text>
+<text x="126" y="248" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">the commit or push is stopped, with the findings</text>
+<rect x="580" y="230" width="84" height="26" rx="13" fill="#fff8c5" stroke="#9a6700"/><text x="622.0" y="247.0" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#9a6700" font-weight="bold" text-anchor="middle">REVIEW</text>
+<text x="674" y="248" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" fill="#1f2328" font-weight="normal" text-anchor="start">report printed, commit goes ahead</text>
+</svg>

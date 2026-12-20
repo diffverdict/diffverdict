@@ -1,7 +1,7 @@
 # DiffVerdict Cloud
 
 DiffVerdict Cloud is the hosted service at [diffverdict.com](https://diffverdict.com), built on the
-open-source engine in this repository. The engine, CLI and every CI integration stay free and work
+open-source engine in this repository. It is opening soon: sign-up will be at diffverdict.com. The engine, CLI and every CI integration stay free and work
 without it; Cloud adds what a team needs once several repositories share one gate:
 
 * **Central policy per project** that a pull request can't loosen (a PR can't edit its own

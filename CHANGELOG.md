@@ -3,6 +3,17 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## Unreleased
+
+- **`diffverdict init --hooks` works without CI.** In a repository with no CI config and no recognisable
+  remote it now installs the git hooks alone, instead of asking for a `--platform`.
+- **Gitea / Forgejo: the action by full URL.** `init --platform gitea` writes
+  `uses: https://github.com/diffverdict/action@v7`, because Forgejo resolves short action names against its
+  own mirror, where the action isn't.
+- **Integration guides.** A step-by-step README for every integration in [integrations/](integrations/README.md),
+  [docs/how-it-works.md](docs/how-it-works.md) with diagrams and an example report, and the claude.ai skill
+  as a download on each release.
+
 ## 7.3.0: first public release
 
 The first release published in the [diffverdict](https://github.com/diffverdict) organization,

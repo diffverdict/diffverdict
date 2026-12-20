@@ -1,0 +1,29 @@
+# Runs the *published* action (diffverdict/action@v7) on every pull request, the way users do, so a
+# broken release of the action or of its engine tag shows up here first. ci.yml covers the local
+# action.yml (`uses: ./`) and posts the PR comment; this job stays quiet and only checks the outputs.
+name: action-smoke
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  published-action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: diffverdict/action@v7
+        id: gate
+        with:
+          fail-on: never
+          comment: false
+          annotations: false
+      - name: The action produced a verdict
+        env:
+          DECISION: ${{ steps.gate.outputs.decision }}
+          SCORE: ${{ steps.gate.outputs.score }}
+        run: |
+          echo "published action decided: $DECISION ($SCORE)"
+          case "$DECISION" in pass|review|fail) ;; *) echo "::error::no decision from diffverdict/action@v7"; exit 1 ;; esac

@@ -296,6 +296,9 @@ the findings show under **Tests**.
    diffverdict init --platform gitea
    ```
    It writes `.gitea/workflows/diffverdict.yml`, or `.forgejo/workflows/…` if you use that folder.
+   The file uses the action by full URL (`uses: https://github.com/diffverdict/action@v7`), which works
+   on Gitea and Forgejo alike. If your runner has no `ubuntu-latest` label, change `runs-on` to one it
+   has; its image needs `python3` (3.11+) and `git`.
 2. Enable Actions for the repository: **Settings → Repository → Actions**.
 3. Commit, push to a new branch, and open a pull request.
 4. In the branch protection rule for your main branch, make **diffverdict** a required status check.
@@ -409,18 +412,13 @@ Ask your assistant "is this branch safe to merge?" and it runs DiffVerdict.
 
 Paste or upload a diff in a chat and ask whether it's safe to merge.
 
-**Time:** 5 minutes. **You need:** a claude.ai plan with code execution, and git, Python 3.11+ and
-`make` on your computer, to build the skill once.
+**Time:** 3 minutes. **You need:** a claude.ai plan with code execution.
 
-1. Get the DiffVerdict source and build the skill:
-   ```bash
-   git clone https://github.com/diffverdict/diffverdict.git
-   cd DiffVerdict
-   make skill
-   ```
-   This creates `dist/diffverdict-skill.zip`.
+1. Download [`diffverdict-skill.zip`](https://github.com/diffverdict/diffverdict/releases/latest/download/diffverdict-skill.zip)
+   from the latest release. (Or build it yourself: `git clone https://github.com/diffverdict/diffverdict.git`,
+   `cd diffverdict`, `make skill`; it lands in `dist/`.)
 2. In claude.ai, open **Settings → Capabilities**. Make sure code execution is on, then upload the zip
-   under **Skills**.
+   under **Skills**. Details: [integrations/claude-ai-skill](../integrations/claude-ai-skill/README.md).
 
 **Check it worked:** in a new chat, paste the output of `git diff main...my-branch` and ask *"Is this
 safe to merge?"*. Claude runs DiffVerdict in its sandbox and replies with the verdict and findings.
@@ -492,7 +490,7 @@ diffverdict doctor
 ```
 
 ```text
-DiffVerdict 7.2.0 doctor
+DiffVerdict 7.3.0 doctor
   [ok  ] Python 3.12
   [ok  ] git repository /home/me/shop
   [ok  ] no diffverdict.toml: using the built-in defaults

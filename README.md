@@ -8,10 +8,19 @@
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776ab">
   <img alt="Dependencies: none" src="https://img.shields.io/badge/dependencies-none-2ea043">
-  <a href="https://github.com/marketplace/actions/diffverdict-pr-gate"><img alt="GitHub Marketplace" src="https://img.shields.io/badge/marketplace-diffverdict-6f42c1?logo=github"></a>
+  <a href="https://github.com/diffverdict/action"><img alt="GitHub Action: diffverdict/action@v7" src="https://img.shields.io/badge/action-diffverdict%2Faction%40v7-6f42c1?logo=github"></a>
 </p>
 
 # DiffVerdict
+
+<p align="center">
+  <b><a href="integrations/README.md">Set it up</a></b> ·
+  <b><a href="docs/how-it-works.md">How it works</a></b> ·
+  <a href="docs/tutorial.md">Tutorial</a> ·
+  <a href="docs/integrations.md">Reference</a> ·
+  <a href="benchmark/REPORT.md">Accuracy</a> ·
+  <a href="https://diffverdict.com">DiffVerdict Cloud</a>
+</p>
 
 A pillar-based, risk-aware **pull request review gate**. Give it a diff plus the PR title and
 description. It scores the change on six pillars (plus optional agent-eval and LLM-review pillars), applies explicit gates, and returns
@@ -59,7 +68,12 @@ jobs:
       - uses: diffverdict/action@v7
 ```
 
-Then make the `diffverdict` check required (Settings → Rules) so a FAIL blocks the merge. Or run `diffverdict init`, which writes this file for you. Every other CI is below.
+Then make the `diffverdict` check required (Settings → Rules) so a FAIL blocks the merge. Or run `diffverdict init`, which writes this file for you.
+
+**GitLab, Bitbucket, Azure DevOps, Jenkins, CircleCI, Gitea, git hooks, Claude Code, MCP clients and claude.ai:**
+one step-by-step guide each in **[integrations/](integrations/README.md)**. No account is needed for any of them.
+
+<p align="center"><img src="docs/images/how-it-works.svg" alt="How DiffVerdict reviews a pull request" width="100%"></p>
 
 <p align="center"><img src="assets/web-ui.png" alt="The DiffVerdict web UI reviewing a pull request" width="90%"></p>
 
@@ -69,24 +83,26 @@ Everything in this repository is free and open source (Apache-2.0) and runs on y
 **DiffVerdict Cloud** ([diffverdict.com](https://diffverdict.com)) is the hosted service on top of it:
 central per-project policies a pull request can't loosen, waivers with expiry dates, review history and
 analytics (AI-assisted vs human-written changes), signed webhooks and Slack alerts, README badges, SSO and
-an audit log. Point any integration below at it with `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY`; see
-[docs/platform.md](docs/platform.md).
+an audit log. It is opening soon; sign-up will be at [diffverdict.com](https://diffverdict.com). Point any
+integration below at it with `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY`; see [docs/platform.md](docs/platform.md).
 
 ## Integrations
 
-| Tool | Plugin |
-|---|---|
-| GitHub Actions | `uses: diffverdict/action@v7`: required check, PR comment, inline annotations, SARIF |
-| GitLab CI | `include:` template: MR note, Code Quality widget, REVIEW shows orange |
-| Bitbucket Pipelines | step: PR comment, Code Insights report and annotations, Tests tab |
-| Azure Pipelines | step template: PR thread that resolves itself, build issues, Tests tab, output variables |
-| Jenkins | shared-library step `diffverdict()`: REVIEW marks the build unstable; JUnit, Warnings NG |
-| CircleCI | orb `diffverdict/review` |
-| Gitea / Forgejo Actions | the GitHub Action, commenting through the Gitea API |
-| pre-commit / git hooks | `diffverdict` (staged changes) and `diffverdict-push` hooks |
-| reviewdog | `--format rdjson`: inline comments anywhere reviewdog runs, Gerrit included |
-| Claude Code, Claude Desktop, claude.ai | plugin (skill + MCP tools + push gate), MCP server, skill |
-| Hosted platform | any of the above with `DIFFVERDICT_SERVER` + `DIFFVERDICT_API_KEY`; REST API, webhooks, Slack, badges |
+| Tool | What you get | Step-by-step guide |
+|---|---|---|
+| GitHub Actions | `uses: diffverdict/action@v7`: required check, PR comment, inline annotations, SARIF | [integrations/github](integrations/github/README.md) |
+| GitLab CI | `include:` template: MR note, Code Quality widget, REVIEW shows orange | [integrations/gitlab](integrations/gitlab/README.md) |
+| Bitbucket Pipelines | step: PR comment, Code Insights report and annotations, Tests tab | [integrations/bitbucket](integrations/bitbucket/README.md) |
+| Azure Pipelines | pipeline or step template: PR thread that resolves itself, build issues, Tests tab, output variables | [integrations/azure-devops](integrations/azure-devops/README.md) |
+| Jenkins | shared-library step `diffverdict()`: REVIEW marks the build unstable; JUnit, Warnings NG | [integrations/jenkins](integrations/jenkins/README.md) |
+| CircleCI | a plain job (or the orb `diffverdict/review`): Tests tab, artifacts, PR comment | [integrations/circleci](integrations/circleci/README.md) |
+| Gitea / Forgejo Actions | the GitHub Action, commenting through the Gitea API | [integrations/gitea](integrations/gitea/README.md) |
+| pre-commit / git hooks | `diffverdict` (staged changes) and `diffverdict-push` hooks | [integrations/git-hooks](integrations/git-hooks/README.md) |
+| reviewdog | `--format rdjson`: inline comments anywhere reviewdog runs, Gerrit included | [docs/integrations.md](docs/integrations.md#reviewdog) |
+| Claude Code | plugin: `/diffverdict:review` skill, MCP tools, push gate | [integrations/claude-code](integrations/claude-code/README.md) |
+| Claude Desktop, Cursor, VS Code | MCP server (`diffverdict mcp`) | [integrations/mcp](integrations/mcp/README.md) |
+| claude.ai | skill: [download the zip](https://github.com/diffverdict/diffverdict/releases/latest/download/diffverdict-skill.zip) | [integrations/claude-ai-skill](integrations/claude-ai-skill/README.md) |
+| Hosted platform | any of the above with `DIFFVERDICT_SERVER` + `DIFFVERDICT_API_KEY`; REST API, webhooks, Slack, badges | [docs/platform.md](docs/platform.md) |
 
 Set it up in two commands, from the repository you want to gate:
 
@@ -96,6 +112,7 @@ diffverdict init      # detects your CI, writes the pipeline file, lists what's 
 diffverdict doctor    # checks the setup here or inside a CI job, with a fix for each problem
 ```
 
+How a verdict is reached, in one page with diagrams: **[docs/how-it-works.md](docs/how-it-works.md)**.
 New to it? The **[step-by-step tutorial](docs/tutorial.md)** walks through every integration, one click at a
 time. Full reference: **[docs/integrations.md](docs/integrations.md)**.
 

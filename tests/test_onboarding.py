@@ -78,7 +78,8 @@ class DetectionTests(unittest.TestCase):
 class InitTests(unittest.TestCase):
     EXPECT = {   # platform -> (file init writes in an empty repo, text it must contain)
         "github": (".github/workflows/diffverdict.yml", f"uses: {onboarding.ACTION_REF}"),
-        "gitea": (".gitea/workflows/diffverdict.yml", f"uses: {onboarding.ACTION_REF}"),
+        # full URL: Forgejo resolves short action names against its own mirror, not github.com
+        "gitea": (".gitea/workflows/diffverdict.yml", f"uses: https://github.com/{onboarding.ACTION_REF}"),
         "gitlab": (".gitlab-ci.yml", f"{onboarding.RAW_URL}/integrations/gitlab/diffverdict.gitlab-ci.yml"),
         "bitbucket": ("bitbucket-pipelines.yml", "diffverdict ci --platform bitbucket"),
         "azure": (".azure-pipelines/diffverdict.yml", "-m diffverdict ci --platform azure"),
@@ -191,6 +192,19 @@ class HookTests(unittest.TestCase):
         allowed = subprocess.run(["git", "-C", d, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "x"],
                                  capture_output=True, text=True, env={**env, "DIFFVERDICT_HOOK_DISABLE": "1"})
         self.assertEqual(allowed.returncode, 0, allowed.stderr)
+
+    def test_hooks_without_any_ci(self):
+        """`init --hooks` in a repository with no CI and no known remote installs the hooks alone."""
+        d = empty_repo()
+        code, out, err = run(["init", "--hooks", "--repo", str(d)])
+        self.assertEqual(code, 0, err)
+        self.assertIn("git hooks only", out)
+        self.assertTrue(os.access(d / ".git/hooks/pre-commit", os.X_OK))
+        self.assertTrue(os.access(d / ".git/hooks/pre-push", os.X_OK))
+        self.assertEqual(sorted(p.name for p in d.iterdir() if p.name != ".git"), [])   # no CI file written
+        code, _, err = run(["init", "--repo", str(d)])     # without --hooks it still asks for a platform
+        self.assertEqual(code, 2)
+        self.assertIn("--platform", err)
 
     def test_foreign_hooks_and_pre_commit_users(self):
         d = empty_repo()
