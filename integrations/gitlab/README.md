@@ -18,11 +18,11 @@ Add this to your `.gitlab-ci.yml` (create the file if you have none):
 stages: [test]        # if your file already has stages:, just make sure `test` is in it
 
 include:
-  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.1/integrations/gitlab/diffverdict.gitlab-ci.yml
 ```
 
 If the file already has an `include:` list, add only the `- remote: …` line to it. That's all the
-configuration: the job uses `python:3.12`, installs DiffVerdict v7.3.0 from GitHub and runs only in merge
+configuration: the job uses `python:3.12`, installs DiffVerdict v7.3.1 from GitHub and runs only in merge
 request pipelines. (`diffverdict init` in your repository writes or prints exactly this.)
 
 > **Runners without internet access** (self-managed, locked down): copy this repository to

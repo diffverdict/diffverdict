@@ -3,7 +3,7 @@
 #
 #   repos:
 #     - repo: https://github.com/diffverdict/diffverdict
-#       rev: v7.3.0
+#       rev: v7.3.1
 #       hooks:
 #         - id: diffverdict            # every commit: the staged changes
 #         - id: diffverdict-push       # every push: all commits being pushed (install with

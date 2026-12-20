@@ -16,7 +16,7 @@
 # builds" (and, on Premium, "No failed Code Insights reports").
 #
 # Where DiffVerdict comes from, in this order: the repository variable DIFFVERDICT_SOURCE (a pip spec),
-# a vendored copy at DIFFVERDICT_PATH (default tools/diffverdict), or else git+https://github.com/diffverdict/diffverdict.git@v7.3.0.
+# a vendored copy at DIFFVERDICT_PATH (default tools/diffverdict), or else git+https://github.com/diffverdict/diffverdict.git@v7.3.1.
 
 definitions:
   steps:
@@ -33,7 +33,7 @@ definitions:
             elif [ -d "$vendored/diffverdict" ]; then
               export PYTHONPATH="$vendored"
             else
-              pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+              pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
             fi
           - git fetch --no-tags origin "+refs/heads/$BITBUCKET_PR_DESTINATION_BRANCH:refs/remotes/origin/$BITBUCKET_PR_DESTINATION_BRANCH"
           - >-

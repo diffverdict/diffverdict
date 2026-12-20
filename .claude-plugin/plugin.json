@@ -1,6 +1,6 @@
 {
   "name": "diffverdict",
-  "version": "7.3.0",
+  "version": "7.3.1",
   "description": "DiffVerdict PR gate for Claude Code: a /diffverdict:review skill, MCP tools (review_diff, review_git) and a hook that stops pushes and PRs that DiffVerdict would fail.",
   "author": { "name": "DiffVerdict", "url": "https://diffverdict.com" },
   "homepage": "https://github.com/diffverdict/diffverdict/tree/main/integrations/claude-code",

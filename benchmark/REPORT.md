@@ -562,10 +562,11 @@ not correctness.
 
 ## v7.4: dependency checks, provenance, rule modes
 
-v7.4 adds features rather than tuning detection (unreleased: the engine still reports 7.3.0 until the next
-release). Only one of them can change a decision with the default configuration: the dependency checks in the
-security pillar (`diffverdict/deps.py`). AI provenance never gates, and rule modes and observe mode are opt-in
-configuration (`docs/decisions/0008-rule-modes-and-observe.md`).
+v7.4 adds features rather than tuning detection. "v7.4" names the measurement; the code shipped in the
+7.3.0 release (the first public one), and 7.3.1 leaves the engine's decisions unchanged. Only one of the
+features can change a decision with the default configuration: the dependency checks in the security pillar
+(`diffverdict/deps.py`). AI provenance never gates, and rule modes and observe mode are opt-in configuration
+(`docs/decisions/0008-rule-modes-and-observe.md`).
 
 | Change | Why (evidence) |
 |---|---|

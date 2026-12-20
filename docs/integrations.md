@@ -33,7 +33,7 @@ which the repository can't change.
 In the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
 diffverdict init
 ```
 
@@ -76,7 +76,7 @@ at `doctor` too.
 The templates need nothing installed: with no other setting they install the release they were
 written for. To control where DiffVerdict comes from instead:
 
-* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"`
+* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"`
   gives you a `diffverdict` command. Set `DIFFVERDICT_SOURCE` (GitLab, Bitbucket, the generated Azure
   and CircleCI files), `diffverdictSource` (Azure template), `source` (Jenkins, CircleCI orb) to another
   pip spec.
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: diffverdict/action@v7     # or @v7.3.0 to freeze it, or ./tools/diffverdict when vendored
+      - uses: diffverdict/action@v7     # or @v7.3.1 to freeze it, or ./tools/diffverdict when vendored
 ```
 
 Then make the `diffverdict` check **required** (Settings → Rules, or Branch protection). Otherwise a
@@ -140,7 +140,7 @@ Include the template. Nothing else is required (full example: [examples/gitlab-c
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.1/integrations/gitlab/diffverdict.gitlab-ci.yml
   # vendored copy instead: - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
 ```
 
@@ -236,19 +236,19 @@ pipeline {
   reads the full description from there and posts one comment.
 * Other options: `path`/`source` (where DiffVerdict comes from; by default the library's release is
   pip-installed), `base` (outside PR builds), `args`. Pin the library's default version to a tag, e.g.
-  `v7.3.0`, so the step and the DiffVerdict it installs match.
+  `v7.3.1`, so the step and the DiffVerdict it installs match.
 
 ## CircleCI
 
 `diffverdict init` writes a plain job, no orb needed. To use the orb
 [integrations/circleci/orb.yml](../integrations/circleci/orb.yml) instead, publish it under your
-namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.3.0`) or inline it,
+namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.3.1`) or inline it,
 then:
 
 ```yaml
 version: 2.1
 orbs:
-  diffverdict: <ns>/diffverdict@7.3.0
+  diffverdict: <ns>/diffverdict@7.3.1
 workflows:
   pr:
     jobs:
@@ -315,7 +315,7 @@ This repository is a [pre-commit](https://pre-commit.com) hook repository:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.3.0
+    rev: v7.3.1
     hooks:
       - id: diffverdict          # on commit: the staged changes
       - id: diffverdict-push     # on push: every commit being pushed

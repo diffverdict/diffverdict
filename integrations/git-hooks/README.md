@@ -12,7 +12,7 @@ any CI integration.
 ## Option A: plain git hooks
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
 cd your-repository
 diffverdict init --hooks
 ```
@@ -27,7 +27,7 @@ If the repository uses [pre-commit](https://pre-commit.com), add to `.pre-commit
 ```yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.3.0
+    rev: v7.3.1
     hooks:
       - id: diffverdict            # every commit: the staged changes
       - id: diffverdict-push       # every push: all commits being pushed

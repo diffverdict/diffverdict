@@ -3,7 +3,9 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
-## Unreleased
+## 7.3.1
+
+Fixes for `diffverdict init` and step-by-step guides; the engine's decisions are unchanged.
 
 - **`diffverdict init --hooks` works without CI.** In a repository with no CI config and no recognisable
   remote it now installs the git hooks alone, instead of asking for a `--platform`.

@@ -26,7 +26,7 @@ Every finding says what is wrong, where, and how to fix it.
 **Step 1. Install DiffVerdict.**
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
 ```
 
 This gives you a `diffverdict` command. It has no dependencies.
@@ -41,7 +41,7 @@ diffverdict review --git origin/main...HEAD
 Use your main branch's name if it isn't `main`. You get a report like this one:
 
 ```text
-DiffVerdict review  v7.3.0
+DiffVerdict review  v7.3.1
 Decision : FAIL   Score: 86.2/100   Risk: LOW   (pass ≥ 75, review ≥ 55)
 Changes  : 1 files, +3 −0   ·  defect risk 1% (low)
 
@@ -157,7 +157,7 @@ instead of a new one appearing.
    - **If you already have one**, it prints two lines to add to it:
      ```yaml
      include:
-       - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+       - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.1/integrations/gitlab/diffverdict.gitlab-ci.yml
      ```
      If your file already has an `include:` list, add the `- remote: …` line to it. If it has a
      `stages:` list, make sure `test` is in it.
@@ -235,7 +235,7 @@ your repository.
 1. **Add the DiffVerdict library (once per Jenkins):** **Manage Jenkins → System → Global Pipeline
    Libraries → Add**.
    - Name: `diffverdict`
-   - Default version: `v7.3.0`
+   - Default version: `v7.3.1`
    - Retrieval method: **Modern SCM → Git**, project repository `https://github.com/diffverdict/diffverdict.git`
    - Library Path: `integrations/jenkins/`
    - **Save.**
@@ -331,7 +331,7 @@ Catch problems before you even push. This works alongside any CI above, or on it
   ```yaml
   repos:
     - repo: https://github.com/diffverdict/diffverdict
-      rev: v7.3.0
+      rev: v7.3.1
       hooks:
         - id: diffverdict
         - id: diffverdict-push
@@ -462,7 +462,7 @@ and the review shows up in the dashboard.
 
 Buildkite, TeamCity, Drone, Woodpecker, Travis…: anything that can run a command and read its exit code.
 
-1. Install DiffVerdict in the job: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"`.
+1. Install DiffVerdict in the job: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"`.
 2. Make sure the job has the full git history (no shallow clone), including your main branch.
 3. Run:
    ```bash
@@ -490,7 +490,7 @@ diffverdict doctor
 ```
 
 ```text
-DiffVerdict 7.3.0 doctor
+DiffVerdict 7.3.1 doctor
   [ok  ] Python 3.12
   [ok  ] git repository /home/me/shop
   [ok  ] no diffverdict.toml: using the built-in defaults

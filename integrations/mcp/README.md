@@ -20,7 +20,7 @@ and findings.
 ### 1. Install DiffVerdict and find its path
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
 which diffverdict          # Windows: where diffverdict
 ```
 

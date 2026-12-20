@@ -18,7 +18,7 @@ repository, and a Unix agent with `git` and Python 3.11+. **No account needed.**
 | Field | Value |
 |---|---|
 | Name | `diffverdict` |
-| Default version | `v7.3.0` |
+| Default version | `v7.3.1` |
 | Retrieval method | **Modern SCM → Git** |
 | Project repository | `https://github.com/diffverdict/diffverdict.git` |
 | Library Path | `integrations/jenkins/` |

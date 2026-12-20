@@ -3,11 +3,11 @@
 # Include it from your .gitlab-ci.yml (or run `diffverdict init`, which writes this for you):
 #
 #   include:
-#     - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+#     - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.3.1/integrations/gitlab/diffverdict.gitlab-ci.yml
 #
 # Nothing else is required. DiffVerdict comes from, in this order: DIFFVERDICT_SOURCE (a pip spec), a
 # vendored copy at DIFFVERDICT_PATH (default tools/diffverdict), a `diffverdict` already installed in
-# the image, or else this template's release, git+https://github.com/diffverdict/diffverdict.git@v7.3.0.
+# the image, or else this template's release, git+https://github.com/diffverdict/diffverdict.git@v7.3.1.
 #
 # Merge request note: add a project access token (role Reporter or higher, scope `api`) as a masked
 # CI/CD variable named DIFFVERDICT_GITLAB_TOKEN. Without it the job still gates and publishes the
@@ -43,7 +43,7 @@ diffverdict:
       elif [ -d "$vendored/diffverdict" ]; then
         export PYTHONPATH="$vendored${PYTHONPATH:+:$PYTHONPATH}"
       elif ! python3 -P -c "import diffverdict" 2>/dev/null; then
-        pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.0"
+        pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
       fi
     - |
       set --   # extra diffverdict flags are collected in "$@"
