@@ -1,0 +1,8 @@
+{
+  "title": "fix: Replace count with for_each in additional_many policy attachment",
+  "description": "`number_of_policies` had to be kept in sync with `policies` by hand, and a plan failed when the list was computed. Switch to for_each over the policy ARNs so the count is derived. Also renames the log group resource to match the other modules.",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.5: from terraform-aws-modules/terraform-aws-lambda#738 (never merged). count \u2192 for_each changes every attachment's address and the log group is renamed, both without `moved` blocks: the next apply destroys and recreates them. Removing `number_of_policies` also breaks callers."
+}

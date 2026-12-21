@@ -46,7 +46,12 @@ class AIHygienePillar(Pillar):
                 t = l.text
                 if ctx.is_moved(t, moved):
                     continue
-                if CHAT_LEAK.search(t):
+                leak = CHAT_LEAK.search(t)
+                # v7.5: a markdown fence inside a YAML/JSON value (cloudposse's README.yaml, issue templates) is
+                # documentation, not a pasted chat; in code files it still is
+                if leak and leak.group(0).strip() == "```" and not ctx.is_code(f.path):
+                    leak = None
+                if leak:
                     F.append(self.finding("AI-CHAT-LEAK", Severity.HIGH,
                                           "Chat-assistant text pasted into source.", file=f.path,
                                           line=l.number, evidence=t.strip()[:120], blocking=True,

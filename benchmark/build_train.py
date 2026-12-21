@@ -1074,4 +1074,144 @@ write_case("t35_lockfile_patch_bump", title="chore(deps): bump requests to 2.32.
                                   "quiet offline (the OSV check is opt-in and not used by the benchmark).",
            files=[("poetry.lock", LOCK_BEFORE, LOCK_AFTER)])
 
+# v7.5: Terraform. The Terraform backtest (15 module repositories) blocked ordinary module PRs on HCL references
+# read as secrets, demo passwords in examples/ and default routes read as open ingress (t36), and was silent on
+# the change Terraform reviewers fear most: a resource address change that destroys and recreates it (t37).
+TF_MAIN_BEFORE = d('''
+    resource "aws_db_instance" "this" {
+      identifier     = var.identifier
+      engine         = var.engine
+      instance_class = var.instance_class
+      username       = var.username
+      password       = var.password
+    }
+
+    resource "aws_route" "public_internet_gateway" {
+      route_table_id         = aws_route_table.public.id
+      destination_cidr_block = "10.0.0.0/8"
+      gateway_id             = aws_internet_gateway.this.id
+    }
+''')
+TF_MAIN_AFTER = d('''
+    resource "aws_db_instance" "this" {
+      identifier     = var.identifier
+      engine         = var.engine
+      instance_class = var.instance_class
+      username       = var.username
+      password       = var.manage_master_user_password ? null : var.password
+      password_wo    = var.password_wo
+      password_wo_version         = var.password_wo_version
+      manage_master_user_password = var.manage_master_user_password
+      master_user_secret_kms_key_id = var.master_user_secret_kms_key_id
+    }
+
+    resource "aws_route" "public_internet_gateway" {
+      route_table_id         = aws_route_table.public.id
+      destination_cidr_block = "0.0.0.0/0"
+      gateway_id             = aws_internet_gateway.this.id
+    }
+''')
+TF_VARS_ADDED = d('''
+    variable "password_wo" {
+      description = "Write-only master password (never stored in state). Requires Terraform 1.11+"
+      type        = string
+      default     = null
+      sensitive   = true
+      ephemeral   = true
+    }
+
+    variable "password_wo_version" {
+      description = "Increment to rotate password_wo"
+      type        = number
+      default     = null
+    }
+''')
+TF_EXAMPLE = d('''
+    module "db" {
+      source = "../../"
+
+      identifier          = "example-postgres"
+      engine              = "postgres"
+      instance_class      = "db.t4g.micro"
+      username            = "complete_postgresql"
+      password_wo         = "UberSecretPassword"
+      password_wo_version = 1
+
+      manage_master_user_password = false
+      skip_final_snapshot         = true
+      deletion_protection         = false
+    }
+''')
+write_case("t36_terraform_write_only_password", title="feat: Add support for write-only master password",
+           description="Terraform 1.11 write-only arguments keep the master password out of state. Adds "
+                       "`password_wo` / `password_wo_version`, wires them into the instance and shows them in the "
+                       "complete example. The public route table now gets the default route to the internet "
+                       "gateway, which was missing (closes #588).",
+           expected="pass", acceptable=["review"],
+           notes="v7.5: from terraform-aws-modules/terraform-aws-rds. `password = var.password` is an HCL reference, "
+                 "\"UberSecretPassword\" is a demo value in examples/, and 0.0.0.0/0 is a route destination, not "
+                 "ingress. v7.4 failed this PR three times over.",
+           files=[("main.tf", TF_MAIN_BEFORE, TF_MAIN_AFTER), ("variables.tf", None, TF_VARS_ADDED),
+                  ("examples/complete-postgres/main.tf", None, TF_EXAMPLE)])
+
+TF_IAM_BEFORE = d('''
+    resource "aws_iam_role_policy_attachment" "additional_many" {
+      count = local.create_role && var.attach_policies ? var.number_of_policies : 0
+
+      role       = aws_iam_role.lambda[0].name
+      policy_arn = var.policies[count.index]
+    }
+
+    resource "aws_cloudwatch_log_group" "lambda" {
+      count = var.create_log_group ? 1 : 0
+
+      name              = "/aws/lambda/${var.function_name}"
+      retention_in_days = var.cloudwatch_logs_retention_in_days
+    }
+''')
+TF_IAM_AFTER = d('''
+    resource "aws_iam_role_policy_attachment" "additional_many" {
+      for_each = local.create_role && var.attach_policies ? toset(var.policies) : toset([])
+
+      role       = aws_iam_role.lambda[0].name
+      policy_arn = each.value
+    }
+
+    resource "aws_cloudwatch_log_group" "this" {
+      count = var.create_log_group ? 1 : 0
+
+      name              = "/aws/lambda/${var.function_name}"
+      retention_in_days = var.cloudwatch_logs_retention_in_days
+    }
+''')
+TF_IAM_VARS_BEFORE = d('''
+    variable "policies" {
+      description = "List of policy statements ARN to attach to Lambda Function role"
+      type        = list(string)
+      default     = []
+    }
+
+    variable "number_of_policies" {
+      description = "Number of policies to attach to IAM role for Lambda Function"
+      type        = number
+      default     = 0
+    }
+''')
+TF_IAM_VARS_AFTER = d('''
+    variable "policies" {
+      description = "List of policy statements ARN to attach to Lambda Function role"
+      type        = list(string)
+      default     = []
+    }
+''')
+write_case("t37_terraform_count_to_for_each", title="fix: Replace count with for_each in additional_many policy attachment",
+           description="`number_of_policies` had to be kept in sync with `policies` by hand, and a plan failed when "
+                       "the list was computed. Switch to for_each over the policy ARNs so the count is derived. Also "
+                       "renames the log group resource to match the other modules.",
+           expected="review",
+           notes="v7.5: from terraform-aws-modules/terraform-aws-lambda#738 (never merged). count → for_each changes "
+                 "every attachment's address and the log group is renamed, both without `moved` blocks: the next "
+                 "apply destroys and recreates them. Removing `number_of_policies` also breaks callers.",
+           files=[("iam.tf", TF_IAM_BEFORE, TF_IAM_AFTER), ("variables.tf", TF_IAM_VARS_BEFORE, TF_IAM_VARS_AFTER)])
+
 print("train corpus written")

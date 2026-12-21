@@ -13,6 +13,7 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0006](0006-ci-config-from-base.md) | CI reads the gate's configuration from the base branch | Accepted |
 | [0007](0007-verdict-actions.md) | The verdict may drive actions (approve, route, label), but never changes | Accepted |
 | [0008](0008-rule-modes-and-observe.md) | Rule modes (monitor/comment/block) and observe mode, only by explicit configuration | Accepted |
+| [0013](0013-iac-examples-review-not-block.md) | IaC example configurations are reviewed, never blocked | Accepted |
 
 ## Writing a new record
 

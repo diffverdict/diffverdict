@@ -24,7 +24,11 @@ LANG_BY_EXT = {
     ".cljc": "clojure", ".ml": "ocaml", ".mli": "ocaml", ".fs": "fsharp", ".fsx": "fsharp",
     ".pl": "perl", ".pm": "perl", ".t": "perl", ".r": "r", ".jl": "julia", ".nim": "nim", ".cr": "crystal", ".gd": "gdscript",
     ".zsh": "shell", ".fish": "shell", ".ksh": "shell",
+    # v7.5: the rest of the Terraform / OpenTofu family (variable files, Terragrunt, native tests, Packer)
+    ".tfvars": "terraform", ".tofu": "terraform", ".hcl": "terraform",
 }
+# v7.5: templates committed next to real Terraform (`build_github.tf.example`, `terraform.tfvars.example`)
+TF_TEMPLATE = re.compile(r"\.(tf|tfvars|tofu)\.(example|sample|template|tpl|dist)$", re.I)
 
 CODE_LANGS = {"python", "javascript", "typescript", "go", "java", "kotlin", "ruby", "php",
               "rust", "csharp", "c", "cpp", "swift", "shell",
@@ -34,7 +38,8 @@ CODE_LANGS = {"python", "javascript", "typescript", "go", "java", "kotlin", "rub
               "crystal", "gdscript"}
 
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
-             "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock", "uv.lock"}
+             "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock", "uv.lock",
+             ".terraform.lock.hcl"}     # v7.5: provider checksums written by `terraform init`
 
 MANIFESTS = {"package.json", "requirements.txt", "pyproject.toml", "Pipfile", "Cargo.toml",
              "go.mod", "composer.json", "Gemfile", "pom.xml", "build.gradle", "build.gradle.kts"}
@@ -44,6 +49,8 @@ def language(path: str) -> str:
     base = os.path.basename(path)
     if base == "Dockerfile" or base.startswith("Dockerfile."):
         return "dockerfile"
+    if TF_TEMPLATE.search(base):
+        return "terraform"
     return LANG_BY_EXT.get(os.path.splitext(path)[1].lower(), "other")
 
 
@@ -70,7 +77,22 @@ def is_test(path: str) -> bool:
         or re.search(r"_(test|spec)\.(dart|lua|exs|clj|cljs|cljc|jl|nim|cr|zig|ml|r)$", base) is not None
         or re.search(r"(Spec|Suite|Test|Tests)\.(scala|hs|groovy|dart|mm)$", os.path.basename(path)) is not None
         or base.endswith(".tests.ps1") or re.search(r"(^|/)t/.*\.t$", p) is not None
+        # v7.5: Terraform / OpenTofu native tests (`terraform test`)
+        or base.endswith((".tftest.hcl", ".tofutest.hcl"))
     )
+
+
+# v7.5: sample configurations that a module ships for its users to copy (terraform-aws-modules'
+# examples/, aws-ia's patterns/). The Terraform backtest found most false blocks there: demo passwords
+# ("UberSecretPassword"), public subnets and open ingress that the example exists to show.
+EXAMPLE_DIR = re.compile(r"(^|/)(examples?|samples?)/|^patterns/", re.I)
+LIVE_ENV = re.compile(r"(?i)(^|/)(prod|production|live|staging)([/_.\-]|$)")
+
+
+def is_example(path: str) -> bool:
+    """A sample configuration (not deployed by the change itself). Only used for IaC files. A path that also
+    names a live environment (`examples/prod-like/`, `infra/samples/prod.tf`) is not treated as one."""
+    return EXAMPLE_DIR.search(path) is not None and LIVE_ENV.search(path) is None
 
 
 def is_docs(path: str) -> bool:
