@@ -108,10 +108,41 @@ TEST_RELAXED = {"SEC-TLS-OFF", "SEC-DEBUG", "SEC-EVAL", "SEC-DESER", "SEC-CMDI",
                 "SEC-NOSQLI", "SEC-MASS-ASSIGNMENT", "SEC-PROTO-POLLUTION", "SEC-CRYPTO-ECB", "SEC-CRYPTO-STATIC-IV",
                 "SEC-CRYPTO-WEAK-CIPHER", "SEC-COOKIE-FLAGS", "SEC-XXE", "SEC-JWT-WEAK", "SEC-SSRF", "SEC-ZIP-SLIP",
                 "SEC-WEBVIEW", "SEC-PHP-LOOSE-COMPARE",
-                "SEC-XSS"}   # v7: test code and fixture apps do not ship to users (React fixtures/ was blocked)
+                "SEC-XSS",   # v7: test code and fixture apps do not ship to users (React fixtures/ was blocked)
+                # v7.5: IaC under test (`*.tftest.hcl`, fixtures, Terraform snippets in a rule's unit tests) is not
+                # deployed; DiffVerdict's own push gate blocked `acl = "public-read"` inside a Python test string
+                "SEC-PUBLIC-EXPOSURE", "SEC-OPEN-INGRESS", "SEC-INFRA-WEAKENED"}
 PATH_SANITIZER = re.compile(r"basename|secure_filename|realpath|getCanonicalPath|filepath\.(Clean|Base)|normpath|"
                             r"is_relative_to|HasPrefix|startsWith\(|startswith\(|safe_?join|path\.resolve")
 ADMIN_PORTS = {"22", "23", "3389", "3306", "5432", "6379", "27017", "9200", "5601", "11211", "2375"}
+
+# v7.5: Terraform and other IaC. The Terraform backtest (15 module repositories, 546 PRs) sent 16 PRs to FAIL,
+# none for a real problem: HCL references read as secrets, demo passwords in examples/, default routes and
+# egress rules read as open ingress, and public subnets read as public exposure.
+IAC_LANGS = {"terraform", "yaml", "json"}
+# 0.0.0.0/0 as a route destination or in an egress rule is the default route or outbound access, not ingress
+EGRESS_KEY = re.compile(r"(?i)\b(destination(_ipv[46])?_cidr_blocks?|destination_(address_)?prefix(es)?|"
+                        r"dest(ination)?_(ip_)?ranges?|dest_range|next_hop\w*|\w*egress\w*|\w*outbound\w*)\b")
+# an egress-only block or resource (HCL), an egress parent key (YAML), and whole-line attributes of a rule
+EGRESS_BLOCK_HCL = re.compile(r"""(?i)^\s*(dynamic\s+)?["']?(\w*egress\w*|\w*outbound\w*|routes?|route_table\w*)["']?"""
+                              r"""\s*[=:]?\s*[\[{]""")
+EGRESS_RESOURCE = re.compile(r"""resource\s+"(aws_route|aws_vpc_security_group_egress_rule|aws_default_route_table|"""
+                             r'''aws_ec2_transit_gateway_route|google_compute_route|azurerm_route)\w*"''')
+EGRESS_PARENT_YAML = re.compile(r"""(?i)^\s*-?\s*["']?(\w*egress\w*|\w*outbound\w*)["']?\s*:""")
+EGRESS_ATTR = re.compile(r"""(?i)^\s*["']?(type|direction|egress)["']?\s*[=:]\s*["']?(egress|outbound|true)["']?\s*,?\s*$""")
+INBOUND_ATTR = re.compile(r"""(?i)^\s*["']?(type|direction|egress)["']?\s*[=:]\s*["']?(ingress|inbound|false)["']?\s*,?\s*$""")
+SHELL_ASSIGN = re.compile(r"^\s*(export\s+\w+\s*=|[A-Z][A-Z0-9_]*=\S)")
+RESOURCE_HEAD = re.compile(r'''^\s*(resource|module|data)\s+"''')
+# the instance-level public IP switches: how public subnets work, not a leak (review, don't block)
+PUBLIC_IP = re.compile(r"(?i)map_public_ip_on_launch|associate_public_ip_address")
+# a demo credential: the value echoes a word like "password" or "example" ("UberSecretPassword",
+# "SecurePassword123!" in UPGRADE.md, client_secret = "client_secret")
+DEMO_VALUE = re.compile(r"(?i)pass(word|wd|w0rd)|p@ss|secret|changeme|change_me|example|sample|dummy|placeholder|"
+                        r"my[-_]?(token|key)")
+# values of credential-named keys that are settings or references, not credentials: `http_tokens = "required"`
+# (IMDSv2), `secret_string = "arn:aws:secretsmanager:..."`, a KMS alias, a GCP/Azure resource path
+NOT_A_CREDENTIAL = re.compile(r"(?i)^(required|optional|enabled|disabled|true|false|none|auto|default)$|"
+                              r"^(arn:aws[\w-]*:|alias/|projects/|/subscriptions/|organizations/)")
 
 RULES: list[Rule] = [
     # ---- secrets (raw text) ----------------------------------------------------------------
@@ -320,8 +351,9 @@ RULES: list[Rule] = [
       "Docker socket mounted (root on the host)", "Don't mount the Docker socket; use a rootless builder.",
       langs={"yaml", "json", "dockerfile", "shell", "terraform"}, blocking=True),
     R("SEC-INFRA-WEAKENED", r"""(?i)\b(storage_)?encrypted\s*=\s*false|enable_key_rotation\s*=\s*false|"""
-      r"""deletion_protection\s*=\s*false|skip_final_snapshot\s*=\s*true|enable_logging\s*=\s*false|is_logging\s*=\s*false""",
-      Severity.MEDIUM, "Infrastructure safeguard disabled (encryption, key rotation, deletion protection or logging)",
+      r"""deletion_protection\s*=\s*false|skip_final_snapshot\s*=\s*true|enable_logging\s*=\s*false|is_logging\s*=\s*false|"""
+      r'''http_tokens\s*=\s*"optional"''',
+      Severity.MEDIUM, "Infrastructure safeguard disabled (encryption, key rotation, deletion protection, logging or IMDSv2)",
       "Keep encryption, rotation, deletion protection and audit logging on.", langs={"terraform", "yaml", "json"}),
 ]
 
@@ -383,6 +415,11 @@ class SecurityPillar(Pillar):
 
         if rule.kind == "secret":
             value = m.group(m.lastindex) if m.lastindex else m.group(0)
+            lang = ctx.language(f.path)
+            if rule.id == "SEC-SECRET-ASSIGN" and lang == "terraform" and not SHELL_ASSIGN.match(text):
+                # v7.5: an unquoted HCL value is an expression (var.x, local.y, each.value, optional(string));
+                # only a shell-style line (a user_data script in a heredoc) is a literal
+                return None
             if m.group(0) in allow or value in allow or any(a in text for a in allow):
                 return None if is_test else self.finding(
                     rule.id, Severity.LOW, "Documented example credential (not a live secret).",
@@ -396,6 +433,11 @@ class SecurityPillar(Pillar):
                     return self.finding(rule.id, Severity.LOW, "Password hash literal (not a credential)",
                                         file=f.path, line=line.number, evidence=_redact(text))
                 if rule.id == "SEC-SECRET-GENERIC" and _is_reference_name(m.group(1)):
+                    return None
+                if rule.id == "SEC-SECRET-GENERIC" and (_echoes_name(m.group(1), value) or NOT_A_CREDENTIAL.search(value)
+                                                        or (re.search(r"(?i)tokens$", m.group(1))
+                                                            and re.fullmatch(r"[\d_.,]+", value))):
+                    # v7.5: client_secret = "client_secret", http_tokens = "required", an ARN, max_tokens
                     return None
                 ent = ctx.shannon_entropy(value)
                 if is_test:
@@ -412,6 +454,16 @@ class SecurityPillar(Pillar):
                     sev, blocking = Severity.MEDIUM, False
                 elif rule.id == "SEC-CRYPTO-HARDCODED-KEY" and ent < 3.0:
                     sev, blocking = Severity.HIGH, False
+                # v7.5: demo values and IaC example configurations still deserve a look, but they don't block
+                # a demo value is mostly demo words ("UberSecretPassword"); "Password2024Prod!" is a password
+                rest = DEMO_VALUE.sub("", value)
+                if rule.id in {"SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN"} and DEMO_VALUE.search(value) \
+                        and (len(rest) < 6 or (ctx.is_docs(f.path) and not ctx.is_code(f.path) and ent < 4.0)):
+                    sev, blocking = Severity.MEDIUM, False
+                    msg = "Credential-like value that looks like a demo or placeholder"
+                if lang in IAC_LANGS and ctx.is_example(f.path) and blocking:
+                    sev, blocking = Severity.MEDIUM, False
+                    msg += " (in an example configuration)"
             elif is_test and rule.id != "SEC-SECRET-PRIVKEY":
                 sev, blocking = Severity.HIGH, False  # real-looking token in tests: still rotate it
             return self.finding(rule.id, sev, msg, file=f.path, line=line.number, blocking=blocking,
@@ -459,11 +511,23 @@ class SecurityPillar(Pillar):
             if not (web(" ".join(masked[max(0, idx - 3): idx + 1])) or any(web(x) for x in masked)):
                 return None
         if rule.id == "SEC-OPEN-INGRESS":
+            if _egress_context(masked, idx, m.start(), ctx.language(f.path)):
+                return None     # v7.5: a default route or an egress rule
             window = " ".join(masked[max(0, idx - 6): idx + 6])
             ports = set(re.findall(r"(?:from_port|to_port|port|containerPort)\D{0,6}(\d{2,5})", window))
             if ports & ADMIN_PORTS:
                 sev, blocking = Severity.CRITICAL, True
                 msg = f"Administrative port {', '.join(sorted(ports & ADMIN_PORTS))} open to the internet"
+        if rule.id == "SEC-PUBLIC-EXPOSURE" and PUBLIC_IP.search(m.group(0)):
+            sev, blocking = Severity.MEDIUM, False      # v7.5
+            msg = "Instances get public IP addresses: make sure this subnet / instance is meant to be public"
+        if ctx.language(f.path) in IAC_LANGS and ctx.is_example(f.path):
+            # v7.5: a sample configuration for users to copy. Weak defaults there are worth a comment, not a block
+            if rule.id == "SEC-INFRA-WEAKENED":
+                sev = Severity.LOW
+            elif blocking or sev == Severity.CRITICAL:
+                sev, blocking = Severity.HIGH, False
+            msg += " (in an example configuration)"
         if rule.id in {"SEC-DEBUG", "SEC-CORS-ANY", "SEC-ALLOWED-HOSTS-ANY"} and \
                 re.search(r"(?i)(^|[/_.\-])(prod|production|live)([/_.\-]|$)", f.path):
             sev = Severity.CRITICAL if rule.id == "SEC-DEBUG" else Severity.HIGH
@@ -542,6 +606,66 @@ class SecurityPillar(Pillar):
                                         file=f.path))
         out.extend(cfgchecks.config_blocks(self, f, raw, masked))
         return out
+
+
+def _echoes_name(name: str, value: str) -> bool:
+    """v7.5: the value only repeats its key (`client_secret = "client_secret"`), so it is a label, not a secret."""
+    n, v = re.sub(r"[^a-z0-9]", "", name.lower()), re.sub(r"[^a-z0-9]", "", value.lower())
+    # single-case identifiers only (`GH_TOKEN`, `key_vault_secrets_provider`): a mixed-case run of letters that
+    # happens to contain the key name may be a real random value
+    # and the value may add at most a short qualifier to the key (`private_github_token`), not a passphrase
+    return len(v) >= 6 and (v in n or (n in v and len(v) - len(n) <= 8)) and \
+        re.fullmatch(r"[a-z_\-.]+|[A-Z_\-.]+", value) is not None
+
+
+def _resource_body(masked: list[str], j: int) -> list[str]:
+    """The lines of the HCL resource opened on line j: up to its closing `}` at column 0 or the next header."""
+    out = []
+    for t in masked[j + 1:]:
+        if RESOURCE_HEAD.match(t) or t.startswith("}"):
+            break
+        out.append(t)
+    return out
+
+
+def _egress_context(masked: list[str], idx: int, col: int, lang: str) -> bool:
+    """v7.5: is this 0.0.0.0/0 a route destination or part of an egress rule? Looks at the key on the line,
+    then at the enclosing HCL block (by braces) or YAML parents (by indentation) among the added lines.
+    An inbound marker anywhere in the enclosing resource wins (an Azure NSG Inbound rule's destination)."""
+    line = masked[idx]
+    hcl = lang != "yaml"
+    head = None
+    if hcl:
+        depth = 0
+        for j in range(idx - 1, max(-1, idx - 60), -1):
+            t = masked[j]
+            if RESOURCE_HEAD.match(t):
+                head = j
+                break
+            depth += t.count("}") + t.count("]") - t.count("{") - t.count("[")
+            if depth < 0:
+                if EGRESS_BLOCK_HCL.match(t):
+                    return True
+                depth = 0
+        body = _resource_body(masked, head) if head is not None else masked[max(0, idx - 8): idx + 8]
+        if any(INBOUND_ATTR.match(x) for x in body):
+            return False
+        if head is not None and (EGRESS_RESOURCE.search(masked[head]) or any(EGRESS_ATTR.match(x) for x in body)):
+            return True
+        return bool(EGRESS_KEY.search(line[:col]))
+    if EGRESS_KEY.search(line[:col]):
+        return True
+    ind = len(line) - len(line.lstrip())
+    for j in range(idx - 1, max(-1, idx - 60), -1):
+        t = masked[j]
+        t_ind = len(t) - len(t.lstrip())
+        if t.strip() and t_ind < ind:
+            if EGRESS_PARENT_YAML.match(t):
+                return True
+            ind = t_ind
+            if ind == 0:
+                break
+    return False
 
 
 def _redact(text: str) -> str:

@@ -1,0 +1,10 @@
+{
+  "title": "feat: Add support for write-only master password",
+  "description": "Terraform 1.11 write-only arguments keep the master password out of state. Adds `password_wo` / `password_wo_version`, wires them into the instance and shows them in the complete example. The public route table now gets the default route to the internet gateway, which was missing (closes #588).",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "v7.5: from terraform-aws-modules/terraform-aws-rds. `password = var.password` is an HCL reference, \"UberSecretPassword\" is a demo value in examples/, and 0.0.0.0/0 is a route destination, not ingress. v7.4 failed this PR three times over."
+}

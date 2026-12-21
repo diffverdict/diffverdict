@@ -11,7 +11,7 @@ for every major CI and for Claude Code / MCP. Human-facing docs: `README.md`, `d
 |---|---|---|
 | All tests | `make test` (= `python3 -m unittest discover -s tests -v`) | includes the benchmark regression gate |
 | One test file | `python3 -m unittest tests.test_rules_v6 -v` | |
-| Benchmark | `python3 -m diffverdict benchmark` (`-v` per case) | 85 labelled mock PRs |
+| Benchmark | `python3 -m diffverdict benchmark` (`-v` per case) | 87 labelled mock PRs |
 | Regenerate corpus | `make corpus` | after editing `benchmark/build_*.py` |
 | Review a diff | `python3 -m diffverdict review --git main..HEAD` / `--diff f.diff` | exit 0 pass, 1 fail, 2 review |
 | Backtest | `python3 -m diffverdict backtest --repo pallets/flask --limit 100 --save /tmp/x.json` | needs `gh auth login` |

@@ -3,6 +3,30 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## Unreleased
+
+- **Terraform-aware engine (v7.5).** Measured on 546 PRs from 15 leading Terraform module repositories
+  (`benchmark/terraform-repos.txt`): FAILs on that set went from 16 (all false blocks) to 1.
+  - **Fewer false blocks.** An unquoted HCL value (`password = var.password`, `token = optional(string)`) is an
+    expression, not a secret; values that echo their key (`client_secret = "client_secret"`), settings
+    (`http_tokens = "required"`) and ARNs are not credentials; mostly-demo values (`"UberSecretPassword"`) and
+    credentials in `examples/` configurations are reported at medium instead of failing.
+  - **0.0.0.0/0 in context.** Default routes, route destinations and egress rules (`egress {}`,
+    `type = "egress"`, `direction = "EGRESS"`, YAML `egress:`) no longer count as open ingress; an inbound rule
+    is still caught even when an egress rule follows it. `map_public_ip_on_launch` / `associate_public_ip_address`
+    ask for a review instead of failing.
+  - **New: RISK-TF-ADDRESS** (high): a resource renamed, or `count` swapped for `for_each`, without a `moved` (or
+    `import`) block, so Terraform would destroy and recreate it. **New: RISK-TF-INTERFACE** (medium): a module
+    `variable` or `output` removed in a PR that doesn't declare a breaking change (`feat!:`).
+  - `SEC-INFRA-WEAKENED` also catches IMDSv1 (`http_tokens = "optional"`). Version-only edits no longer count as
+    sensitive-area changes, and a module source that changes host is no longer mistaken for a version bump.
+  - `.tfvars`, `.hcl` (Terragrunt, Packer), `.tofu` and `*.tf.example` are read as Terraform; `.terraform.lock.hcl`
+    as a lockfile; `*.tftest.hcl` as tests.
+- IaC exposure findings (`SEC-PUBLIC-EXPOSURE`, `SEC-OPEN-INGRESS`, `SEC-INFRA-WEAKENED`) in test code are low,
+  like the other test-relaxed rules: test fixtures and `*.tftest.hcl` are not deployed.
+- A markdown code fence inside a YAML or JSON file (e.g. a `README.yaml`) is no longer reported as pasted chat
+  (AI-CHAT-LEAK); in code files it still is.
+
 ## 7.3.1
 
 Fixes for `diffverdict init` and step-by-step guides; the engine's decisions are unchanged.

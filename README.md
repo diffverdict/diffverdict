@@ -39,7 +39,7 @@ Pure Python standard library: no dependencies, runs anywhere Python 3.11+ or Doc
 docker compose up --build -d     # web UI → http://localhost:8090  (DIFFVERDICT_PORT=… to change)
 ```
 
-The UI lets you paste any `git diff` or load one of the 85 bundled mock PRs. The **Benchmark** tab
+The UI lets you paste any `git diff` or load one of the 87 bundled mock PRs. The **Benchmark** tab
 re-runs the whole evaluation live, and the **Backtest** tab shows how the gate did on real GitHub history
 (any `benchmark/backtest/*.json` report).
 
@@ -150,8 +150,8 @@ Output formats: `text`, `markdown` (PR comment), `json`, `sarif` (GitHub code sc
 
 | Pillar | Weight | Looks for |
 |---|---:|---|
-| **Security** | 0.30 | ~60 rules. Secrets (provider tokens, private keys, URL creds, entropy-checked literals, webhooks), SQL / command injection (language-agnostic, aware of bound parameters and identifier positions), unsafe deserialization (Python, JVM, Ruby, PHP, .NET, Node), XSS, SSRF, path traversal, zip slip, XXE, SSTI, NoSQL injection, prototype pollution, open redirects, ReDoS, weak crypto (ECB, static IVs, hard-coded keys), JWT/TLS/CSRF switched off, GitHub Actions script injection and unpinned actions, IAM / RBAC wildcards, CORS with credentials, Android/iOS manifest and ATS weaknesses, public cloud resources, admin ports open to the internet, privileged containers. **Dependency changes** in manifests and lockfiles (npm, PyPI, Go, crates.io, RubyGems, Packagist): new install scripts, git/URL sources, `--extra-index-url` (dependency confusion), typosquats of popular packages, and opt-in (`--osv`) known malware and vulnerabilities from OSV.dev |
-| **Risk & Blast Radius** | 0.20 | Size (lockfiles/generated/moved code excluded, tests count half), spread and change entropy, sensitive areas (auth, payments, crypto), migrations (destructive vs. rollback-aware), CI/infra/dependency changes, **removed validation/authorisation guards and security controls**, re-landed reverts, missing context |
+| **Security** | 0.30 | ~60 rules. Secrets (provider tokens, private keys, URL creds, entropy-checked literals, webhooks), SQL / command injection (language-agnostic, aware of bound parameters and identifier positions), unsafe deserialization (Python, JVM, Ruby, PHP, .NET, Node), XSS, SSRF, path traversal, zip slip, XXE, SSTI, NoSQL injection, prototype pollution, open redirects, ReDoS, weak crypto (ECB, static IVs, hard-coded keys), JWT/TLS/CSRF switched off, GitHub Actions script injection and unpinned actions, IAM / RBAC wildcards, CORS with credentials, Android/iOS manifest and ATS weaknesses, public cloud resources, admin ports open to the internet (Terraform/YAML egress rules and default routes told apart from ingress; `examples/` configurations reviewed but never blocked), privileged containers. **Dependency changes** in manifests and lockfiles (npm, PyPI, Go, crates.io, RubyGems, Packagist): new install scripts, git/URL sources, `--extra-index-url` (dependency confusion), typosquats of popular packages, and opt-in (`--osv`) known malware and vulnerabilities from OSV.dev |
+| **Risk & Blast Radius** | 0.20 | Size (lockfiles/generated/moved code excluded, tests count half), spread and change entropy, sensitive areas (auth, payments, crypto), migrations (destructive vs. rollback-aware), CI/infra/dependency changes, **Terraform resource address changes without a `moved` block and removed module inputs/outputs**, **removed validation/authorisation guards and security controls**, re-landed reverts, missing context |
 | **Code Quality** | 0.15 | Long or complex functions, deep nesting, broad or silent exception handling, debug leftovers, linter suppressions, commented-out code, copy-paste duplication |
 | **Testing** | 0.20 | Untested code (severity scales with size; blocks only for sensitive code by default, `block_untested`), removed/skipped/assertion-less/tautological tests, **coverage erosion** (tests removed alongside the code they guard; feature removal exempt) |
 | **Documentation & Intent** | 0.05 | WIP titles (blocking), vague titles, missing description or *why*, undocumented public symbols |
@@ -196,11 +196,11 @@ labelled and recorded, but every exit code is 0.
 
 See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
 
-* 85 labelled mock PRs across 9+ languages/formats, split into a training set and **three holdout
+* 87 labelled mock PRs across 9+ languages/formats, split into a training set and **three holdout
   sets written only after each engine version was frozen**.
 * v1 (weighted average only) auto-approved **10 of 15** dangerous training PRs.
 * Honest first-sight scores improved to **86% tolerant accuracy with zero false blocks** (v4 on holdout #3).
-* v7.4 (dependency checks) on all 85 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks (an upper
+* v7.5 (Terraform) on all 87 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks (an upper
   bound, since every set has now influenced the rules).
 * Main lesson: the gating architecture generalises well; detection recall is bounded by rule coverage.
 * **Backtested on real history** (`diffverdict backtest`): 919 PRs from 10 public repositories,
@@ -219,6 +219,11 @@ See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
   74% of change requests come from AI reviewers alone. On security, DiffVerdict agrees with those AI
   reviewers 3.4× more often than chance. The sample also exposed a regex that could stall a review for
   hours on a minified bundle; it is fixed. See [REPORT.md#v72-and-v73](benchmark/REPORT.md#v72-and-v73-where-reviewers-push-back-and-the-languages-the-engine-could-not-see).
+* **v7.5, Terraform**: 546 PRs (with their review conversations) from 15 leading Terraform module repositories
+  (terraform-aws-modules, Google Cloud Foundation Fabric, Azure Verified Modules, ...). v7.4 failed 16 of them,
+  none for a real problem: HCL references read as secrets, demo passwords in `examples/`, default routes and
+  egress rules read as open ingress. v7.5 fails 1 (a PR titled "do not merge") and newly flags 2 unmerged PRs
+  that would have destroyed and recreated resources. See [REPORT.md#v75](benchmark/REPORT.md#v75-terraform).
 * **v7, git-history backtest** (`diffverdict backtest --clone`): 16,492 mainline commits of 20 public
   repositories, bugs labelled by SZZ (`git blame` of later fixes). On 10 repositories never used
   during development, v7 cut FAILs on merged code from 249 to 39 and raised flag precision
@@ -255,7 +260,7 @@ diffverdict/
   static/             index.html (web UI / playground)
 benchmark/
   build_*.py          generators for the mock PR corpus (real diffs from before/after files)
-  cases/              85 generated cases (pr.diff + meta.json)
+  cases/              87 generated cases (pr.diff + meta.json)
   results/            per-version benchmark results (JSON)
   backtest/           backtest reports on real history (private-*.json is gitignored, kept out of the
                       Docker image and off /api/backtest unless DIFFVERDICT_BACKTEST_PRIVATE=1 on `serve`)

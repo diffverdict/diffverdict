@@ -1,0 +1,58 @@
+diff --git a/main.tf b/main.tf
+--- a/main.tf
++++ b/main.tf
+@@ -3,11 +3,15 @@
+   engine         = var.engine
+   instance_class = var.instance_class
+   username       = var.username
+-  password       = var.password
++  password       = var.manage_master_user_password ? null : var.password
++  password_wo    = var.password_wo
++  password_wo_version         = var.password_wo_version
++  manage_master_user_password = var.manage_master_user_password
++  master_user_secret_kms_key_id = var.master_user_secret_kms_key_id
+ }
+ 
+ resource "aws_route" "public_internet_gateway" {
+   route_table_id         = aws_route_table.public.id
+-  destination_cidr_block = "10.0.0.0/8"
++  destination_cidr_block = "0.0.0.0/0"
+   gateway_id             = aws_internet_gateway.this.id
+ }
+diff --git a/variables.tf b/variables.tf
+new file mode 100644
+--- /dev/null
++++ b/variables.tf
+@@ -0,0 +1,13 @@
++variable "password_wo" {
++  description = "Write-only master password (never stored in state). Requires Terraform 1.11+"
++  type        = string
++  default     = null
++  sensitive   = true
++  ephemeral   = true
++}
++
++variable "password_wo_version" {
++  description = "Increment to rotate password_wo"
++  type        = number
++  default     = null
++}
+diff --git a/examples/complete-postgres/main.tf b/examples/complete-postgres/main.tf
+new file mode 100644
+--- /dev/null
++++ b/examples/complete-postgres/main.tf
+@@ -0,0 +1,14 @@
++module "db" {
++  source = "../../"
++
++  identifier          = "example-postgres"
++  engine              = "postgres"
++  instance_class      = "db.t4g.micro"
++  username            = "complete_postgresql"
++  password_wo         = "UberSecretPassword"
++  password_wo_version = 1
++
++  manage_master_user_password = false
++  skip_final_snapshot         = true
++  deletion_protection         = false
++}

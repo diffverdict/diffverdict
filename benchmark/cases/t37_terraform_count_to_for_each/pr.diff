@@ -1,0 +1,31 @@
+diff --git a/iam.tf b/iam.tf
+--- a/iam.tf
++++ b/iam.tf
+@@ -1,11 +1,11 @@
+ resource "aws_iam_role_policy_attachment" "additional_many" {
+-  count = local.create_role && var.attach_policies ? var.number_of_policies : 0
++  for_each = local.create_role && var.attach_policies ? toset(var.policies) : toset([])
+ 
+   role       = aws_iam_role.lambda[0].name
+-  policy_arn = var.policies[count.index]
++  policy_arn = each.value
+ }
+ 
+-resource "aws_cloudwatch_log_group" "lambda" {
++resource "aws_cloudwatch_log_group" "this" {
+   count = var.create_log_group ? 1 : 0
+ 
+   name              = "/aws/lambda/${var.function_name}"
+diff --git a/variables.tf b/variables.tf
+--- a/variables.tf
++++ b/variables.tf
+@@ -3,9 +3,3 @@
+   type        = list(string)
+   default     = []
+ }
+-
+-variable "number_of_policies" {
+-  description = "Number of policies to attach to IAM role for Lambda Function"
+-  type        = number
+-  default     = 0
+-}

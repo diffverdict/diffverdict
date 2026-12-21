@@ -3,7 +3,7 @@
 DiffVerdict was called MergeGuard up to engine 7.2: every version measured below ran under that
 name. The rename changed no rules or numbers.
 
-**Corpus:** 85 labelled mock PRs generated as real unified diffs (`benchmark/build_*.py`).
+**Corpus:** 87 labelled mock PRs generated as real unified diffs (`benchmark/build_*.py`).
 Python, JS/TS, Go, Java, Kotlin, Ruby, PHP, Terraform, Kubernetes, Dockerfiles, CI workflows, docs.
 
 Labels are what a careful senior reviewer would decide for a production service:
@@ -12,7 +12,7 @@ Some cases also list an `acceptable` alternative (e.g. a `fail` case where `revi
 
 | Set        | Cases | Written                     | Purpose                                   |
 |------------|------:|-----------------------------|-------------------------------------------|
-| train      | 35    | before v1 (+1 v7.3, +2 v7.4) | development / tuning                      |
+| train      | 37    | before v1 (+1 v7.3, +2 v7.4, +2 v7.5) | development / tuning                      |
 | holdout    | 20    | after v2 was frozen         | honest score for v2                       |
 | holdout2   | 16    | after v3 was frozen         | honest score for v3 (new languages)       |
 | holdout3   | 14    | after v4 was frozen         | honest score for v4 (false-positive stress) |
@@ -46,6 +46,8 @@ v7.1 on all 82 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks, 
 (`results/v7_1_conversation_driven.json`).
 v7.4 on all 85 cases (two training cases added for dependency checks): 95% exact, 100% tolerant, 0 false
 passes, 0 false blocks (`results/v7_4_dependency_checks.json`).
+v7.5 on all 87 cases (two Terraform training cases added): 95% exact, 100% tolerant, 0 false passes, 0 false
+blocks; the 85 earlier cases have identical decisions and scores (`results/v7_5_terraform.json`).
 
 ## What each iteration changed and why
 
@@ -599,6 +601,104 @@ A top-200 replay without conversations (3,387 PRs) showed one typosquat false po
 **Provenance on history.** `backtest --clone` now reports SZZ outcomes for commits that declare a coding agent
 vs the rest (`provenance` in the saved report). No report with that split is saved yet; most public
 history before 2025 declares no agent, so the split needs repositories where agents commit.
+
+## v7.5: Terraform
+
+### The set
+
+Terraform was one of 20 languages in the top-200 set (HCL, 10 repositories, mostly ~30 PRs each). That was
+too thin to tune on, and most of those PRs were tooling changes. The new set is
+`benchmark/terraform-repos.txt`: 15 of the most-starred actively maintained Terraform module repositories
+across AWS (terraform-aws-modules: eks, vpc, iam, rds, s3-bucket, lambda, security-group, alb; AWS IA's EKS
+Blueprints; Cloud Posse's EKS cluster), Google Cloud (GKE module, the example foundation, Cloud Foundation
+Fabric), Azure (the Verified Module for AKS) and Typhoon. The run used `backtest --conversation --discussed 25
+--limit 40` and covered 546 PRs, 82 of them in the discussed sample. Reports: `backtest/terraform-v7_4.json`
+(engine before this change) and `backtest/terraform-v7_5.json`.
+
+### What it showed (v7.4 engine)
+
+| Signal | Value | Reading |
+|---|---|---|
+| FAIL | 16 of the 546 recent PRs, 22 of all 628 replayed | only one for a real reason (below) |
+| Reviewer friction | 44% of PRs | module maintainers review most outside contributions |
+| Most raised concerns | style 18, compatibility 14 ("breaking change" ×9) | the risk pillar "fired" on all 14 compatibility PRs only because RISK-INFRA fires on every `.tf` file |
+| RISK-INFRA | 355 hits on 179 PRs | noise in a repository where every file is infrastructure |
+
+The 22 FAILs across all 628 replayed PRs (546 recent + 82 discussed), by the blocking finding:
+
+| Cause | PRs | Example |
+|---|---:|---|
+| `SEC-SECRET-ASSIGN` on an HCL expression | 12 | `password = var.password`, `token = optional(string)`, `secret_name = each.value` |
+| `SEC-SECRET-GENERIC` on a demo value or one that repeats its key | 5 | `password_wo = "UberSecretPassword"` in `examples/`, `client_secret = "client_secret"`, `"SecurePassword123!"` in UPGRADE.md |
+| `SEC-PUBLIC-EXPOSURE` on public subnets in examples, `SEC-OPEN-INGRESS` on default routes | 2 | `map_public_ip_on_launch = true`, `destination_cidr_block = "0.0.0.0/0"` |
+| `AI-CHAT-LEAK` on a markdown fence inside `README.yaml` | 2 | Cloud Posse keeps its README source in YAML |
+| `DOC-WIP` | 1 | "ci: validate #342 (do not merge)", which is correct |
+
+### What v7.5 changed
+
+| Change | Why (evidence) |
+|---|---|
+| `SEC-SECRET-ASSIGN` skips Terraform, except shell-style `export KEY=` / `KEY=value` lines (a `user_data` heredoc) | An unquoted HCL value is an expression. A literal must be quoted, and `SEC-SECRET-GENERIC` sees quoted values |
+| `SEC-SECRET-GENERIC` ignores values that repeat their key in one case (`GH_TOKEN`), settings (`required`, `enabled`), ARNs, KMS aliases, resource paths, and `*_tokens` keys | `client_secret = "client_secret"`, `http_tokens = "required"` (the IMDSv2 hardening), `max_tokens` |
+| Demo values (only demo words plus fewer than 6 other characters, or in prose docs) → medium; credentials in IaC example configurations → medium, non-blocking | `"UberSecretPassword"`; `"Password2024Prod!"` still blocks |
+| `SEC-OPEN-INGRESS` skips route destinations and egress rules: `egress {}`, `type = "egress"`, `direction = "EGRESS"`, egress resources, YAML `egress:` parents. The enclosing resource is bounded, and an inbound marker wins | Default routes in every VPC module. An ingress rule followed by an egress rule is still caught (a bypass found in the first draft) |
+| `map_public_ip_on_launch` / `associate_public_ip_address` → medium | That is how a public subnet works |
+| IaC example configurations (`examples/`, `samples/`, top-level `patterns/`, unless the path names prod/staging) are capped at high and non-blocking; decision 0013 | Examples exist to show settings, and a blocked example PR teaches maintainers to turn the gate off |
+| RISK-SENSITIVE and RISK-INFRA ignore version-only edits (`version`, `required_version`, a source's `?ref=` when the host stays the same) and examples. RISK-INFRA picks its severity once per PR | Release PRs bumped `modules/kms/versions.tf` into "cryptography". A LOW among MEDIUMs restarts the repeat decay and lowered three scores below the pillar floor in the first draft |
+| **New RISK-TF-ADDRESS** (high, medium confidence): the only resource of a type gone from a file and the only one added, with similar attributes and no `moved`/`import` block, or `count` swapped for `for_each` without `moved` blocks | Destroy-and-recreate is the change Terraform reviewers fear most |
+| **New RISK-TF-INTERFACE** (medium): a module `variable`/`output` removed in a PR not titled as breaking (`!:`, "breaking") | "Breaking change" was the top non-style concern. terraform-aws-s3-bucket#383 removed an input in a "Fix:" PR and drew exactly that comment |
+| `SEC-INFRA-WEAKENED` also catches `http_tokens = "optional"` (IMDSv1) | |
+| `.tfvars`, `.hcl`, `.tofu` and `*.tf.example` are Terraform; `.terraform.lock.hcl` is a lockfile; `*.tftest.hcl` is a test | `.tf.example` files were scanned as "other" text |
+| `AI-CHAT-LEAK` ignores a markdown fence in YAML/JSON | Cloud Posse's README.yaml |
+
+Before committing, the `false-positive-hunter` agent ran about 75 adversarial diffs against the first draft. It
+found 10 bypasses and 4 new false positives. All are fixed and kept as regression tests in
+`tests/test_rules_v7_5.py`, for example: an ingress rule credited to the next resource's `type = "egress"`, secrets in a
+`user_data` heredoc, a module source moved to another host passing as a version bump, unrelated buckets read as a
+rename, and `"Password2024Prod!"` downgraded as a demo value. A `/code-review` pass then found four more: two
+secret bypasses (`auth_tokens = "<random>"`, and a lowercase passphrase that contains its key) and two problems
+in the `count` → `for_each` check (a deleted resource next to a new `dynamic` block, and an unrelated `moved`
+block hiding a conversion). The check now reads each resource from the raw hunks. All four have regression
+tests, and fixing them changed no decision in any replay. Last, DiffVerdict's own push gate blocked this PR
+for `acl = "public-read"` inside a Python test string. The three IaC exposure rules now join the other rules
+that drop to low in test code. That also changed no decision in any replay or benchmark case.
+
+### Results
+
+**Terraform set** (`terraform-v7_4.json` → `terraform-v7_5.json`, 546 PRs):
+
+| | v7.4 | v7.5 |
+|---|---:|---:|
+| PASS / REVIEW / FAIL | 494 / 36 / 16 | 505 / 40 / 1 |
+| Clean PRs auto-passed | 90.8% | 91.9% |
+| Gate flag rate, friction / quiet PRs | 11.7% / 7.8% | 8.3% / 6.9% |
+| AUC, gate score → friction | 0.62 | 0.61 |
+
+Across all 628 replayed PRs, 29 decisions changed. 27 got looser: 21 went from FAIL to REVIEW or PASS, and 6
+went from REVIEW to PASS because of fewer version-bump and example findings. Two got stricter, both on the new
+rules and both correct:
+terraform-aws-lambda#738 (`count` → `for_each` with no `moved` blocks, plus a removed input) and
+terraform-aws-s3-bucket#399 (`aws_s3_bucket_logging.this` renamed to `.bucket`, plus a removed `logging` input).
+Neither was merged.
+
+**What it costs.** The gate still does not predict reviewer friction on Terraform (AUC 0.61, below lines added
+at 0.64), and style nits (18 PRs) stay out of reach for a diff-only gate. The remaining REVIEWs are mostly large
+PRs (RISK-SIZE) and SEC-OPEN-INGRESS in example security groups, which the decision record keeps visible on
+purpose. Examples that open SSH to the internet (terraform-aws-vpc#1261) now go to REVIEW instead of FAIL. The
+labels of this set come from conversations, not outcomes: 0 of the 272 scored PRs had a reverted or
+fixed-later outcome under line-level SZZ, so there is no outcome AUC.
+
+**Benchmark** (`results/v7_5_terraform.json`): the 85 earlier cases have identical decisions and scores. Two new
+training cases: `t36_terraform_write_only_password` (PASS; v7.4 failed it on three counts) and
+`t37_terraform_count_to_for_each` (REVIEW; v7.4 passed it). All 87: 95% exact, 100% tolerant, 0 false passes,
+0 false blocks.
+
+**Other backtests**, against the latest saved reports: `public-v7_5.json` (554 PRs) has 0 changes.
+`top200-discussed-v7_5.json` has 13 changes, all looser. Eight are Terraform/Packer secret false blocks
+(chef/bento, vmware/packer-examples-for-vsphere, actions/runner-images, the GCP foundation). Three are markdown
+fences in YAML. Two are values that repeat their key (a vendored `ghToken = "GH_TOKEN"` in lazygit, a test
+label in avante.nvim). The private portfolio has 1 change (FAIL → PASS: `personal_access_token = var.…` in a
+`.tf` file). No replay has a stricter decision.
 
 ## Conclusions
 

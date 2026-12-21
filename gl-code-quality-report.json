@@ -1,0 +1,18 @@
+[
+  {
+    "type": "issue",
+    "check_name": "SEC-SQLI",
+    "description": "SQL built by string interpolation (SQL injection), reachable from user input (blocking)",
+    "categories": [
+      "Security"
+    ],
+    "severity": "blocker",
+    "fingerprint": "4ac770b0a99e69738e8d8f74e14a9e1a6a2ff812e3d197a0d219695d83e6c3b9",
+    "location": {
+      "path": "public/product.php",
+      "lines": {
+        "begin": 3
+      }
+    }
+  }
+]

@@ -44,6 +44,58 @@ CONTROL = re.compile(
     r"|\[\s*['\"]--['\"]|,\s*['\"]--['\"]\s*,)")
 
 
+# v7.5: a line that only pins a version (`version = "~> 6.0"`, `required_version`, `?ref=v1.2.3`, a
+# metadata.yaml `version:`). Release PRs in Terraform module repos bump these in every module, which put
+# modules/auth/versions.tf and modules/kms/versions.tf under RISK-SENSITIVE.
+VERSION_PIN = re.compile(r"""(?i)^\s*-?\s*["']?(version|required_version|ref|tag|rev)["']?\s*[:=]|"""
+                         r"""^\s*source\s*=\s*"[^"]*\?ref=[^"]*"\s*$|^\s*[}\]{\[]*\s*$""")
+TF_BLOCK = re.compile(r'^\s*(resource|variable|output)\s+"([^"]+)"(?:\s+"([^"]+)")?')
+TF_BREAKING_TITLE = re.compile(r"(?i)^\s*\w+(\([^)]*\))?!:|\bbreaking\b")
+
+
+def _version_only(f) -> bool:
+    """Every changed line of the file only pins a version (or is a lone bracket)."""
+    lines = [l.text for l in f.added + f.removed if l.text.strip() and not l.text.strip().startswith(("#", "//"))]
+    if not lines or not all(VERSION_PIN.search(t) for t in lines):
+        return False
+    # a module source may change its ?ref=, not its host or repository
+    repo = lambda ls: sorted(re.sub(r"\?ref=[^\"]*", "", t).strip() for t in ls if re.match(r"\s*source\s*=", t))
+    return repo(l.text for l in f.added) == repo(l.text for l in f.removed)
+
+
+def _count_to_for_each(hunks: list[str]) -> list[str | None]:
+    """v7.5: resources whose `count` is replaced by `for_each` in place (same resource, header kept), read from
+    the raw hunks with their context. A deleted resource or a `for_each` inside a `dynamic` block is not one.
+    Returns the addresses, or None when the resource header lies outside the hunk."""
+    found: list[str | None] = []
+    for h in hunks:
+        addr: str | None = None
+        deleted = False
+        dyn_indent = None
+        counts: set = set()
+        eaches: set = set()
+        for raw in h.splitlines()[1:]:
+            sign, t = raw[:1], raw[1:]
+            m = re.match(r'\s*resource\s+"([^"]+)"\s+"([^"]+)"', t)
+            if m:
+                addr, deleted, dyn_indent = f"{m.group(1)}.{m.group(2)}", sign == "-", None
+                continue
+            if sign == "-" or deleted:
+                if sign == "-" and re.match(r"\s*count\s*=", t):
+                    if not deleted:
+                        counts.add(addr)
+                continue
+            ind = len(t) - len(t.lstrip())
+            if dyn_indent is not None and t.strip() == "}" and ind <= dyn_indent:
+                dyn_indent = None
+            elif re.match(r'\s*dynamic\s+"', t):
+                dyn_indent = ind
+            elif sign == "+" and dyn_indent is None and re.match(r"\s*for_each\s*=", t):
+                eaches.add(addr)
+        found += [a for a in counts if a in eaches]
+    return found
+
+
 def _code_changed(f, moved: set[str]) -> bool:
     """Does the file change code, not just comments, docblocks, whitespace or moved lines?"""
     if not ctx.is_code(f.path) and ctx.language(f.path) not in {"yaml", "json", "toml", "xml", "terraform"}:
@@ -107,6 +159,8 @@ class RiskPillar(Pillar):
             a = ctx.sensitive_area(f.path)
             if not a or a in areas or ctx.is_test(f.path) or ctx.is_docs(f.path) or not _code_changed(f, moved):
                 continue
+            if ctx.is_infra(f.path) and (ctx.is_example(f.path) or _version_only(f)):
+                continue    # v7.5: a sample configuration, or a version bump inside a sensitive-sounding module
             areas[a] = f.path
         for area, path in areas.items():
             F.append(self.finding("RISK-SENSITIVE", Severity.HIGH,
@@ -116,6 +170,9 @@ class RiskPillar(Pillar):
         ci_small = all(f.churn <= c.get("ci_small_lines", 6) and not any(CI_CHECK.search(l.text) for l in f.removed)
                        and not any(CI_CONTROL.search(l.text) for l in f.added + f.removed)
                        for f in pr.files if ctx.is_ci(f.path))
+        infra_light = lambda f: ctx.is_example(f.path) or _version_only(f)     # noqa: E731
+        all_infra_light = all(infra_light(f) for f in pr.files
+                              if ctx.is_infra(f.path) and not ctx.is_ci(f.path) and not ctx.is_generated(f.path))
         for f in files:
             if ctx.is_migration(f.path):
                 F.append(self.finding("RISK-MIGRATION", Severity.MEDIUM, "Database migration included.",
@@ -143,9 +200,16 @@ class RiskPillar(Pillar):
                 F.append(self.finding("RISK-CI", Severity.LOW if small else Severity.MEDIUM,
                                       "Small CI/CD pipeline edit." if small else "CI/CD pipeline modified.",
                                       file=f.path))
-            elif ctx.is_infra(f.path):
-                F.append(self.finding("RISK-INFRA", Severity.MEDIUM, "Infrastructure definition modified.",
-                                      file=f.path))
+            elif ctx.is_infra(f.path) and not ctx.is_generated(f.path):
+                # v7.5: sample configurations and version pins are not what gets deployed by this change.
+                # Decided for the whole PR like RISK-CI: when real definitions change too, the light files
+                # add nothing (a LOW among MEDIUMs would restart the repeat decay and lower the score)
+                if not infra_light(f):
+                    F.append(self.finding("RISK-INFRA", Severity.MEDIUM, "Infrastructure definition modified.",
+                                          file=f.path))
+                elif all_infra_light:
+                    F.append(self.finding("RISK-INFRA", Severity.LOW,
+                                          "Infrastructure example or version pin modified.", file=f.path))
             if ctx.is_manifest(f.path):
                 F.append(self.finding("RISK-DEPS", Severity.LOW, "Dependency manifest changed.", file=f.path,
                                       suggestion="Check licences and advisories for new packages."))
@@ -169,6 +233,7 @@ class RiskPillar(Pillar):
                                   file=guard_file,
                                   suggestion="Confirm the check moved elsewhere, or add a test proving it's unnecessary."))
 
+        F.extend(self._terraform(pr))
         F.extend(self._controls_removed(files))
         F.extend(self._diffusion(reviewed, moved))
         F.extend(self._intent(pr))
@@ -249,6 +314,87 @@ class RiskPillar(Pillar):
                                  suggestion="Split by component, or point reviewers at the core change.",
                                  confidence="medium")]
         return []
+
+    def _terraform(self, pr):
+        """v7.5: what Terraform module reviewers push back on and a diff can show. A resource renamed without a
+        `moved` block is destroyed and recreated on the next apply (a database, a cluster); a removed input
+        or output breaks every caller of the module. "Breaking change" was the most frequent concern in
+        the Terraform backtest after style nits."""
+        out = []
+        rem: dict[tuple, tuple] = {}     # (dir, kind, type, name) -> (path, attribute keys of the block)
+        add: dict[tuple, tuple] = {}
+        moved_from: set[str] = set()
+        moved_to: set[str] = set()       # `moved { to = }` and `import { to = }` both keep the resource
+        moved_indexed: set[str] = set()  # `from = x.y[0]`: an instance moved from a count index
+        count_to_each: list[tuple] = []  # (path, address or None when the header is outside the hunk)
+        for f in pr.files:
+            if ctx.language(f.path) != "terraform" or ctx.is_test(f.path) or ctx.is_example(f.path) \
+                    or ctx.is_generated(f.path) or "wrappers/" in f.path or not f.path.endswith((".tf", ".tofu")):
+                continue
+            d = f.path.rsplit("/", 1)[0] if "/" in f.path else ""
+            for lines, into in ((f.removed, rem), (f.added, add)):
+                for i, l in enumerate(lines):
+                    m = TF_BLOCK.match(l.text)
+                    if m:
+                        keys = set()
+                        for x in lines[i + 1:]:
+                            if TF_BLOCK.match(x.text) or x.text.startswith("}"):
+                                break
+                            k = re.match(r"\s*(\w+)\s*=", x.text)
+                            if k:
+                                keys.add(k.group(1))
+                        into[(d,) + m.groups()] = (f.path, keys)
+            for l in f.added:
+                mf = re.match(r"\s*(from|to)\s*=\s*([\w.\[\]\"\-]+)", l.text)
+                if mf:
+                    base = re.sub(r"\[.*", "", mf.group(2))
+                    (moved_from if mf.group(1) == "from" else moved_to).add(base)
+                    if mf.group(1) == "from" and "[" in mf.group(2):
+                        moved_indexed.add(base)
+            count_to_each += [(f.path, a) for a in _count_to_for_each(f.hunks)]
+        declared = bool(TF_BREAKING_TITLE.search(pr.title))
+        gone = {k: v for k, v in rem.items() if k not in add}
+        new = {k: v for k, v in add.items() if k not in rem}
+        for (d, kind, typ, name), (path, keys) in sorted(gone.items()):
+            if kind != "resource" or f"{typ}.{name}" in moved_from:
+                continue
+            # a rename: the only resource of this type gone from the file, the only one added to it, with
+            # (nearly) the same attributes. Retiring one bucket and adding another elsewhere is not a rename.
+            olds = [k for k, v in gone.items() if k[1:3] == ("resource", typ) and v[0] == path]
+            news = [(k, v) for k, v in new.items() if k[1:3] == ("resource", typ) and v[0] == path]
+            if len(olds) != 1 or len(news) != 1:
+                continue
+            (_, _, _, twin), (_, nkeys) = news[0]
+            similar = (not keys and not nkeys) or (keys and nkeys and len(keys & nkeys) / len(keys | nkeys) >= 0.5)
+            if similar and f"{typ}.{twin}" not in moved_to:
+                out.append(self.finding(
+                    "RISK-TF-ADDRESS", Severity.MEDIUM if declared else Severity.HIGH,
+                    f"`{typ}.{name}` is renamed to `{typ}.{twin}` without a `moved` block: Terraform will destroy "
+                    "and recreate it.", file=path, confidence="medium",
+                    suggestion=f"Add `moved {{ from = {typ}.{name}  to = {typ}.{twin} }}`."))
+                break
+        # each conversion needs indexed `moved` blocks for its own resource; when the resource header is outside
+        # the diff its address is unknown, and any indexed `moved` block is taken as covering it
+        uncovered = [(path, a) for path, a in count_to_each
+                     if not (a in moved_indexed if a else moved_indexed)]
+        if uncovered and not out:
+            path, a = uncovered[0]
+            out.append(self.finding(
+                "RISK-TF-ADDRESS", Severity.MEDIUM if declared else Severity.HIGH,
+                f"`count` replaced by `for_each`{f' on `{a}`' if a else ''} without `moved` blocks: every instance "
+                "changes address (index → key) and is destroyed and recreated.", file=path, confidence="medium",
+                suggestion='Add a `moved { from = x.y[0]  to = x.y["key"] }` block per instance.'))
+        if not declared:
+            names = sorted({(kind, typ) for (d, kind, typ, name) in gone if kind in {"variable", "output"}
+                            and not any(k[0] == d and k[1] == kind and k[2] == typ for k in add)})
+            if names:
+                what = ", ".join(f"{k} `{t}`" for k, t in names[:4]) + (" ..." if len(names) > 4 else "")
+                out.append(self.finding(
+                    "RISK-TF-INTERFACE", Severity.MEDIUM,
+                    f"Removes module {what}: callers that set or read it will fail to plan.",
+                    file=next(v[0] for k, v in gone.items() if (k[1], k[2]) == names[0]),
+                    suggestion="Keep it (deprecated) for a release, or mark the PR as a breaking change (`feat!:`)."))
+        return out
 
     def _intent(self, pr):
         """v6: re-landing a reverted change deserves a look at what was fixed in between."""

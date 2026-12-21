@@ -1,0 +1,22 @@
+# Terraform backtest set (picked 2026-12-21): the most-starred actively maintained Terraform module
+# repositories across AWS, Google Cloud and Azure (HCL, not archived, pushed since 2026-08). Used with
+# `backtest --conversation --discussed 25 --limit 40` to compare the gate with what IaC reviewers raise.
+# AWS (terraform-aws-modules, AWS IA, Cloud Posse)
+terraform-aws-modules/terraform-aws-eks
+terraform-aws-modules/terraform-aws-vpc
+terraform-aws-modules/terraform-aws-iam
+terraform-aws-modules/terraform-aws-rds
+terraform-aws-modules/terraform-aws-s3-bucket
+terraform-aws-modules/terraform-aws-lambda
+terraform-aws-modules/terraform-aws-security-group
+terraform-aws-modules/terraform-aws-alb
+aws-ia/terraform-aws-eks-blueprints
+cloudposse/terraform-aws-eks-cluster
+# Google Cloud
+terraform-google-modules/terraform-google-kubernetes-engine
+terraform-google-modules/terraform-example-foundation
+GoogleCloudPlatform/cloud-foundation-fabric
+# Azure (Azure Verified Modules)
+Azure/terraform-azurerm-avm-res-containerservice-managedcluster
+# Multi-cloud Kubernetes distribution
+poseidon/typhoon
