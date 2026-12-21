@@ -303,6 +303,8 @@ class GitHubActionTests(unittest.TestCase):
 class GitLabActionTests(unittest.TestCase):
     def setUp(self):
         self.api = FakeForge()
+        # `ci` on GitLab always writes a Code Quality report (default: the current directory)
+        self.cq = os.path.join(tempfile.mkdtemp(prefix="dv-act-gl-"), "gl-code-quality-report.json")
 
     def tearDown(self):
         self.api.close()
@@ -314,20 +316,20 @@ class GitLabActionTests(unittest.TestCase):
 
     def test_approve_and_relabel(self):
         d, base, head = repo_with({}, CLEAN)
-        code, out, _ = run(["--repo", d, "--approve", "--labels"], self._env(base, head))
+        code, out, _ = run(["--repo", d, "--codequality", self.cq, "--approve", "--labels"], self._env(base, head))
         self.assertEqual(code, 0, out)
         self.assertTrue(self.api.gl_approved)
         self.assertIn(("POST", "/api/v4/projects/12/merge_requests/4/approve"), self.api.calls())
         update = self.api.gl_mr["updates"][-1]
         self.assertEqual(update["remove_labels"], "diffverdict/review")
         self.assertIn("diffverdict/pass", update["add_labels"])
-        run(["--repo", d, "--approve"], self._env(base, head))
+        run(["--repo", d, "--codequality", self.cq, "--approve"], self._env(base, head))
         self.assertEqual(self.api.calls("POST").count(("POST", "/api/v4/projects/12/merge_requests/4/approve")), 1)
 
     def test_unapprove_on_fail(self):
         self.api.gl_approved = True
         d, base, head = repo_with({}, {"public/product.php": SQLI_PHP})
-        code, out, _ = run(["--repo", d, "--approve"], self._env(base, head))
+        code, out, _ = run(["--repo", d, "--codequality", self.cq, "--approve"], self._env(base, head))
         self.assertEqual(code, 1)
         self.assertFalse(self.api.gl_approved)
         self.assertIn("approval withdrawn", out)
