@@ -3,7 +3,9 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
-## Unreleased
+## 7.5.0 (2026-12-21)
+
+There is no 7.4.0: the version follows the engine's measurement name in `benchmark/REPORT.md` (v7.5).
 
 - **Terraform-aware engine (v7.5).** Measured on 546 PRs from 15 leading Terraform module repositories
   (`benchmark/terraform-repos.txt`): FAILs on that set went from 16 (all false blocks) to 1.

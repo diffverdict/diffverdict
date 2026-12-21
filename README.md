@@ -107,7 +107,7 @@ integration below at it with `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY`; see
 Set it up in two commands, from the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
 diffverdict init      # detects your CI, writes the pipeline file, lists what's left (e.g. make the check required)
 diffverdict doctor    # checks the setup here or inside a CI job, with a fix for each problem
 ```

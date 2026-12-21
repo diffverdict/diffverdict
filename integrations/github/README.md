@@ -35,7 +35,7 @@ jobs:
           fail-on: fail   # fail | review | never
 ```
 
-Or let DiffVerdict write it: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"`, then
+Or let DiffVerdict write it: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"`, then
 `diffverdict init` in your repository.
 
 ### 2. Open a pull request
@@ -87,7 +87,7 @@ when the step has `id: gate`.
 **Roll it out gently:** set `fail-on: never` (or `[gates] mode = "observe"` in `diffverdict.toml`) for the
 first weeks. Every PR gets the verdict and comment but nothing is blocked; switch to `fail` when you trust it.
 
-**Pin a version:** `@v7` follows the latest 7.x release. Use `@v7.3.1`, or a commit SHA, to freeze it.
+**Pin a version:** `@v7` follows the latest 7.x release. Use `@v7.5.0`, or a commit SHA, to freeze it.
 
 ## Troubleshooting
 

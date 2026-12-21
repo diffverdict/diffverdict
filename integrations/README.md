@@ -24,7 +24,7 @@ the open-source engine in your own pipeline or on your machine, and **need no ac
 In the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.3.1"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
 diffverdict init      # detects your CI, writes the pipeline file, lists what's left for you to do
 diffverdict doctor    # checks the setup, here or inside a CI job, with a fix for each problem
 ```
@@ -41,7 +41,7 @@ diffverdict doctor    # checks the setup, here or inside a CI job, with a fix fo
 * **Config from the base branch.** `diffverdict.toml` ([reference](../diffverdict.toml)) is read from the
   branch the PR targets, so a pull request can't loosen the rules that judge it.
 * **Pinned releases.** Templates install the DiffVerdict release they were written for
-  (`git+https://github.com/diffverdict/diffverdict.git@v7.3.1`), or a copy you vendor under
+  (`git+https://github.com/diffverdict/diffverdict.git@v7.5.0`), or a copy you vendor under
   `tools/diffverdict` for runners without internet access.
 * **Gentle rollout.** `--fail-on never` (or `[gates] mode = "observe"`) reports without blocking anyone.
 * **DiffVerdict Cloud, optional.** Set `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY` and any integration

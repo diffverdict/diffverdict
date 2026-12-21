@@ -35,7 +35,7 @@ steps:
   - bash: |
       set -eu
       case "${DIFFVERDICT_GITHUB_TOKEN:-}" in '$('*) unset DIFFVERDICT_GITHUB_TOKEN ;; esac
-      python -m pip install --quiet --disable-pip-version-check "${DIFFVERDICT_SOURCE:-git+https://github.com/diffverdict/diffverdict.git@v7.3.1}"
+      python -m pip install --quiet --disable-pip-version-check "${DIFFVERDICT_SOURCE:-git+https://github.com/diffverdict/diffverdict.git@v7.5.0}"
       python -m diffverdict ci --platform azure --fail-on fail \
         --markdown "$AGENT_TEMPDIRECTORY/diffverdict.md" --junit "$AGENT_TEMPDIRECTORY/diffverdict-junit.xml"
     name: diffverdict
