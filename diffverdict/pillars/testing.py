@@ -5,6 +5,7 @@ import os
 import re
 
 from .. import context as ctx
+from .. import langs
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
 
@@ -14,17 +15,37 @@ from .base import Pillar
 TEST_DEF = re.compile(r"^\s*(async\s+)?def\s+test_\w*|^\s*(it|test)\s*\(\s*['\"`]|^\s*func\s+Test\w+\(|"
                       r"@Test\b|^\s*(public\s+|protected\s+)?function\s+test\w*\s*\(|@test\b|#\[Test\]|"
                       r"^\s*(it|specify|scenario)\s+['\"]|^\s*func\s+test\w+\s*\(|#\[(tokio::)?test\]|"
-                      r"\[(Fact|Theory|Test|TestMethod)\]|"
+                      # v7.6: also with arguments or a second attribute: `[Fact(Skip = "...")]`, `[Test, Category("x")]`
+                      r"\[(Test|\w{0,40}(Fact|Theory|TestMethod))\b\s*[\](,]|"
+                      # v7.6: `it.each(`, `test.only(`, `test.concurrent(`, `Deno.test(`, and the name on the next line
+                      r"^\s*(it|test)\.(each|for|only|concurrent|failing|fails)\b|^\s*(it|test)\s*\(\s*$|^\s*Deno\.test\(|"
                       # v7.3: JUnit 5 and framework test annotations (Kafka's @ClusterTest). Without them a Scala
                       # suite rewritten in Java read as "tests deleted" (21 clean kafka commits sent to REVIEW).
                       # Not class-level or lifecycle ones: @ClusterTestDefaults, @SpringBootTest, @BeforeTest.
                       r"@(Parameterized|Repeated|Cluster)Test\b|@Test(Template|Factory)\b|@ClusterTemplate\b")
 # v7: custom matchers count (RSpec `expect_offense(`, `expect { }.to raise_error`, PHPUnit `expectException`,
 # `refute_*`); without them every new rubocop spec looked assertion-less (971 hits in the git backtest)
-ASSERT = re.compile(r"\b(assert|refute|expect|should|verify|must_|wont_)\w*\b|\bt\.(Error|Fatal|Fail)|"
+# v7.6: the capitalised calls of .NET, Go and C++ (`Assert.Equal`, `x.Should().Be`, `mock.Verify(`, `require.NoError`):
+# 413 "no assertions" findings on the replay became 145. Only as calls, so `ShouldRejectNull()` is still just a name
+ASSERT = re.compile(r"\b(assert|refute|expect|should|verify|must_|wont_)\w*\b|"
+                    r"\b\w*Assert\w*\s*[.(]|\.(Should|Verify)\w*\s*[(<]|\b(Expect|Verify)\(|\brequire\.[A-Z]|"
+                    r"\bt\.(Error|Fatal|Fail)|"
                     r"pytest\.raises|assertThat|\.to(_not)?\s*\(?\s*(eq|be|raise|match|include|have|change)\w*")
 SKIP = re.compile(r"@pytest\.mark\.(skip|xfail)|@unittest\.skip|\b(xit|xdescribe|xtest)\s*\(|"
-                  r"\b(it|describe|test)\.skip\s*\(|\bt\.Skip\(|@Disabled|@Ignore")
+                  # v7.6: not Playwright's run-time condition: `test.skip(browserName === "webkit", "why")`
+                  r"\b(it|describe|test)\.skip(?!\s*\(\s*(?!true\b)[^'\"`\s)].*,\s*['\"`][^'\"`]*['\"`]\s*\)\s*;?\s*$)"
+                  r"(\.each)?\s*\(|\btest\.fixme\s*\(|\b(t|tb|b)\.Skip(f|Now)?\(|@Disabled|@Ignore")
+# v7.6: xUnit `[Fact(Skip = "...")]`, NUnit / MSTest `[Ignore]`, `[Test, Ignore("...")]`, `[Explicit]`. C# only: in
+# other languages `[Ignore, x]` is a list, and a data table (`[p(0), p(1), ...]`) must not make the regex backtrack
+CS_SKIP = re.compile(r"^\s*\[.*\b(?:Fact|Theory|Test|TestCase)\s*\(.*\b(?:Skip|Ignore|IgnoreReason)\s*=|"
+                     r"^\s*\[(?:\w+(?:\([^()\]]*\))?\s*,\s*){0,5}(?:Ignore|Explicit)\s*[(\],]")
+# v7.6: "should" in a JavaScript test title is not an assertion: `it('should retry', async () => { ... })`
+JS_TITLE = re.compile(r"\b(it|test|describe|specify|context)(\.\w+)*\(\s*(['\"`])(?:\\.|(?!\3)[^\\])*\3")
+# Testing Library queries and Go's helpers fail the test by themselves
+IMPLICIT_ASSERT = re.compile(r"\b(find|get)(All)?By[A-Z]\w*\(|\bwaitFor\w*\(|\b(t|tb)\.Run\(|\bqt\.[A-Z]|\bis\.\w+\(|"
+                             r"\b(must|check|test)\w*\(\s*t\b")
+GO_SKIP = re.compile(r"\b(t|tb|b)\.Skip(f|Now)?\(")
+GO_CONDITION = re.compile(r"^[\s}]*(if|else|case|default|switch)\b")
 # v7.1: a PR that says it is cleaning up tests ("fold same-setup examples", "remove low-value tests",
 # conventional `test:` type). On the top-200 replay TEST-REMOVED sent all 23 such PRs to REVIEW; none was
 # troubled and reviewers raised nothing on them.
@@ -52,6 +73,66 @@ TRIVIAL = re.compile(r"assert\s+(True|not\s+False)\b|assert\s+[^\n#]*\bor\s+True
                      r"\bassert(True|That)\(\s*true\s*\)|\bassertFalse\(\s*false\s*\)|Assert\.(IsTrue|True)\(\s*true\s*\)|"
                      r"\bassertEquals\(\s*(?P<lit>\d+|true|false)\s*,\s*(?P=lit)\s*\)")
 
+# v7.6: JavaScript and TypeScript files with no behaviour to test. On the replay they were counted as untested
+# production code: tool configuration, declaration files, stories, bundles, and Qt translation files, which
+# share the `.ts` extension and hold XML.
+JS_LANGS = {"javascript", "typescript"}
+JS_NO_BEHAVIOUR = re.compile(
+    r"(^|/)\.?(next|vite|vitest|webpack|rollup|rspack|esbuild|tsup|babel|postcss|tailwind|eslint|prettier|"
+    r"jest|playwright|cypress|commitlint|lint-staged|stylelint|metro|nuxt|astro|svelte|drizzle|knip|"
+    r"turbo)(\.config|rc)\.[cm]?[jt]s$|\.d\.[cm]?ts$|\.stories\.[cm]?[jt]sx?$|\.(generated|gen)\.[cm]?[jt]sx?$", re.I)
+JS_TYPES_FILE = re.compile(r"(^|/|\.)(types?|interfaces?)\.[cm]?ts$")
+JS_VALUE = re.compile(r"=>\s*\{|\b(function|class|const|let|var|return|if|new|enum)\b")
+JS_TEST_SUFFIX = re.compile(r"([._-](test|tests|spec|unit|e2e|integration|browser))+$")
+
+
+def _no_behaviour(f) -> bool:
+    if ctx.language(f.path) not in JS_LANGS:
+        return False
+    if JS_NO_BEHAVIOUR.search(f.path):
+        return True
+    text = sorted((l.text.strip() for l in f.added if l.text.strip()), key=len)
+    if text and len(text[len(text) // 2]) > 500:           # a bundle: most lines, not one line of embedded data
+        return True
+    if f.path.endswith(".ts") and sum(t.startswith("<") for t in text) > len(text) / 2:
+        return True
+    return JS_TYPES_FILE.search(f.path) is not None and \
+        not any(JS_VALUE.search(t) for t in ctx.code_only([l.text for l in f.added], "typescript"))
+
+
+def _js_stem(path: str) -> str:
+    """`Foo.test.tsx`, `foo.spec.js` and `src/foo/index.ts` all stand for `foo`."""
+    stem = JS_TEST_SUFFIX.sub("", os.path.splitext(os.path.basename(path))[0].lower())
+    if stem == "index":
+        stem = os.path.basename(os.path.dirname(path)).lower()
+    return re.sub(r"[-_.]", "", stem)
+
+
+def _skips(text: str, path: str) -> bool:
+    if ctx.language(path) == "csharp":
+        return CS_SKIP.search(langs.blank_strings(ctx.code_only([text], "csharp")[0])) is not None
+    return SKIP.search(text) is not None
+
+
+def _asserts(text: str) -> bool:
+    return ASSERT.search(JS_TITLE.sub("(", text)) is not None
+
+
+def _conditional_go_skips(t, moved: set[str]) -> set[int]:
+    """Lines that skip a Go test only under a condition (`if testing.Short() { t.Skip(...) }`): that is how Go
+    tests declare what they need. 677 of 710 skips in 123 releases of 26 Go modules were of this kind."""
+    if ctx.language(t.path) != "go":
+        return set()
+    out = set()
+    for h in langs.FileView(t, "go", True, PullRequest(files=[t]), moved).new_hunks:
+        above = ""
+        for l in h:
+            if GO_SKIP.search(l.bare) and (GO_CONDITION.match(above) or GO_CONDITION.match(l.bare)):
+                out.add(l.number)
+            if l.text.strip() and not GO_SKIP.search(l.bare):
+                above = l.bare
+    return out
+
 
 class TestingPillar(Pillar):
     name = "testing"
@@ -62,7 +143,8 @@ class TestingPillar(Pillar):
         F = []
         # v3: migrations are verified by migration tooling, not unit tests
         src = [f for f in pr.files if ctx.is_code(f.path) and not ctx.is_test(f.path)
-               and not ctx.is_generated(f.path) and not ctx.is_migration(f.path) and f.status != "deleted"]
+               and not ctx.is_generated(f.path) and not ctx.is_migration(f.path) and f.status != "deleted"
+               and not _no_behaviour(f)]
         deleted_src = {os.path.basename(f.path) for f in pr.files if f.status == "deleted" and not ctx.is_test(f.path)}
         # v6: only test *code* counts (a deleted .xctestplan or fixture is not a deleted test)
         tests = [f for f in pr.files if ctx.is_test(f.path) and ctx.is_code(f.path)]
@@ -105,7 +187,10 @@ class TestingPillar(Pillar):
                                   suggestion="Add a regression test that fails without this fix."))
         elif src_add >= min_lines:
             touched = {os.path.basename(t.path) for t in tests}
+            js_stems = {_js_stem(t.path) for t in tests if ctx.language(t.path) in JS_LANGS}
             for f in src:
+                if ctx.language(f.path) in JS_LANGS and _js_stem(f.path) in js_stems:
+                    continue   # v7.6: foo.ts is covered by foo.test.tsx or foo.spec.js as well
                 if ctx.new_line_count(f, moved) >= min_lines and not (ctx.test_counterpart_names(f.path) & touched):
                     F.append(self.finding("TEST-UNCOVERED-FILE", Severity.LOW,
                                           "Changed file has no matching test file in this PR.", file=f.path))
@@ -153,7 +238,10 @@ class TestingPillar(Pillar):
                                       f"{removed_tests - added_tests} test case(s) removed.", file=t.path))
             removed_asserts = sum(1 for l in t.removed if ASSERT.search(l.text))
             added_asserts = sum(1 for l in t.added if ASSERT.search(l.text))
-            if added_tests and added_asserts == 0:
+            # v7.6: renaming a test or changing its table (`it.each([...])`) leaves its assertions where they are
+            only_renamed = 0 < added_tests <= removed_tests and removed_asserts == 0
+            if added_tests and not only_renamed and \
+                    not any(_asserts(l.text) or IMPLICIT_ASSERT.search(l.text) for l in t.added):
                 F.append(self.finding("TEST-NO-ASSERT", Severity.MEDIUM,
                                       "New tests contain no assertions.", file=t.path,
                                       suggestion="Assert on observable behaviour."))
@@ -163,9 +251,16 @@ class TestingPillar(Pillar):
                                       f"Assertions reduced ({removed_asserts} removed, {added_asserts} added).",
                                       file=t.path))
             # v7: only *new* skips: a re-worded @Disabled("reason") line is removed and re-added
-            new_skips = sum(1 for l in t.added if SKIP.search(l.text)) - sum(1 for l in t.removed if SKIP.search(l.text))
+            new_skips = sum(_skips(l.text, t.path) for l in t.added) - sum(_skips(l.text, t.path) for l in t.removed)
+            conditional = _conditional_go_skips(t, moved) if new_skips > 0 else set()
             for l in t.added:
-                if SKIP.search(l.text) and new_skips > 0:
+                if l.number in conditional:
+                    if t.status != "added":     # an existing test that now runs in fewer places
+                        F.append(self.finding("TEST-SKIP-CONDITION", Severity.LOW,
+                                              "Test is now skipped under a condition.", file=t.path, line=l.number,
+                                              evidence=l.text.strip()[:120],
+                                              suggestion="Check that CI still runs it somewhere."))
+                elif new_skips > 0 and _skips(l.text, t.path):
                     F.append(self.finding("TEST-SKIPPED", Severity.MEDIUM, "Test disabled/skipped.",
                                           file=t.path, line=l.number, evidence=l.text.strip()[:120]))
                 if TRIVIAL.search(l.text):
@@ -214,6 +309,7 @@ class TestingPillar(Pillar):
                 (", and a validation guard was removed." if guards_gone else "."),
                 blocking=block, suggestion="Fix the tests instead of removing them, or split the PR and justify it."))
 
+        F.extend(langs.findings(self, pr))
         ratio = round(test_add / src_add, 2) if src_add else None
         summary = (f"Test/code ratio {ratio}" if ratio is not None else "No production code changed") + \
             f"; {len(tests)} test file(s) touched."

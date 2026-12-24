@@ -781,8 +781,13 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
         if report is None:
             return 3
     else:
-        report = ReviewEngine(cfg).review_diff(diff, title=ctx.title, description=ctx.description,
-                                               author=ctx.author, extras=extras)
+        # the change's own `diffverdict: ignore` comments count only if the base branch says so (decision 0016)
+        trusted = source != "head" and (cfg.get("gates") or {}).get("inline_ignores") is True
+        from . import related                             # code around the change, for the LLM reviewer only
+        extras["checkout"] = lambda: related.checkout(repo, merge_base or base, ctx.head, cfg)
+        engine = ReviewEngine(cfg, inline_ignores=trusted)
+        report = engine.review_diff(diff, title=ctx.title, description=ctx.description, author=ctx.author,
+                                    extras=extras)
     md = to_markdown(report)
     d = report.decision.value
     code = exit_code(report.decision, "never" if report.stats.get("mode") == "observe" else a.fail_on)
@@ -849,9 +854,25 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
     return code
 
 
-def _pr_url(ctx: CIContext) -> str:
+def _pr_url(ctx: CIContext, env: Mapping[str, str] | None = None) -> str:
+    """The PR's web URL. A review sent to a server is linked to its PR by it, so every forge needs one."""
+    env = os.environ if env is None else env
+    given = {"jenkins": env.get("CHANGE_URL"), "circleci": env.get("CIRCLE_PULL_REQUEST")
+             or (env.get("CIRCLE_PULL_REQUESTS") or "").split(",")[0].strip()}.get(ctx.platform)
+    if given:
+        return given
     if not ctx.number or not ctx.project:
         return ""
+    if ctx.platform == "github":                  # GitHub, GitHub Enterprise Server, Gitea and Forgejo Actions
+        host = (env.get("GITHUB_SERVER_URL") or ("" if ctx.forge == "gitea" else "https://github.com")).rstrip("/")
+        return f"{host}/{ctx.project}/{'pulls' if ctx.forge == 'gitea' else 'pull'}/{ctx.number}" if host else ""
+    if ctx.platform == "gitlab":
+        home = (env.get("CI_MERGE_REQUEST_PROJECT_URL") or env.get("CI_PROJECT_URL") or "").rstrip("/")
+        return f"{home}/-/merge_requests/{ctx.number}" if home else ""
+    if ctx.forge == "azure":
+        repo = env.get("BUILD_REPOSITORY_URI") or ""
+        repo = re.sub(r"^(https?://)[^/@]*@", r"\1", repo).rstrip("/")      # Azure puts the org as a user name there
+        return f"{repo}/pullrequest/{ctx.number}" if repo.startswith("http") else ""
     if ctx.forge == "github":
         return f"https://github.com/{ctx.project}/pull/{ctx.number}"
     if ctx.forge == "bitbucket":
@@ -867,7 +888,9 @@ def _remote_review(ctx: CIContext, diff: str, extras: dict):
     body: dict = {"source": ctx.platform, "commit": ctx.head, "pr_url": _pr_url(ctx), "author": ctx.author,
                   "commit_messages": extras.get("commit_messages") or None,
                   "branch": os.environ.get("GITHUB_HEAD_REF") or os.environ.get("CI_MERGE_REQUEST_SOURCE_BRANCH_NAME")
-                  or os.environ.get("BITBUCKET_BRANCH") or ""}
+                  or os.environ.get("BITBUCKET_BRANCH") or os.environ.get("CHANGE_BRANCH")
+                  or os.environ.get("CIRCLE_BRANCH")
+                  or os.environ.get("SYSTEM_PULLREQUEST_SOURCEBRANCH", "").removeprefix("refs/heads/")}
     if extras.get("external_findings"):
         print("diffverdict ci: note: --import-sarif findings are not sent to the server; pass SARIF via the API",
               file=sys.stderr)

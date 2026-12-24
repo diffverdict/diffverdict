@@ -65,6 +65,14 @@ class SZZLabelTests(unittest.TestCase):
         self.assertIsNone(self.prs[3]["label"])
         self.assertEqual(self.prs[0]["outcome"], "fix_induced")      # observed long enough
 
+    def test_censoring_drops_troubled_and_clean_alike(self):
+        """v7.6: scoring a recent PR only when it already went wrong inflated precision."""
+        self.prs[3]["mergedAt"] = "2026-01-10T00:00:00Z"             # the newest PR; #1 is 9 days older
+        bt.label_prs(self.prs, diffs=self.diffs, censor=True, fix_window=14)
+        self.assertEqual({p["outcome"] for p in self.prs}, {"too_recent"})
+        bt.label_prs(self.prs, diffs=self.diffs)
+        self.assertEqual(self.prs[0]["outcome"], "fix_induced")
+
 
 class MetricTests(unittest.TestCase):
     def test_rank_auc_matches_pairwise_definition(self):

@@ -22,6 +22,9 @@ review_on_defect_risk = 0.25   # ~ the riskiest 5% of commits in the backtest
 # enforce: the decision sets the exit code. observe: the real decision is reported (comment, labels,
 # dashboard) but every exit code is 0; for rolling the gate out before it can block anyone.
 mode = "enforce"
+# `diffverdict: ignore RULE -- reason` in a comment always works for a local `diffverdict review`. true lets
+# `diffverdict ci` honour it too, read from the base branch only. MCP, hooks and the server never do.
+inline_ignores = false
 
 [pillars.security]
 weight = 0.30
@@ -82,18 +85,22 @@ alpha = 0.05             # significance level of the paired regression test
 # agent_paths = ["agents/*", "*/agents/*", "prompts/*", "*/prompts/*", "*.prompt", "*.prompt.md", "*system_prompt*"]
 # suite_paths = ["evals/*", "*/evals/*"]
 
-# LLM Review: a model reads the diff for semantic issues rules can't see (missing authorization,
-# tenant isolation, path traversal, unbounded work, logic errors). Off by default; needs
+# LLM Review: a model reads the change for what rules can't see (logic errors, callers that break, tests that
+# don't exercise the change, misleading docs, missing checks). Off by default; needs
 # `pip install anthropic` plus `ant auth login` or ANTHROPIC_API_KEY (or a command backend).
+# Run from a git checkout (`review --git/--staged`, `ci`, MCP review_git), it also gets the code around the
+# change: callers, definitions, tests and your review rules (AGENTS.md, CLAUDE.md, CONTRIBUTING.md).
 # By default it can only ask for a human (max_severity = "high"); it never fails a PR on its own.
 [pillars.llm_review]
 enabled = false
 weight = 0.20
 backend = "anthropic"        # or "command": any CLI that reads the prompt on stdin and prints JSON
-model = "claude-opus-5-5"
+model = "claude-opus-5-6"    # needs 30-day data retention; with zero data retention use "claude-opus-5-5"
 effort = "high"
 min_confidence = 0.6         # drop findings the model is less sure about
 max_severity = "high"        # "critical" lets the model fail PRs on its own
+max_diff_chars = 120000      # diff text sent to the model
+max_context_chars = 40000    # code around the change sent with it; 0 = send the diff only
 verify = true                # second, independent call re-judges each finding (drops false alarms)
 # command = "my-llm --json"
 
@@ -106,6 +113,7 @@ verify = true                # second, independent call re-judges each finding (
 
 # Per-rule overrides: "off" or a severity (info, low, medium, high, critical)
 [rules]
+# `diffverdict rules` lists the ids, `diffverdict explain RULE` describes one; a misspelt id is reported.
 # Per rule: off | monitor | comment | block | <severity>. Default: none.
 #   monitor: recorded in stats.monitored only, never shown or scored (measure a rule before enforcing it)
 #   comment: shown as advisory, never changes the score or decision

@@ -9,9 +9,9 @@ and findings.
 | Tool | Arguments | What it does |
 |---|---|---|
 | `review_git` | `repo`, `base`, `include_uncommitted`, `title`, `description`, `format` | Reviews a local branch against its base (auto-detected); includes uncommitted changes by default |
-| `review_diff` | `diff`, `title`, `description`, `format` | Reviews a diff passed in the call |
+| `review_diff` | `diff`, `title`, `description`, `format`, `branch`, `pr_url` | Reviews a diff passed in the call |
 
-`format` is `markdown` (default), `json` or `summary`.
+`format` is `markdown` (default), `json`, `summary` or `agent` (what to fix, how, and what only a person can decide).
 
 **Time:** 3 minutes. **You need:** Python 3.11+. **No account needed.**
 
@@ -20,7 +20,7 @@ and findings.
 ### 1. Install DiffVerdict and find its path
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
 which diffverdict          # Windows: where diffverdict
 ```
 

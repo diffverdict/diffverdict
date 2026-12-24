@@ -270,6 +270,21 @@ class BacktestFalsePositivesV61(unittest.TestCase):
         self.assertEqual(sev_of("SEC-XSS", escaped), ["low"])
         self.assertTrue(sev_of("SEC-XSS", dynamic))
 
+    def test_navigating_is_not_reading_the_address(self):
+        """`location.hash = "/x"` sends the user somewhere; only reading the address is user input."""
+        sink = "out.innerHTML = `<b>${msg}</b>`;"
+        for write in ('location.hash = "/overview";', 'window.location.href = "/login";', "location.search='';",
+                      'if (done) location.hash = "#" + page;'):
+            with self.subTest(write=write):     # still reported for a person to look at, no longer "reachable"
+                self.assertEqual(sev_of("SEC-XSS", added("web/app.js", write, "", "", "", "", sink)), ["high"])
+        for read in ("const msg = location.hash.slice(1);", "const msg = decodeURIComponent(location.search);",
+                     'if (location.hash === "#a") go();', 'if (location.hash=="#a") go();',
+                     "const msg = window.location.href;", "location.href = location.hash.slice(1);",
+                     'location.hash += "x";', "show(location.hash)"):
+            with self.subTest(read=read):
+                self.assertEqual(sev_of("SEC-XSS", added("web/app.js", read, "", "", "", "", sink)), ["critical"])
+        self.assertEqual(sev_of("SEC-XSS", added("web/app.js", "out.innerHTML = location.hash;")), ["critical"])
+
     def test_password_hash_is_not_a_secret(self):
         diff = added("web/private/account.php", "<?php",
                      "const DUMMY_PASSWORD_HASH = '$2y$12$yJlr8/yG57P5mg88b0SEpOL5QF084V3nVJv3SpQ/eS2X.rRIqz6Kq';")

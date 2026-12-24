@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 from .. import context as ctx
+from .. import langs
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
 
@@ -25,7 +26,98 @@ NARRATING = re.compile(r"(?i)^\s*(#|//)\s*(this (function|method|line|code)|we (
                        r"(increment|decrement|initiali[sz]e|loop (through|over)|iterate (through|over)|"
                        r"return (the|a)|define (a|the)|create (a|the)|call (the|a)|import (the|necessary)|"
                        r"set (the|a)|check if|get (the|a))\b)")
+# v7.6: where a markdown fence is legitimate text. A replay of the top-200 repositories failed six merged PRs for
+# a bare ``` line, at least five of them in test scripts that build markdown. In languages with multi-line strings
+# the fence may be content; in JavaScript, TypeScript and Go it can't be (it would end the string).
+FENCE = re.compile(r"^\s*```")
+NO_FENCE_IN_STRINGS = {"javascript", "typescript", "go"}
+TRIPLE_QUOTE_LANGS = {"python", "java", "kotlin", "scala", "swift", "csharp", "dart", "groovy", "julia", "elixir"}
+BLOCK_COMMENT_LANGS = {"javascript", "typescript", "go", "java", "kotlin", "scala", "swift", "csharp", "dart",
+                       "groovy", "rust", "c", "cpp", "php", "objc"}
+TRIPLE_QUOTE = re.compile(r"\"{3}|'{3}")
+# an opener that can't be a closer seen from outside the hunk: `x = """`, `f("""`, or text right after the quotes
+CLEAR_OPENER = re.compile(r"""[=(,:\[{+]\s*[rbfuRBFU$]{0,2}$""")
+# `<<` is also append and shift (`items << item`, `1 << BITS`), so each language gets its own heredoc syntax
+HEREDOC = {
+    "shell": re.compile(r"""(?<!<)<<(?!<)-?\s*\\?(["']?)([A-Za-z_]\w*)\1"""),
+    "ruby": re.compile(r"""(?:^|[\s=(,])<<[~-]?(["'`]?)([A-Z_][A-Z0-9_]*)\1"""),
+    "perl": re.compile(r"""(?:^|[\s=(,])<<~?(["']?)([A-Z_][A-Z0-9_]*)\1"""),
+    "php": re.compile(r"""<<<\s*(["']?)([A-Za-z_]\w*)\1"""),
+}
+# v7.6: a comment that stands in for code the assistant left out. Leading dots are the assistants' own marker
+# ("// ... existing code ...", "// ... keep existing code (auth) ..."). Without them the whole comment has to say
+# that some code stays as it is ("# existing validation remains the same"), which people write too.
+_UNCHANGED = (r"(?:(?:(?:is|are|remains?|stays?|kept|keep)\s+)?(?:exactly\s+)?(?:the same|unchanged|as[ -]is|as before|"
+              r"same as (?:before|above))(?:\s+as (?:before|above))?|(?:goes )?here|remains?|no changes|"
+              r"(?:is |are )?(?:omitted|elided)(?: for (?:brevity|clarity))?)")
+_NOUN = (r"(?:code|implementation|component|function|logic|methods?|class|file|imports?|handlers?|validations?|"
+         r"checks?|fields|props|properties|routes|endpoints?|helpers|cases|tests|config(?:uration)?)")
+# up to four words without a verb: "existing state and effects", not "existing rows are deleted first"
+_WORDS = r"(?:(?!(?:is|are|was|were|will|must|should|have|has|had|can|may|to|from|that|which|if|when)\b)[\w/-]+\s*){1,4}?"
+ELIDED_DOTS = re.compile(
+    rf"(?i)^(?:\.{{3}}|…)\s*[(\[]?\s*(?:(?:keep|the|your|all)\s+){{0,3}}"
+    rf"(?:(?:existing|remaining|other|previous|original)\s+{_WORDS}(?:{_UNCHANGED})?"
+    rf"|rest\s+(?:of\s+(?:the\s+|your\s+|this\s+)?{_WORDS})?(?:{_UNCHANGED})?|unchanged|same as before|no changes)"
+    r"\s*[)\]]?\s*(?:\([^)]*\))?\s*(?:\.{3}|…)?\s*(?:\([^)]*\))?\.?$")
+ELIDED_PLAIN = re.compile(
+    rf"(?i)^[(\[]?(?:(?:the|your|all)\s+)?(?:rest of (?:the|your|this)|existing|remaining|other|previous|original)\s+"
+    rf"(?:\w+\s+){{0,2}}?{_NOUN}\s*,?\s*{_UNCHANGED}[)\]]?\s*(?:\.{{1,3}}|…)?$")
+CODE_LIKE = re.compile(r"[=(){}\[\];<>]|:\s*$|^\s*(return|end|else|import|from|break|continue)\b")
+COMMENT_BODY = re.compile(r"^\s*(?:\{\s*)?(?://+|/\*+|#+|--|<!--|\*)\s*(.*?)\s*(?:\*+/\s*\}?|-->)?\s*$")
+HUNK_START = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
+
+
+def _quoted_lines(f, lang: str) -> set[int]:
+    """New-file line numbers inside a multi-line string, heredoc or block comment whose opener *and* closer are
+    both in the hunk. Anything less certain is left out, so the fence is still reported."""
+    out: set[int] = set()
+    heredoc = HEREDOC.get(lang)
+    for hunk in f.hunks:
+        head, _, body = hunk.partition("\n")
+        m = HUNK_START.match(head)
+        if not m:
+            continue
+        no, closer, inside = int(m.group(1)), None, []
+        for raw in body.split("\n"):
+            if raw.startswith(("-", "\\")):
+                continue
+            t, was_open = raw[1:], closer
+            if closer is None:
+                # comments, and a quoted delimiter such as '"""', open nothing
+                code = "" if t.lstrip().startswith(("#", "//")) else re.split(r"\s(?:#|//)", t)[0]
+                code = re.sub(r"""'"{3}'|"'{3}\"""", "", code)
+                if heredoc and (h := heredoc.search(code)):
+                    closer = h.group(2)
+                elif lang in BLOCK_COMMENT_LANGS and code.lstrip().startswith("/*"):
+                    closer = None if "*/" in code else "*/"
+                elif lang in TRIPLE_QUOTE_LANGS and len(q := list(TRIPLE_QUOTE.finditer(code))) % 2:
+                    q = q[-1]
+                    if f.status == "added" or CLEAR_OPENER.search(code[:q.start()]) or code[q.end():].strip():
+                        closer = q.group(0)
+            elif heredoc and closer not in ("*/",):
+                if t.strip().rstrip(";,)") == closer:
+                    closer = None
+            elif closer in t:
+                closer = None
+            if was_open:
+                inside.append(no)
+                if closer is None:
+                    out.update(inside)
+                    inside = []
+            no += 1
+    return out
+
+
 PY_IMPORT = re.compile(r"^\s*(?:from\s+[\w.]+\s+)?import\s+(.+)$")
+
+
+def _open_string(hunk, i: int) -> bool:
+    """Whether line `i` may sit inside a multi-line string (a prompt or template) that starts or ends elsewhere."""
+    for part in (hunk[:i], hunk[i + 1:]):
+        text = "\n".join(l.raw for l in part if l.kind != "-")
+        if any(text.count(q) % 2 for q in ('"""', "'''", "`")):
+            return True
+    return False
 
 
 class AIHygienePillar(Pillar):
@@ -42,6 +134,12 @@ class AIHygienePillar(Pillar):
             if not (ctx.is_code(f.path) or f.path.endswith((".yml", ".yaml", ".json", ".toml", ".env"))):
                 continue
             is_test = ctx.is_test(f.path)
+            lang = ctx.language(f.path)
+            has_fence = any(FENCE.match(l.text) for l in f.added)
+            quoted = _quoted_lines(f, lang) if has_fence else set()
+            # a new file that starts or ends with a fence is a pasted answer, whatever the language
+            filled = [l.number for l in f.added if l.text.strip()] if f.status == "added" else []
+            ends = {filled[0], filled[-1]} if filled else set()
             for l in f.added:
                 t = l.text
                 if ctx.is_moved(t, moved):
@@ -49,9 +147,17 @@ class AIHygienePillar(Pillar):
                 leak = CHAT_LEAK.search(t)
                 # v7.5: a markdown fence inside a YAML/JSON value (cloudposse's README.yaml, issue templates) is
                 # documentation, not a pasted chat; in code files it still is
-                if leak and leak.group(0).strip() == "```" and not ctx.is_code(f.path):
+                fence_only = leak is not None and leak.group(0).strip() == "```"
+                if fence_only and (not ctx.is_code(f.path) or l.number in quoted):
                     leak = None
-                if leak:
+                if leak and fence_only and lang not in NO_FENCE_IN_STRINGS and l.number not in ends:
+                    # v7.6: it may be content of a string that opens outside the diff: ask, don't block
+                    F.append(self.finding("AI-CHAT-LEAK", Severity.MEDIUM if is_test else Severity.HIGH,
+                                          "Markdown code fence in a source file; possibly pasted from a chat.",
+                                          file=f.path, line=l.number, evidence=t.strip()[:120],
+                                          suggestion="Remove the fence if it was pasted; keep it if it is text the "
+                                                     "code prints or tests."))
+                elif leak:
                     F.append(self.finding("AI-CHAT-LEAK", Severity.HIGH,
                                           "Chat-assistant text pasted into source.", file=f.path,
                                           line=l.number, evidence=t.strip()[:120], blocking=True,
@@ -73,6 +179,7 @@ class AIHygienePillar(Pillar):
                         narrating += 1
                 else:
                     code_lines += 1
+            F.extend(self._elided(f, lang, is_test, moved))
             if ctx.language(f.path) == "python" and f.status == "added":
                 F.extend(self._unused_imports(f))
 
@@ -84,16 +191,67 @@ class AIHygienePillar(Pillar):
             F.append(self.finding("AI-OVER-COMMENTED", Severity.LOW,
                                   f"Comment density {ratio:.0%} of code lines; typical of generated code."))
 
+        F.extend(langs.findings(self, pr))
         summary = "No AI-hygiene concerns." if not F else f"{len(F)} AI-hygiene signal(s)."
         return self.result(F, summary, comment_ratio=round(ratio, 2), narrating_comments=narrating)
 
+    def _elided(self, f, lang: str, is_test: bool, moved: set[str]):
+        """An assistant's shorthand saved as the real file. When code disappears at the same spot, it was
+        replaced by the comment, and that blocks."""
+        def norm(t: str) -> str:
+            return re.sub(r"\s+", "", t)
+
+        def elided(t: str):
+            m = COMMENT_BODY.match(t)
+            return m and (ELIDED_DOTS.match(m.group(1)) or ELIDED_PLAIN.match(m.group(1)))
+
+        out = []
+        if not any(elided(l.text) for l in f.added):
+            return out
+        kept = {norm(l.text) for l in f.added}
+        quoted = _quoted_lines(f, lang)
+        for hunk in langs.FileView(f, lang, is_test, None, moved).hunks:
+            for i, l in enumerate(hunk):
+                m = elided(l.raw) if l.kind == "+" and not l.moved else None
+                if not m or l.number in quoted or _open_string(hunk, i):
+                    continue
+                lost, replaced = 0, False
+                for step in (-1, 1):
+                    n = i + step
+                    while 0 <= n < len(hunk) and (hunk[n].kind != " " or not re.search(r"\w", hunk[n].raw)):
+                        x = hunk[n]
+                        if x.kind == "-" and CODE_LIKE.search(x.text) and re.search(r"\w", x.text) \
+                                and norm(x.raw) not in kept:
+                            lost += 1
+                        replaced |= x.kind == "+" and bool(re.search(r"\w", x.text))
+                        n += step
+                gone = lost >= 2 and not is_test
+                blocking = gone and m.re is ELIDED_DOTS and not ctx.is_example(f.path)
+                # "existing routes are unchanged" above their replacement is an ordinary comment
+                asks = blocking or (gone and not replaced)
+                if m.re is ELIDED_PLAIN and not asks:
+                    continue
+                out.append(self.finding(
+                    "AI-ELIDED-CODE", Severity.HIGH if asks else Severity.MEDIUM,
+                    f"{lost} lines of code were replaced by a comment that says they are still there." if asks
+                    else "A comment stands in for code that was left out.",
+                    file=f.path, line=l.number, evidence=l.raw.strip()[:120], blocking=blocking,
+                    suggestion="Restore the code the comment stands for, then delete the comment." if asks else
+                    "Check that no code was dropped here, then delete the comment."))
+        return out
+
     def _unused_imports(self, f):
+        if f.path.endswith("__init__.py"):          # a package's imports are its public names
+            return []
         names: dict[str, int] = {}
         body = []
         for l in f.added:
             m = PY_IMPORT.match(l.text)
             if m and not l.text.startswith((" ", "\t")):
-                for part in m.group(1).split(","):
+                # `from __future__` switches a feature on; `noqa` says the import is there on purpose
+                if l.text.startswith("from __future__") or "noqa" in l.text:
+                    continue
+                for part in m.group(1).split("#")[0].split(","):
                     part = part.strip().strip("()")
                     if not part or part == "*":
                         continue

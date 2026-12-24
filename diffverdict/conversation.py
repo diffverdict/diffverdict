@@ -11,7 +11,11 @@ them into concern categories with keyword patterns. Each category maps to the Di
 that ought to have spoken up, so the backtest can report, per category:
 
     recall   share of PRs where humans raised the concern and the gate had a finding in that pillar
-    lift     how much more often humans raised it on PRs the pillar flagged than on the rest
+    on_topic_recall   the same, counting only rules whose message is about that concern (ON_TOPIC); a pillar
+             that fired for another reason did not raise it
+    lift     how much more often humans raised it on PRs the pillar flagged than on all PRs
+    risk_ratio, rr_size_adjusted   the same against PRs the pillar did *not* flag, overall and within bands of
+             equal PR size: big PRs draw more findings and more comments, whatever the pillar knows
 
 It also measures the gate against review *friction* (changes requested, or at least one substantive
 human comment) and counts which AI code reviewers already comment on these repositories.
@@ -24,6 +28,8 @@ from __future__ import annotations
 import json
 import re
 from typing import Any, Iterable
+
+from .stats import risk_ratio, size_band
 
 # category -> (pattern, pillars that should have raised it). The patterns look for a request or an
 # objection ("please add a test", "this is a breaking change"), not a mention: reviews often say
@@ -278,6 +284,40 @@ def _auc(pos: list[float], neg: list[float]) -> float | None:
     return round(wins / (len(pos) * len(neg)), 3)
 
 
+# v7.6: the rules that speak about the concern itself. Add new rules here, or their coverage shows as 0.
+ON_TOPIC: dict[str, set[str]] = {
+    "tests": {"TEST-MISSING", "TEST-NO-REGRESSION", "TEST-UNCOVERED-FILE", "TEST-NO-ASSERT", "TEST-REMOVED",
+              "TEST-DELETED-FILE", "TEST-COVERAGE-EROSION", "TEST-WEAKENED", "TEST-SKIPPED", "TEST-TRIVIAL",
+              "TEST-SKIP-CONDITION", "TEST-CS-ASYNC-VOID", "TEST-CS-NO-ASSERT", "TEST-CS-SELF-COMPARE", "TEST-CS-SLEEP",
+              "TEST-JS-ALWAYS-PASSES", "TEST-JS-CONDITIONAL-EXPECT", "TEST-JS-MOCKS-SUBJECT", "TEST-JS-ONLY",
+              "TEST-JS-SLEEP", "TEST-JS-SOURCE-TEXT", "TEST-JS-UNAWAITED"},
+    "docs": {"DOC-MISSING-DOCSTRING", "DOC-CS-MISPLACED-DOC", "DOC-CS-ORPHAN-SUMMARY", "DOC-CS-PARAM-MISMATCH",
+             "DOC-CS-PUBLIC-API", "DOC-JS-ENV-EXAMPLE", "DOC-JS-PARAM-DRIFT"},
+    "compatibility": {"RISK-TF-INTERFACE", "RISK-TF-ADDRESS", "RISK-MIGRATION", "RISK-DESTRUCTIVE-MIGRATION",
+                      "RISK-CS-EF-DROP", "RISK-CS-ENUM-SHIFT", "RISK-CS-ROUTE-REMOVED", "RISK-CS-TARGET",
+                      "RISK-JS-PACKAGE-CONTRACT"},
+    "error_handling": {"QUAL-BROAD-EXCEPT", "QUAL-SWALLOW", "QUAL-CS-EMPTY-CATCH", "QUAL-CS-LOG-EXCEPTION",
+                       "QUAL-CS-SWALLOW", "QUAL-CS-THROW-EX", "QUAL-JS-FETCH-OK", "QUAL-JS-LOADING-STUCK",
+                       "QUAL-JS-LOST-CAUSE", "QUAL-JS-STORAGE-PARSE"},
+    "performance": set(),
+    "style": {"QUAL-LONG-LINES", "QUAL-DEBUG", "QUAL-TODO", "QUAL-COMMENTED-CODE", "QUAL-SUPPRESS", "QUAL-TS-ANY",
+              "AI-UNUSED-IMPORT", "AI-NARRATING-COMMENTS", "AI-STUB", "AI-ELIDED-CODE"},
+    "correctness": {"RISK-GUARD-REMOVED", "RISK-CONTROL-REMOVED", "QUAL-BROAD-EXCEPT", "QUAL-SWALLOW",
+                    "QUAL-CS-ASYNC-VOID", "QUAL-CS-DISPOSED-EARLY", "QUAL-CS-LOCAL-TIME", "QUAL-CS-LOCK-TARGET",
+                    "QUAL-CS-NOT-AWAITED", "QUAL-CS-SYNC-OVER-ASYNC", "QUAL-JS-ASYNC-CALLBACK",
+                    "QUAL-JS-CONDITIONAL-HOOK", "QUAL-JS-EFFECT-CLEANUP", "QUAL-JS-EFFECT-NO-DEPS",
+                    "QUAL-JS-EFFECT-RACE", "QUAL-JS-LIST-KEY", "QUAL-JS-STALE-STATE", "QUAL-JS-STATE-MUTATION",
+                    "QUAL-JS-UTC-TODAY"},
+}
+
+
+def _on_topic(row: dict[str, Any], cat: str, pillars: tuple[str, ...]) -> bool:
+    fired = row.get("pillar_findings") or {}
+    if cat not in ON_TOPIC:             # security: every rule of the pillar is about it
+        return any(p in fired for p in pillars)
+    return any(ON_TOPIC[cat] & set(rules) for rules in fired.values())
+
+
 def conversation_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     """Agreement between the gate and what human reviewers raised. Rows need `conversation` and
     `pillar_findings` (pillar -> rules at low severity or above) from the backtest."""
@@ -313,8 +353,11 @@ def conversation_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
             "prs_raised": len(raised), "pillars": list(pillars),
             "recall": round(sum(hit(r) for r in raised) / len(raised), 3),
             "recall_medium": round(sum(hit_med(r) for r in raised) / len(raised), 3),
+            "on_topic_recall": round(sum(_on_topic(r, cat, pillars) for r in raised) / len(raised), 3),
             "pillar_fired_prs": len(flagged),
             "lift": round(prec / base, 2) if prec is not None and base else None,
+            "risk_ratio": risk_ratio(rows, hit, lambda r: cat in r["conversation"]["concerns"]),
+            "rr_size_adjusted": risk_ratio(rows, hit, lambda r: cat in r["conversation"]["concerns"], size_band),
             "gate_flagged": flag(raised),
         }
     out["concerns"] = cats

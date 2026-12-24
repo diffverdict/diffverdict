@@ -23,6 +23,8 @@ DEFAULTS: dict[str, Any] = {
         # enforce: the decision sets the exit code. observe: the decision is computed, reported and labelled
         # ("would fail") but every exit code is 0, for rolling the gate out before it can block anyone.
         "mode": "enforce",
+        # true: `diffverdict: ignore` comments written in a change count in CI too (decision 0016)
+        "inline_ignores": False,
     },
     "pillars": {
         # osv: check every dependency the PR adds against OSV.dev (network; deps.py). Malware fails the PR,
@@ -41,9 +43,10 @@ DEFAULTS: dict[str, Any] = {
                        # trials to tell); "threshold": the old rule (any drop > max_regression)
                        "regression_test": "statistical", "alpha": 0.05},
         # optional model-based reviewer (off by default; `--llm` or DIFFVERDICT_LLM=1 turns it on)
-        "llm_review": {"enabled": False, "weight": 0.20, "backend": "anthropic", "model": "claude-opus-5-5",
+        "llm_review": {"enabled": False, "weight": 0.20, "backend": "anthropic", "model": "claude-opus-5-6",
                        "effort": "high", "min_confidence": 0.6, "max_severity": "high", "max_diff_chars": 120000,
-                       "cache": True, "verify": True},
+                       # code around the change (callers, definitions, tests) from the local checkout; 0 = diff only
+                       "max_context_chars": 40000, "cache": True, "verify": True},
     },
     # rule id -> off | monitor | comment | block | <severity>; lets teams tune without code changes.
     # monitor: recorded in stats.monitored only (shadow mode, to measure a rule before enforcing it);
@@ -73,6 +76,10 @@ DEFAULTS: dict[str, Any] = {
 CONFIG_NAMES = ("diffverdict.toml", ".diffverdict.toml")
 
 
+class ConfigError(ValueError):
+    """A configuration file that can't be used, with a message fit to show as it is."""
+
+
 def _merge(base: dict, over: dict) -> dict:
     out = copy.deepcopy(base)
     for k, v in over.items():
@@ -83,17 +90,27 @@ def _merge(base: dict, over: dict) -> dict:
     return out
 
 
+def find_config(search_dir: str) -> str | None:
+    """The config file for work done in `search_dir`: there, or at the top of its git repository."""
+    from . import gitutil
+    dirs = [search_dir]
+    try:
+        dirs.append(gitutil.toplevel(search_dir))
+    except gitutil.GitError:
+        pass
+    return next((p for d in dirs for name in CONFIG_NAMES if os.path.exists(p := os.path.join(d, name))), None)
+
+
 def load_config(path: str | None = None, search_dir: str | None = None) -> dict[str, Any]:
     if path is None and search_dir:
-        for name in CONFIG_NAMES:
-            cand = os.path.join(search_dir, name)
-            if os.path.exists(cand):
-                path = cand
-                break
+        path = find_config(search_dir)
     if not path:
         return copy.deepcopy(DEFAULTS)
-    with open(path, "rb") as fh:
-        return _merge(DEFAULTS, tomllib.load(fh))
+    try:
+        with open(path, "rb") as fh:
+            return _merge(DEFAULTS, tomllib.load(fh))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        raise ConfigError(f"{path} is not valid TOML: {e}") from None
 
 
 def is_ignored(path: str, config: dict[str, Any]) -> bool:

@@ -3,7 +3,7 @@
 DiffVerdict was called MergeGuard up to engine 7.2: every version measured below ran under that
 name. The rename changed no rules or numbers.
 
-**Corpus:** 87 labelled mock PRs generated as real unified diffs (`benchmark/build_*.py`).
+**Corpus:** 95 labelled mock PRs generated as real unified diffs (`benchmark/build_*.py`).
 Python, JS/TS, Go, Java, Kotlin, Ruby, PHP, Terraform, Kubernetes, Dockerfiles, CI workflows, docs.
 
 Labels are what a careful senior reviewer would decide for a production service:
@@ -12,10 +12,14 @@ Some cases also list an `acceptable` alternative (e.g. a `fail` case where `revi
 
 | Set        | Cases | Written                     | Purpose                                   |
 |------------|------:|-----------------------------|-------------------------------------------|
-| train      | 37    | before v1 (+1 v7.3, +2 v7.4, +2 v7.5) | development / tuning                      |
+| train      | 45    | before v1 (+1 v7.3, +2 v7.4, +2 v7.5, +8 v7.6) | development / tuning                      |
 | holdout    | 20    | after v2 was frozen         | honest score for v2                       |
 | holdout2   | 16    | after v3 was frozen         | honest score for v3 (new languages)       |
 | holdout3   | 14    | after v4 was frozen         | honest score for v4 (false-positive stress) |
+| holdout4   | 20    | after v7.5 was frozen       | honest score for v7.5 and v7.6 (review pillars in C#, JS/TS, Java, Go) |
+
+holdout4 is kept as its builder only: its cases are not in `cases/` or in the 95 until the misses below are worked
+through, because the regression gate allows no false pass. `python3 benchmark/build_holdout4.py` generates them.
 
 ### Metrics
 * **exact accuracy:** decision equals the label.
@@ -36,10 +40,13 @@ Each engine version scored on data it had **never seen**:
 | v2     | holdout      | 20 | 55%   | 80%      | 3 / 8         | 3          | 0           | 44   |
 | v3     | holdout2     | 16 | 44%   | 56%      | 1 / 9         | 5          | 0           | 60   |
 | v4     | holdout3     | 14 | 79%   | 86%      | 3 / 4         | 1          | 0           | 12   |
+| v7.5   | holdout4     | 20 | **35%** | **35%** | 0 / 6         | 4          | 0           | 72   |
+| v7.6   | holdout4     | 20 | **40%** | **40%** | 0 / 6         | 4          | 0           | 68   |
 
 v5 on all 82 cases: **95% exact, 100% tolerant, 35/36 fails blocked (the 36th → review),
 0 false passes, 0 false blocks.** Every set has influenced the rules by now, so this is an
-*upper bound*, not a generalisation estimate. The v4/holdout3 row (86%) is the best honest estimate.
+*upper bound*, not a generalisation estimate. The v4/holdout3 row (86%) was the best honest estimate
+until holdout4; for the review pillars in C#, JS/TS, Java and Go, holdout4 (40%) now is.
 v6.1 on all 82 cases: 94% exact, 100% tolerant, 0 false passes, 0 false blocks (see
 [backtesting](#backtesting-on-real-history) for the one deliberate change).
 v7.1 on all 82 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks, identical to v7
@@ -48,6 +55,30 @@ v7.4 on all 85 cases (two training cases added for dependency checks): 95% exact
 passes, 0 false blocks (`results/v7_4_dependency_checks.json`).
 v7.5 on all 87 cases (two Terraform training cases added): 95% exact, 100% tolerant, 0 false passes, 0 false
 blocks; the 85 earlier cases have identical decisions and scores (`results/v7_5_terraform.json`).
+v7.6 on all 91 cases (four C# and TypeScript training cases added): 96% exact, 100% tolerant, 0 false passes, 0 false
+blocks (`results/v7_6_language_packs.json`). The v7.5 engine on the same 91: 93% exact, 98% tolerant, 0 and 0; it passed
+the migration that drops a column and the forgotten `.only`.
+v7.6 on all 95 cases (four more training cases, for the three rules below): 96% exact, 100% tolerant, 0 false passes,
+0 false blocks (`results/v7_6_state_rules.json`).
+
+### holdout4: what the engine misses outside security
+
+19 of its 20 cases turn on risk, quality, testing, documentation or AI hygiene, where the earlier sets lean on
+security. v7.6's language packs were written before anyone on that work saw the cases. All 7 good PRs passed on both
+versions. v7.6 gained one case (a column drop, now a review); 7 against 8 of 20 is too few to call an improvement.
+The 12 misses of v7.6:
+
+| Expected | Decided | What was missed |
+|---|---|---|
+| fail | pass | parallel saves on one EF `DbContext`; `forEach(async …)` that marks work done early; Spring `ddl-auto: create-drop` in production; a Go mutex left locked on an early return |
+| fail | review | a comment saying "existing validation remains the same" in place of the deleted checks; pricing tests weakened while the pricing logic changed |
+| review | pass | JSON fields renamed on a public response; an exported JS API removed; an exported Go signature changed; a public Java API without docs; a SQL migration on a live table; a Go stub that reports success |
+
+From here on the set is known to the people who write the rules, so later scores on it are not first sight.
+
+**Second look, not blind:** three rules written after reading these misses (see [below](#v76-three-rules-for-silent-loss))
+bring v7.6 to 10 of 20, with 2 of 6 fails blocked, 2 false passes and no false block
+(`results/v7_6_state_rules_holdout4_second_look.json`). The honest number stays 40%.
 
 ## What each iteration changed and why
 
@@ -699,6 +730,139 @@ training cases: `t36_terraform_write_only_password` (PASS; v7.4 failed it on thr
 fences in YAML. Two are values that repeat their key (a vendored `ghToken = "GH_TOKEN"` in lazygit, a test
 label in avante.nvim). The private portfolio has 1 change (FAIL → PASS: `personal_access_token = var.…` in a
 `.tf` file). No replay has a stricter decision.
+
+## After v7.5: navigating is not user input
+
+DiffVerdict's push gate blocked its own dashboard change: `location.hash = "/overview"` matched the user-input
+pattern, which marks the whole file as handling user input, so every `innerHTML` in it was "reachable from user
+input". The pattern now skips assignments to `location.hash`, `.search` and `.href`; reading them still counts.
+
+- **Benchmark:** no change: 95% exact, 100% tolerant, 0 false passes, 0 false blocks (n=87).
+- **Replay:** the engine with the old and the new pattern on the 58 cached real PRs (of 16,459 readable) that assign to
+  the address. Four changed: one FAIL to PASS, one FAIL to REVIEW, two stayed FAIL with lower findings. All were read;
+  each lost finding was false (`window.open(mailto…)` reported as a file path, or HTML unrelated to the address).
+- **Cost:** `innerHTML` in such a file is now `high` (REVIEW) instead of blocking. If the user input reaches it in a way
+  the engine can't see, a person has to catch it.
+
+## Do the small pillars carry signal? (v7.6 analysis, December 2026)
+
+The saved v7.5 replays (2,300 discussed top-200 PRs, plus `git-dev`) were re-read to ask whether each pillar fires
+more often when a reviewer raised that concern, or when the change later needed a fix. Holdout sets were not used.
+
+* **Mostly not, once PR size is held constant.** Risk ratio of "reviewer raised it", pillar fired against not fired,
+  within size bands (95% intervals from resampling repositories): tests 1.01 (0.59–1.83), docs 0.79 (0.42–1.46),
+  style 1.03 (0.71–1.52). The replay scores the *merged* diff, after authors added the tests they were asked for, so
+  this understates the testing pillar and is no reason to retire its rules.
+* **Three concerns have no rule at all.** A rule about the concern itself fired on 0 of 51 PRs where a reviewer asked
+  for documentation, 0 of 28 on compatibility and 0 of 51 on performance.
+* **The documentation and AI-hygiene weights changed no decision:** setting either to 0 flipped none. They matter
+  through their two blocking rules, and both blocked good changes.
+
+| Change in v7.6 | Why |
+|---|---|
+| `DOC-WIP` reads "draft" as work in progress only as a prefix, in brackets, after a final dash, or in capitals at the start | failed 9 top-200 PRs, 5 merged; 4 of those 5 used "draft" as an ordinary word |
+| `AI-CHAT-LEAK`: a bare fence in a string, heredoc or block comment is ignored; an unexplained one asks for a review | failed 6 top-200 PRs, all merged; at least 5 were test scripts |
+| `DOC-NO-WHY` low → info | fired on 47% of recent PRs; no link to either label |
+
+The 87 mock cases keep their decisions. A replay of 10,377 cached public PRs (diffs up to 300 KB), the engine just
+before and after the change, moved 9 from FAIL to REVIEW and 3 from FAIL to PASS; none got stricter. The 3 that now
+pass were read and are right: two use "draft" as an ordinary word (monicahq/monica#8179, obra/superpowers#2791), one
+has fences in a shell heredoc in a test (obra/superpowers#2742). The gate is looser on purpose: a fence pasted into
+the middle of a Python, Java or shell file is now a REVIEW, not a FAIL.
+
+## Correction: earlier top-200 precision was too high (v7.6 measurement)
+
+Up to v7.5, PR mode left a recent PR unscored only if nothing had gone wrong yet. A recent PR that had already been
+reverted or fixed was still scored as troubled. In the top-200 replay, 73 of the 91 troubled PRs were merged in that
+14-day window, where no clean PR was kept to compare them with. Both kinds are now left out (`label_prs`).
+The same v7.5 decisions, scored both ways from the saved rows:
+
+| Top-200, engine v7.5 | Scored | Troubled | Precision | Lift | AUC (gate) | AUC (defect risk) | AUC (size) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| as published | 780 | 91 | 30.7% | 2.63 | 0.763 | 0.877 | 0.797 |
+| recent PRs left out alike | 655 | 18 | **5.4%** | 1.96 | 0.702 (0.58–0.80) | 0.817 (0.73–0.89) | 0.682 |
+
+* The top-200 outcome figures in the v7.1 to v7.5 sections above carry this bias and are kept as history. Comparisons
+  *between* versions on the same labels are less affected than the absolute values. 18 troubled PRs are few.
+* Git mode (`git-dev`, `git-holdout`) always left out both kinds, so the v7 holdout results stand.
+* A smaller asymmetry remains: a line-level fix counts for 60 days, but a PR is called clean after 14.
+
+Three metrics were added, because lift hides two things. It is capped at 1 / firing rate, and it credits a rule for
+firing on big PRs, which break more and draw more comments anyway.
+
+* `risk_ratio`: troubled rate when flagged against when passed. `risk_ratio_size_adjusted`: the same within bands of
+  equal PR size (Mantel-Haenszel). For the gate: 1.99 on `git-dev`, 1.09 on the corrected top-200 labels.
+* `rr_size_adjusted` for each rule and each reviewer concern.
+* `on_topic_recall`: reviewer concerns met by a rule *about* that concern. On the discussed sample, documentation
+  recall is 44% by the old count and 0% on topic; performance is 87% and 0%.
+
+## v7.6: language packs, and a quality pillar that says less
+
+Rules for one language now live in packs (`diffverdict/langs/`, decision 0017): 27 for C# and 24 for JavaScript,
+TypeScript and React, spread over quality, testing, risk and documentation. They were developed by reading what
+reviewers ask for in the cached conversations of public PRs. At the same time the noisiest general rules were rebuilt.
+The saved `v7_6_*` result files say `engine_version` 7.5.0, because they were measured before the version was raised.
+
+**Replay:** every cached public PR with a diff up to 300 KB (10,377 PRs), v7.5 against v7.6.
+
+| | v7.5 | v7.6 |
+|---|---:|---:|
+| PASS / REVIEW / FAIL | 7,346 / 2,868 / 163 | 7,387 / 2,842 / 148 |
+| findings | 67,933 | 52,836 |
+| findings at medium or above | 35,586 | 24,212 |
+| `QUAL-NESTING` | 10,698 | 751 |
+| `QUAL-COMMENTED-CODE` | 2,900 | 1,045 |
+| `QUAL-LONG-FUNC` | 2,228 | 1,449 |
+| `DOC-MISSING-DOCSTRING` | 4,138 | 2,361 |
+| `TEST-NO-ASSERT` | 393 | 87 |
+
+* **Why the noise fell.** Nesting counted indentation, so classes, JSX and object literals looked deep; it now counts
+  control-flow blocks inside each other. Function length stops at the real end of the function. A commented-out block is
+  one finding. `Assert.Equal`, `require.NoError`, `Should().Be` and Testing Library queries count as assertions.
+* **56 decisions changed, 54 of them looser:** 39 REVIEW to PASS, 11 FAIL to REVIEW, 4 FAIL to PASS, 2 PASS to REVIEW.
+  Twelve of the 15 lost FAILs come from the "draft" and code-fence fixes above. The other three are SQL in tagged
+  templates that bind their values (`$queryRaw`, `sql`), which v7.5 blocked as injection. Both new REVIEWs are right: a
+  forgotten `.only`, and tests removed with the code they covered.
+* **Comments could hide code.** Comment masking read the added lines alone, so a new `/**` whose closing line was
+  unchanged, or a triple-quoted SQL string, blanked the lines after it for every rule. Masking now reads each hunk with
+  its context.
+* **`public-v7_6.json`** (554 PRs, corrected labels): 1 change (REVIEW to PASS). AUC 0.62 against 0.61 for the engine
+  before the packs, on 3 troubled PRs, so it says nothing either way.
+
+**What it costs, and what it doesn't show**
+
+* The pack rules are rare: 116 hits on 69 of those PRs. The replay holds what was merged or proposed at the end, after
+  most such mistakes were fixed. The hits were read by the author of the rules, not by an outsider, and nearly
+  all looked right. That is precision on what fired, not recall.
+* The looser REVIEW to PASS decisions carry no troubled label, but most of them have no usable label at all.
+* In Go, a skip under a condition is no longer "test disabled": it is `low` (`TEST-SKIP-CONDITION`) in an existing test
+  and silent in a new one. Four PRs passed because of it.
+* Reviews take about a quarter longer on average (milliseconds on normal PRs).
+* The four new cases were written with the rules in mind. They are regression tests, not evidence.
+
+## v7.6: three rules for silent loss
+
+`RISK-SCHEMA-REBUILD`, `AI-ELIDED-CODE` and `QUAL-GO-LOCK-HELD` came from the holdout4 misses, so that set can't measure
+them. What was measured is how often they fire on code nobody labelled:
+
+| Rule | Read | Hits |
+|---|---|---|
+| `QUAL-GO-LOCK-HELD` | 70,274 Go source files, many of them versions of the same projects | 18, all read as real leaks: nats-server, nats.go, fiber |
+| `QUAL-GO-LOCK-HELD` | 123 Go release diffs | 2, both real |
+| `AI-ELIDED-CODE` | 1,537 release diffs (JavaScript, TypeScript, Go) | 0 |
+| `RISK-SCHEMA-REBUILD` | the same diffs, which hold almost no Spring or Quarkus settings | 0, which says little |
+
+* **Replay on 10,377 cached public PRs:** the three rules fired on none of them and changed no decision. So there was no
+  false alarm, and no real hit in a pull request either.
+* The first version of the lock rule had 210 hits on the same files, nearly all wrong: Go functions that are entered with
+  the lock held release it, do slow work and take it again. The rule now follows the lock from the start of the function.
+* A review that tried to break the rules found false blocks on accurate comments ("Other fields are unchanged") and on
+  prompts that teach the marker. Only the form with leading dots blocks now, only when at least two lines of code
+  disappeared at that spot, and never inside a multi-line string.
+* Not covered: a lock released by a helper with an unrelated name inside a branch (reported, wrongly), and a lock
+  reached through an index expression or a call (`s.shards[i%n].mu`, `s.lockFor(k)`), which is missed.
+* There is no real positive for `AI-ELIDED-CODE`: published releases don't contain them. Low noise is measured,
+  usefulness is not.
 
 ## Conclusions
 

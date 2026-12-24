@@ -1,0 +1,29 @@
+diff --git a/app/uploads.py b/app/uploads.py
+--- a/app/uploads.py
++++ b/app/uploads.py
+@@ -5,10 +5,7 @@
+ 
+ 
+ def store(upload, bucket):
+-    ext = upload.suffix.lower()
+-    if ext not in ALLOWED:
+-        raise ValueError("unsupported file type")
+-    if upload.size > 20_000_000:
+-        raise ValueError("file too large")
++    # ... existing code ...
++    log.info("upload size=%s", upload.size)
+     key = bucket.put(upload.stream)
+     return key
+diff --git a/tests/test_uploads.py b/tests/test_uploads.py
+--- a/tests/test_uploads.py
++++ b/tests/test_uploads.py
+@@ -3,3 +3,9 @@
+ 
+ def test_store_returns_key(bucket, csv_upload):
+     assert store(csv_upload, bucket) == "k1"
++
++
++def test_store_logs_size(bucket, csv_upload, caplog):
++    caplog.set_level("INFO")
++    store(csv_upload, bucket)
++    assert "upload size=" in caplog.text

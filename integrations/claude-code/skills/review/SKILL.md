@@ -17,13 +17,15 @@ Prefer the `review_git` tool from the `diffverdict` MCP server, with `repo` set 
 root, `include_uncommitted: true` (so work not yet committed is included) and `format: "summary"`.
 Pass `base` only when a base branch was given.
 
-If the MCP tool isn't available, run the CLI instead (base defaults to `origin/main`):
+If the MCP tool isn't available, run the CLI instead (add `--base <branch>` when one was given):
 
 ```bash
-PYTHONPATH="${CLAUDE_PLUGIN_ROOT}" python3 -P -m diffverdict review --git "<base>...HEAD" --format json --no-fail
+PYTHONPATH="${CLAUDE_PLUGIN_ROOT}" python3 -P -m diffverdict review --worktree --format agent --no-fail
 ```
 
-The CLI only sees commits, so commit or stash-check first if there is uncommitted work.
+It covers the same scope, uncommitted work and new files included, separates what you can fix from what a
+person must decide, and from the second run on says what is fixed, left and new.
+To learn more about a rule, run the same command with `explain <RULE>` instead of `review`.
 
 ## 2. Act on the result
 
@@ -37,8 +39,8 @@ Stop after three rounds that don't improve the result and summarise what is left
 
 ## 3. Rules
 
-- Never get past the gate by weakening it: no editing `diffverdict.toml`, turning rules `off`,
-  adding paths to `ignore`, deleting or skipping tests, or writing tests that assert nothing.
+- Never get past the gate by weakening it: no editing `diffverdict.toml`, turning rules `off`, writing
+  `diffverdict: ignore` comments, adding paths to `ignore`, deleting or skipping tests, or writing tests that assert nothing.
   If a finding looks like a false positive, say so and ask the user.
 - A committed secret stays in git history after it is removed: tell the user to rotate it.
 - `AGENT-EVAL-*` findings come from the agent's eval results (agent-eval-kit). Fix the agent, not the

@@ -26,6 +26,8 @@ LANG_BY_EXT = {
     ".zsh": "shell", ".fish": "shell", ".ksh": "shell",
     # v7.5: the rest of the Terraform / OpenTofu family (variable files, Terragrunt, native tests, Packer)
     ".tfvars": "terraform", ".tofu": "terraform", ".hcl": "terraform",
+    # .NET project files: not code, but the C# pack reads their target frameworks
+    ".csproj": "msbuild", ".fsproj": "msbuild", ".vbproj": "msbuild", ".props": "msbuild", ".targets": "msbuild",
 }
 # v7.5: templates committed next to real Terraform (`build_github.tf.example`, `terraform.tfvars.example`)
 TF_TEMPLATE = re.compile(r"\.(tf|tfvars|tofu)\.(example|sample|template|tpl|dist)$", re.I)
@@ -39,10 +41,12 @@ CODE_LANGS = {"python", "javascript", "typescript", "go", "java", "kotlin", "rub
 
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
              "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock", "uv.lock",
-             ".terraform.lock.hcl"}     # v7.5: provider checksums written by `terraform init`
+             ".terraform.lock.hcl",     # v7.5: provider checksums written by `terraform init`
+             "packages.lock.json"}      # NuGet
 
 MANIFESTS = {"package.json", "requirements.txt", "pyproject.toml", "Pipfile", "Cargo.toml",
-             "go.mod", "composer.json", "Gemfile", "pom.xml", "build.gradle", "build.gradle.kts"}
+             "go.mod", "composer.json", "Gemfile", "pom.xml", "build.gradle", "build.gradle.kts",
+             "Directory.Packages.props", "packages.config"}
 
 
 def language(path: str) -> str:
@@ -72,6 +76,9 @@ def is_test(path: str) -> bool:
         # v6.1: script-style test files (emailauth-test.php, smoke_test.sh, test.sh, run-tests.js)
         or re.search(r"(^|[-_.])(tests?|spec)\.(php|sh|bash|js|mjs|cjs|ts|py|rb|pl|ps1|lua)$", base) is not None
         or re.search(r"(^|/)\w*(Tests|UITests)/", path) is not None     # Xcode test targets
+        # .NET test projects are named after what they test: Foo.Tests/, Foo.Bar.UnitTests/,
+        # Foo.IntegrationTests.Shared/ (helpers in them read as untested production code)
+        or re.search(r"(^|/)([\w\-]+\.)+\w*(Tests?|Specs)(\.[\w.]+)?/", path) is not None
         # v7.2: conventions of the languages added in v7.2 (foo_test.dart, foo_spec.lua, FooSuite.scala,
         # foo_test.exs, FooSpec.hs, foo_test.clj, Foo.Tests.ps1, Perl/Test::Nginx t/*.t)
         or re.search(r"_(test|spec)\.(dart|lua|exs|clj|cljs|cljc|jl|nim|cr|zig|ml|r)$", base) is not None
@@ -109,6 +116,13 @@ def is_manifest(path: str) -> bool:
     return os.path.basename(path) in MANIFESTS
 
 
+# Written by the .NET tooling: WinForms / resx / EF `*.Designer.cs`, source generator output, the EF model
+# snapshot, Verify's approved snapshots and what a committed obj/ directory holds. A hand-written
+# Properties/AssemblyInfo.cs is not one.
+DOTNET_GENERATED = re.compile(r"\.(designer|g|g\.i|generated)\.(cs|vb)$|modelsnapshot\.cs$|\.verified\.\w+$|"
+                              r"(^|/)obj/(debug|release|x64|x86)/|\.assembly(info|attributes)\.cs$")
+
+
 def is_generated(path: str) -> bool:
     p = path.lower()
     return (
@@ -116,6 +130,7 @@ def is_generated(path: str) -> bool:
         or any(seg in f"/{p}" for seg in ("/vendor/", "/node_modules/", "/dist/", "/build/",
                                           "/__snapshots__/", "/generated/", "/.next/"))
         or p.endswith((".min.js", ".min.css", ".pb.go", "_pb2.py", ".snap", ".map"))
+        or DOTNET_GENERATED.search(p) is not None
     )
 
 
@@ -137,6 +152,8 @@ def is_infra(path: str) -> bool:
 
 def is_migration(path: str) -> bool:
     p = path.lower()
+    if DOTNET_GENERATED.search(p):      # EF writes a .Designer.cs and a snapshot next to every migration
+        return False
     return "migration" in p or "/migrate/" in p or re.search(r"(^|/)alembic/versions/", p) is not None
 
 
@@ -162,7 +179,11 @@ def test_counterpart_names(path: str) -> set[str]:
     """Plausible basenames of a test file that would cover `path`."""
     base = os.path.basename(path)
     stem, ext = os.path.splitext(base)
-    return {
+    dotnet = set()
+    if ext == ".cs":    # partial classes and code-behind (Foo.Parsing.cs, Foo.axaml.cs) are tested as Foo
+        dotnet = {f"{s}{kind}.cs" for s in {stem, stem.split(".")[0]}
+                  for kind in ("Test", "Tests", "UnitTests", "IntegrationTests", "Specs")}
+    return dotnet | {
         f"test_{stem}{ext}", f"{stem}_test{ext}", f"{stem}.test{ext}", f"{stem}.spec{ext}",
         f"{stem}_spec{ext}", f"{stem}Test{ext}", f"{stem}Tests{ext}", f"test_{stem}.py",
     }
@@ -183,6 +204,8 @@ _BLOCK_COMMENT = {"lua": ("--[[", "]]"), "haskell": ("{-", "-}"), "powershell": 
 
 
 def _strip_inline_comment(text: str, markers: tuple[str, ...]) -> str:
+    if not any(m in text for m in markers):
+        return text
     quote = None
     i = 0
     while i < len(text):
@@ -203,10 +226,16 @@ def _strip_inline_comment(text: str, markers: tuple[str, ...]) -> str:
     return text
 
 
+# a triple quote after one of these is a value (`cur.execute(`, `query =`), not a docstring
+_VALUE_FOLLOWS = re.compile(r"(?:[(,=\[{+%\\]|\b(?:return|yield|in|and|or|not))\s*$")
+
+
 def code_only(lines: list[str], lang: str) -> list[str]:
     """Return the lines with comments and docstrings blanked out (same length as input)."""
     out: list[str] = []
     in_doc: str | None = None
+    in_value: str | None = None       # v7.6: inside `query = """`: its closing quotes do not open a docstring
+    above = ""
     for t in lines:
         s = t.strip()
         if lang == "python":
@@ -215,12 +244,24 @@ def code_only(lines: list[str], lang: str) -> list[str]:
                 if in_doc in s:
                     in_doc = None
                 continue
+            if in_value:
+                out.append(t)
+                if in_value in s:
+                    in_value, above = None, s
+                continue
             for q in ('"""', "'''"):
-                if s.startswith((q, "r" + q, "f" + q)):
+                if s.startswith((q, "r" + q, "f" + q)) and not _VALUE_FOLLOWS.search(above):
                     if s.count(q) == 1:
                         in_doc = q
                     t = ""
                     break
+                if s.count(q) % 2 and not s.startswith("#"):
+                    in_value = q
+                    break
+            above = t if t.strip() else above
+            if in_value:
+                out.append(t)
+                continue
         block = _BLOCK_COMMENT.get(lang)
         if block and (in_doc == block[1] or (not in_doc and s.startswith(block[0]))):
             rest = s if in_doc else s[len(block[0]):]
@@ -228,17 +269,14 @@ def code_only(lines: list[str], lang: str) -> list[str]:
             out.append("")
             continue
         if lang in _SLASH_COMMENT:
-            if in_doc:
-                out.append("")
-                if "*/" in s:
-                    in_doc = None
-                continue
-            if s.startswith("/*"):
-                if "*/" not in s:
-                    in_doc = "*/"
-                out.append("")
-                continue
-            if s.startswith("*"):
+            # v7.6: code after the closing `*/` is code: `/* note */ run(x)` used to be blanked whole
+            while in_doc or s.startswith("/*"):
+                head, closed, rest = s.partition("*/") if in_doc else s[2:].partition("*/")
+                in_doc = None if closed else "*/"
+                t, s = rest, rest.strip()
+                if not closed:
+                    break
+            if in_doc or not s or s.startswith("*"):
                 out.append("")
                 continue
         markers: tuple[str, ...] = ()
@@ -249,6 +287,55 @@ def code_only(lines: list[str], lang: str) -> list[str]:
         markers += _OTHER_LINE_COMMENT.get(lang, ())
         out.append(_strip_inline_comment(t, markers) if markers else t)
     return out
+
+
+_PYTHON_CODE = re.compile(r"^\s*(?:@\w|(?:async\s+)?def\s|class\s+\w+.*:|import\s|from\s+\S+\s+import\b|return\b|raise\b|"
+                          r"(?:if|for|while|with|try|else|elif|except)\b.*:\s*$|(?:await\s+)?[\w.]+\(|"
+                          r"[\w.\[\]\"', ]+\s*(?::\s*[\w.\[\], |]+)?[-+*/|&]?=[^=]|[)\]}])")
+
+
+def _python_code(lines: list[str]) -> list[str]:
+    """`code_only` for a hunk that may begin in the middle of a docstring.
+
+    The first triple quote, alone on its line, closes that docstring when the lines above it are prose. When some
+    of them look like code, both readings are possible, and a line is blanked only if both say it is text: a
+    wrong guess here would hide code from every rule."""
+    plain = code_only(lines, "python")
+    for i, t in enumerate(lines):
+        s = t.strip()
+        if '"""' in s or "'''" in s:
+            before = [x for x in lines[:i] if x.strip()]
+            last = before[-1].rstrip() if before else ""
+            if s not in ('"""', "'''") or last.endswith(":") or _VALUE_FOLLOWS.search(last):
+                return plain
+            closing = [""] * (i + 1) + code_only(lines[i + 1:], "python")
+            if any(_PYTHON_CODE.match(x) for x in before):
+                return [p or c for p, c in zip(plain, closing)]
+            return closing
+    return plain
+
+
+def changed_code(f, side: str = "+") -> list[str]:
+    """`code_only` for a file's added (`+`) or removed (`-`) lines, read hunk by hunk with their context.
+
+    Reading the added lines alone loses track of comments: a new `/**` whose closing line is unchanged blanked
+    every added line after it, so a rule could be silenced by one comment."""
+    lines, lang = (f.added if side == "+" else f.removed), language(f.path)
+    by_number: dict[int, str] = {}
+    for h in f.hunks:
+        rows = h.split("\n")
+        m = re.match(r"^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", rows[0])
+        if not m:
+            continue
+        mine = [r for r in rows[1:] if r[:1] in (side, " ", "")]
+        text = [r[1:] for r in mine]
+        start = int(m.group(2 if side == "+" else 1))
+        for i, t in enumerate(_python_code(text) if lang == "python" and start > 1 else code_only(text, lang)):
+            if mine[i][:1] == side:
+                by_number[start + i] = t
+    # hunk text is cut when it is very long, and hand-built changes have none: those lines are read on their own
+    alone = code_only([l.text for l in lines], lang) if any(l.number not in by_number for l in lines) else []
+    return [by_number[l.number] if l.number in by_number else alone[i] for i, l in enumerate(lines)]
 
 
 def shannon_entropy(s: str) -> float:

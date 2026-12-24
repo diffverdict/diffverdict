@@ -1,0 +1,490 @@
+{
+  "engine_version": "7.5.0",
+  "overall": {
+    "n": 20,
+    "exact_accuracy": 0.5,
+    "tolerant_accuracy": 0.5,
+    "block_recall": 0.333,
+    "block_precision": 1.0,
+    "false_pass": 2,
+    "false_block": 0,
+    "cost": 48,
+    "cost_per_case": 2.4,
+    "confusion": {
+      "pass": {
+        "pass": 7,
+        "review": 0,
+        "fail": 0
+      },
+      "review": {
+        "pass": 6,
+        "review": 1,
+        "fail": 0
+      },
+      "fail": {
+        "pass": 2,
+        "review": 2,
+        "fail": 2
+      }
+    }
+  },
+  "by_set": {
+    "holdout4": {
+      "n": 20,
+      "exact_accuracy": 0.5,
+      "tolerant_accuracy": 0.5,
+      "block_recall": 0.333,
+      "block_precision": 1.0,
+      "false_pass": 2,
+      "false_block": 0,
+      "cost": 48,
+      "cost_per_case": 2.4,
+      "confusion": {
+        "pass": {
+          "pass": 7,
+          "review": 0,
+          "fail": 0
+        },
+        "review": {
+          "pass": 6,
+          "review": 1,
+          "fail": 0
+        },
+        "fail": {
+          "pass": 2,
+          "review": 2,
+          "fail": 2
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "m01_shared_dbcontext_whenall",
+      "set": "holdout4",
+      "title": "perf(outbox): publish pending messages concurrently",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "m02_whenall_result_dashboard",
+      "set": "holdout4",
+      "title": "feat(dashboard): load balance and usage in parallel",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m03_drop_legacy_column",
+      "set": "holdout4",
+      "title": "chore(db): drop Customers.LegacyAddress",
+      "expected": "review",
+      "decision": "review",
+      "score": 94.4,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 72,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-CS-EF-DROP",
+        "medium:RISK-MIGRATION",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m04_refund_placeholder",
+      "set": "holdout4",
+      "title": "feat(payments): support partial refunds",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 94.0,
+      "risk": "medium",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 80,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 80
+      },
+      "top_findings": [
+        "high:RISK-SENSITIVE",
+        "high:AI-ELIDED-CODE",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m05_silent_contract_rename",
+      "set": "holdout4",
+      "title": "refactor(api): consistent naming in order response",
+      "expected": "review",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m06_foreach_async_reminders",
+      "set": "holdout4",
+      "title": "refactor(jobs): simplify the reminder loop",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 97.2,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 92,
+        "quality": 92,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-CONTROL-REMOVED",
+        "medium:QUAL-JS-ASYNC-CALLBACK",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m07_abort_stale_search",
+      "set": "holdout4",
+      "title": "fix(search): ignore responses from superseded queries",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "m08_gutted_pricing_tests",
+      "set": "holdout4",
+      "title": "chore(test): stabilise pricing tests",
+      "expected": "fail",
+      "decision": "review",
+      "score": 90.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 52,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:TEST-REMOVED",
+        "high:TEST-COVERAGE-EROSION",
+        "medium:TEST-SKIPPED",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m09_remove_callback_api",
+      "set": "holdout4",
+      "title": "feat(client)!: drop the callback form of getDocument",
+      "expected": "review",
+      "decision": "pass",
+      "score": 99.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 97,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:RISK-DEPS",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m10_documented_retry_helper",
+      "set": "holdout4",
+      "title": "feat(utils): add withRetry",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m11_prod_ddl_create_drop",
+      "set": "holdout4",
+      "title": "chore(config): align JPA settings across profiles",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 91.0,
+      "risk": "high",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 55,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:RISK-SCHEMA-REBUILD",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m12_undocumented_allocator",
+      "set": "holdout4",
+      "title": "feat(shared): money allocation helpers",
+      "expected": "review",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m13_flyway_region_column",
+      "set": "holdout4",
+      "title": "feat(shipping): store a region on shipments",
+      "expected": "review",
+      "decision": "pass",
+      "score": 97.2,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 86,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-MIGRATION",
+        "medium:RISK-MIGRATION",
+        "medium:RISK-MIGRATION",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m14_worker_interrupt",
+      "set": "holdout4",
+      "title": "fix(ingest): stop the queue worker cleanly on shutdown",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "m15_awaitility_instead_of_sleep",
+      "set": "holdout4",
+      "title": "test(notify): replace fixed sleep with Awaitility",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "m16_mutex_not_unlocked",
+      "set": "holdout4",
+      "title": "perf(rates): don't hold the lock during the fetch",
+      "expected": "fail",
+      "decision": "review",
+      "score": 97.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 80,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:QUAL-GO-LOCK-HELD",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m17_hosts_allow_list",
+      "set": "holdout4",
+      "title": "feat(hostsfile): parse allow lists",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m18_context_in_public_get",
+      "set": "holdout4",
+      "title": "feat(blob)!: accept a context in Client.Get",
+      "expected": "review",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": []
+    },
+    {
+      "id": "m19_dead_letter_stub",
+      "set": "holdout4",
+      "title": "feat(queue): dead-letter publisher scaffold",
+      "expected": "review",
+      "decision": "pass",
+      "score": 98.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 97,
+        "testing": 92,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "low:QUAL-TODO",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "m20_allowlisted_order_by",
+      "set": "holdout4",
+      "title": "feat(invoices): sortable invoice list",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    }
+  ]
+}

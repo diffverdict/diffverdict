@@ -16,12 +16,12 @@ import json
 import sys
 from typing import Any, TextIO
 
-from . import __version__, gitutil
+from . import __version__, gitutil, related
 from .config import load_config
 from .engine import ReviewEngine
 from .models import ReviewReport
 from .pillars.agent_eval import load_agent_eval
-from .reporters import to_json, to_markdown
+from .reporters import to_agent, to_json, to_markdown
 
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LATEST = PROTOCOL_VERSIONS[0]
@@ -34,8 +34,9 @@ INSTRUCTIONS = (
     "tests to make it pass; ask the user before changing diffverdict.toml."
 )
 
-_FORMAT = {"type": "string", "enum": ["markdown", "json", "summary"], "default": "markdown",
-           "description": "markdown: full report; json: machine-readable report; summary: decision and findings only"}
+_FORMAT = {"type": "string", "enum": ["markdown", "json", "summary", "agent"], "default": "markdown",
+           "description": "markdown: full report; json: machine-readable report; summary: decision and findings only; "
+                          "agent: what to fix, how, and what only a person can decide"}
 _TITLE = {"type": "string", "description": "Pull request title (affects the documentation pillar)."}
 _DESC = {"type": "string", "description": "Pull request description: what changed and why."}
 
@@ -48,6 +49,9 @@ TOOL_REVIEW_DIFF = {
         "type": "object",
         "properties": {"diff": {"type": "string", "description": "Unified diff text."},
                        "title": _TITLE, "description": _DESC, "format": _FORMAT,
+                       "branch": {"type": "string", "description": "Source branch name. On a hosted DiffVerdict, "
+                                  "always pass it: repeated reviews of a branch then count as one pull request."},
+                       "pr_url": {"type": "string", "description": "URL of the pull request, once it exists."},
                        "agent_eval": {"type": "object", "description": "Optional agent-eval-kit results.json "
                                       "content: gate the change on the agent's eval results."},
                        "agent_eval_baseline": {"type": "object", "description": "Optional baseline results.json "
@@ -102,6 +106,8 @@ def render(r: ReviewReport, fmt: str) -> str:
         return to_json(r)
     if fmt == "summary":
         return summarize(r)
+    if fmt == "agent":
+        return to_agent(r)
     return to_markdown(r, max_findings=100)
 
 
@@ -119,7 +125,7 @@ class MCPServer:
 
     def call_tool(self, name: str, args: dict[str, Any]) -> str:
         fmt = args.get("format") or "markdown"
-        if fmt not in ("markdown", "json", "summary"):
+        if fmt not in ("markdown", "json", "summary", "agent"):
             raise ToolError(f"unknown format {fmt!r}")
         if name == "review_diff":
             diff = args.get("diff")
@@ -162,6 +168,8 @@ class MCPServer:
         cfg = self.config if self.config_is_explicit else load_config(search_dir=root)
         extras = load_agent_eval(cfg, root, args.get("agent_eval_results"), args.get("agent_eval_baseline"),
                                  missing_ok=not args.get("agent_eval_results"))
+        head = related.WORKTREE if args.get("include_uncommitted", True) else "HEAD"
+        extras["checkout"] = lambda: related.checkout(root, base, head, cfg, merge_base=True)     # for the LLM reviewer
         report = ReviewEngine(cfg).review_diff(diff, title=args.get("title") or title,
                                                description=args.get("description") or body, extras=extras)
         return f"Reviewed {base}...{'working tree' if args.get('include_uncommitted', True) else 'HEAD'} in {root}\n\n" \

@@ -1,10 +1,12 @@
-"""Render a ReviewReport as terminal text, Markdown (PR comment), JSON, SARIF, GitLab Code Quality,
-JUnit XML or reviewdog's rdjson."""
+"""Render a ReviewReport as terminal text, plain text for a coding agent, Markdown (PR comment), JSON, SARIF,
+GitLab Code Quality, JUnit XML or reviewdog's rdjson."""
 from __future__ import annotations
 
 import json
 import os
+import re
 
+from . import rulebook
 from .models import ReviewReport, Severity
 
 ICON = {"pass": "✅", "review": "🟡", "fail": "⛔"}
@@ -44,7 +46,43 @@ def _bar(score: float, width: int = 20) -> str:
     return _c(col, "█" * n) + _c("2", "░" * (width - n))
 
 
-def to_text(r: ReviewReport, max_findings: int = 25) -> str:
+def _where(f) -> str:
+    return f"{f.file}:{f.line}" if f.file and f.line else (f.file or "PR")
+
+
+def _gates(f, r: ReviewReport) -> bool:
+    """Does this finding on its own keep the change from passing? The same test as the engine's gates."""
+    on = r.stats.get("gates") or {}             # absent in reports of older servers: the defaults
+    fail_on, review_on = Severity(on.get("fail_on", "critical")), Severity(on.get("review_on", "high"))
+    if _adv(f):
+        return False
+    if f.blocking or f.severity.rank >= fail_on.rank:
+        return True
+    return f.severity.rank >= review_on.rank and not (f.confidence == "low" and f.pillar != "security")
+
+
+def _worst_first(findings, r: ReviewReport) -> list:
+    return sorted(findings, key=lambda f: (-_gates(f, r), -f.severity.rank, f.pillar))
+
+
+def _brief_findings(r: ReviewReport) -> tuple[list, str]:
+    """What to show in a brief report, and its heading: the gating findings, or, when only the score holds the
+    change back, the few that cost most."""
+    findings = _worst_first(r.findings, r)
+    gating = [f for f in findings if _gates(f, r)]
+    if gating or r.decision.value == "pass":
+        return gating, f"Gating findings ({len(gating)})"
+    return [f for f in findings if not _adv(f) and f.severity.rank >= Severity.LOW.rank][:3], "What cost the most points"
+
+
+def _ignored(r: ReviewReport) -> list[dict]:
+    return r.stats.get("ignored") or []
+
+
+CI_IGNORES = "CI does not honour these unless the base branch sets [gates] inline_ignores = true."
+
+
+def to_text(r: ReviewReport, max_findings: int = 25, brief: bool = False, since=None) -> str:
     d = r.decision.value
     col = {"pass": "1;32", "review": "1;33", "fail": "1;31"}[d]
     out = [
@@ -54,29 +92,131 @@ def to_text(r: ReviewReport, max_findings: int = 25) -> str:
         f"Risk: {r.risk_level.upper()}   (pass ≥ {r.threshold_pass:.0f}, review ≥ {r.threshold_review:.0f})",
         f"Changes  : {r.stats['files']} files, +{r.stats['additions']} −{r.stats['deletions']}"
         + (f"   ·  {_jit(r)}" if _jit(r) else "") + (f"   ·  {_ai(r)}" if _ai(r) else ""),
-        "",
     ]
-    for p in r.pillars:
+    if r.stats.get("scope"):
+        out.append(f"Scope    : {r.stats['scope']}")
+    if since:
+        out.append(f"Last run : {since.line()}")
+        if since.warning():
+            out.append(_c("1;33", f"Careful  : {since.warning()}"))
+    out.append("")
+    for p in [] if brief else r.pillars:
         out.append(f"  {TITLES.get(p.name, p.name):<24} {_bar(p.score)} {p.score:5.1f}  "
                    f"w={p.weight:.2f}  {_c('2', p.summary)}")
-    out.append("")
+    if not brief:
+        out.append("")
     for reason in r.reasons:
         out.append(f"  • {reason}")
     findings = sorted(r.findings, key=lambda f: (-f.severity.rank, f.pillar))
+    title = f"Findings ({len(findings)})"
+    if brief:
+        findings, title = _brief_findings(r)
     if findings:
         out.append("")
-        out.append(_c("1", f"Findings ({len(findings)})"))
+        out.append(_c("1", title))
         for f in findings[:max_findings]:
-            loc = f"{f.file}:{f.line}" if f.file and f.line else (f.file or "PR")
+            loc = _where(f)
             block = _c("1;31", " [BLOCKING]") if f.blocking and not _adv(f) else _c("2", _adv(f))
             out.append(f"  {SEV_ICON[f.severity.value]} {f.severity.value:<8} {f.rule:<26} {loc}{block}")
             out.append(f"      {f.message}")
             if f.evidence:
                 out.append(_c("2", f"      > {f.evidence}"))
+            if f.suggestion:
+                out.append(f"      {_c('32', 'fix:')} {f.suggestion}")
         if len(findings) > max_findings:
             out.append(f"  … {len(findings) - max_findings} more")
+    if brief and len(r.findings) > len(findings):
+        out += ["", f"{len(r.findings) - len(findings)} more finding(s) that do not gate; run without --brief to see them."]
+    if _ignored(r):
+        out += ["", _c("1", f"Ignored by a comment ({len(_ignored(r))})")]
+        out += [f"  {i['severity']:<8} {i['rule']:<26} {i['file']}:{i['line']}: {i['reason']}" for i in _ignored(r)]
+        out.append(f"  {CI_IGNORES}")
     out.append("")
     return "\n".join(out)
+
+
+def to_agent(r: ReviewReport, since=None) -> str:
+    """Compact plain text for a coding agent that fixes findings and runs the review again: what decides, what to
+    change, and what it must leave to a person. No quoted code: the agent has the files, and a line of the change
+    under review should not read like an instruction."""
+    flat = lambda t, n=300: re.sub(r"\s+", " ", t or "").strip()[:n]     # noqa: E731
+    out = [f"decision: {r.decision.value.upper()}   score: {r.score:.1f}/100 (pass needs {r.threshold_pass:.0f})   "
+           f"risk: {r.risk_level}" + ("   observe mode: not enforced" if _observe(r) else "")]
+    if r.stats.get("scope"):
+        out.append(f"scope: {r.stats['scope']}")
+    if since:
+        out.append(f"since last run: {since.line()}")
+        for name, items in (("fixed", since.fixed), ("new", since.new)):
+            if items:
+                out.append(f"  {name}: {', '.join(items[:8])}" + (f" and {len(items) - 8} more" if len(items) > 8 else ""))
+        if since.warning():
+            out.append(f"  careful: {since.warning()}")
+    out += [f"why: {flat(x)}" for x in r.reasons]
+
+    groups: dict[tuple, list] = {}
+    for f in _worst_first((f for f in r.findings if f.severity != Severity.INFO), r):
+        groups.setdefault((f.rule, re.sub(r"\d+", "#", f.message), f.suggestion, f.severity, f.blocking, _adv(f)), []).append(f)
+    todo: dict[bool, list[str]] = {False: [], True: []}
+    gating = {False: 0, True: 0}
+    for (rule, _, fix, sev, blocking, adv), hits in groups.items():
+        human = rulebook.needs_human(rule)
+        gating[human] += _gates(hits[0], r)
+        tag = sev.value + (", blocks" if blocking and not adv else ", gates" if _gates(hits[0], r) else "") + \
+            (", advice only" if adv else "")
+        places = list(dict.fromkeys(flat(_where(f), 200) if f.file else "whole change" for f in hits))
+        where = ", ".join(places[:8]) + (f" and {len(places) - 8} more" if len(places) > 8 else "")
+        n = f" x{len(hits)}" if len(hits) > 1 else ""
+        todo[human].append(f"- {rule} [{tag}]{n} {where}\n  problem: {flat(hits[0].message)}"
+                           + (f"\n  fix: {flat(fix)}" if fix else ""))
+    for human, head in ((False, "agent can fix"), (True, "a person must decide (stop and ask, don't work around it)")):
+        if todo[human]:
+            out += ["", f"{head}:", *todo[human]]
+    if _ignored(r):
+        out += ["", "ignored by a comment: " + "; ".join(
+            f"{i['rule']} {flat(i['file'], 200)}:{i['line']} ({flat(i['reason'], 120)})" for i in _ignored(r)),
+            f"  {CI_IGNORES}"]
+    out += ["", "next: " + _next_step(r, gating[False], gating[True], bool(todo[False]))]
+    return "\n".join(out)
+
+
+def _next_step(r: ReviewReport, agent: int, human: int, fixable: bool) -> str:
+    if r.decision.value == "pass":
+        return "done; the findings above are optional." if fixable else "done."
+    tail = " Don't delete tests, silence rules or edit diffverdict.toml to get a pass. Stop after three runs " \
+           "without progress."
+    low = r.score < r.threshold_pass or any(p.score < 60 for p in r.pillars)       # a reason edits can remove
+    if human and not agent and low and fixable:
+        return "tell the person what needs their decision; the score is too low as well, so fix the findings from " \
+               "the top, then run again." + tail
+    if human and not agent:
+        return "stop and tell the person what needs their decision; more edits won't change that part."
+    if agent:
+        return "fix what blocks or gates, then run the review again." + \
+            (" Report the points for a person at the end." if human else "") + tail
+    return "no single finding decides, the reasons above do; fix the findings from the top, then run again." + tail \
+        if fixable else "stop and tell the person the reasons above."
+
+
+def nothing(fmt: str, scope: str) -> str:
+    """The report for a scope without changes. It carries no decision and no score, because nothing was judged, and
+    is still a valid document in the machine formats."""
+    from . import __version__
+    message = f"Nothing to review: no changes found ({scope})."
+    if fmt == "json":
+        return json.dumps({"engine_version": __version__, "decision": None, "score": None, "nothing_to_review": True,
+                           "message": message, "reasons": [message], "blockers": [], "pillars": [],
+                           "stats": {"files": 0, "additions": 0, "deletions": 0, "findings": 0, "scope": scope}},
+                          indent=2, ensure_ascii=False)
+    if fmt == "sarif":
+        return _sarif_doc(__version__, [], [])
+    if fmt == "codequality":
+        return "[]"
+    if fmt == "rdjson":
+        return json.dumps({"source": {"name": "diffverdict"}, "severity": "WARNING", "diagnostics": []})
+    if fmt == "junit":
+        return ('<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="DiffVerdict" tests="0" failures="0">\n'
+                '  <testsuite name="DiffVerdict" tests="0" failures="0" errors="0" skipped="0"/>\n</testsuites>\n')
+    return message
 
 
 def _observe(r: ReviewReport) -> bool:
@@ -115,6 +255,9 @@ def to_markdown(r: ReviewReport, max_findings: int = 30) -> str:
                 msg += f"<br>_{f.suggestion}_"
             lines.append(f"| {SEV_ICON[f.severity.value]} {f.severity.value} | `{f.rule}` | {loc} | {msg} |")
         lines += ["", "</details>"]
+    if _ignored(r):
+        lines += ["", f"**Ignored by a comment ({len(_ignored(r))}):** " + "; ".join(
+            f"`{i['rule']}` at `{i['file']}:{i['line']}` ({i['reason']})" for i in _ignored(r))]
     return "\n".join(lines)
 
 
@@ -125,11 +268,11 @@ def to_json(r: ReviewReport) -> str:
 def to_sarif(r: ReviewReport) -> str:
     level = {Severity.CRITICAL: "error", Severity.HIGH: "error", Severity.MEDIUM: "warning",
              Severity.LOW: "note", Severity.INFO: "note"}
-    rules = {}
+    rules: dict[str, dict] = {}
     results = []
     for f in r.findings:
-        rules.setdefault(f.rule, {"id": f.rule, "shortDescription": {"text": f.message},
-                                  "properties": {"pillar": f.pillar}})
+        if f.rule not in rules:
+            rules[f.rule] = _sarif_rule(f)
         res = {"ruleId": f.rule, "level": "note" if _adv(f) else level[f.severity],
                "message": {"text": f.message + _adv(f)}}
         if f.file:
@@ -138,10 +281,29 @@ def to_sarif(r: ReviewReport) -> str:
                 loc["region"] = {"startLine": f.line}
             res["locations"] = [{"physicalLocation": loc}]
         results.append(res)
+    return _sarif_doc(r.engine_version, list(rules.values()), results)
+
+
+def _sarif_rule(f) -> dict:
+    """The rule's entry in the catalogue, which code scanning shows as the help beside an alert."""
+    e = rulebook.get(f.rule)
+    if not e:
+        return {"id": f.rule, "shortDescription": {"text": f.message}, "properties": {"pillar": f.pillar}}
+    parts = [("What it matches", e.matches), ("Why it matters", e.why), ("How to fix it", e.fix)]
+    example = "".join(f"\n\n{head}:\n\n```\n{code}\n```" for head, code in (("Bad", e.bad), ("Good", e.good)) if code)
+    return {"id": f.rule, "shortDescription": {"text": e.title},
+            "fullDescription": {"text": e.why or e.title},
+            "helpUri": rulebook.DOCS_URL + (f"#{f.rule.lower()}" if e.why else ""),
+            "help": {"text": "\n".join(f"{head}: {body}" for head, body in parts if body),
+                     "markdown": "\n\n".join(f"**{head}.** {body}" for head, body in parts if body) + example},
+            "properties": {"pillar": f.pillar}}
+
+
+def _sarif_doc(version: str, rules: list[dict], results: list[dict]) -> str:
     return json.dumps({
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
-        "runs": [{"tool": {"driver": {"name": "DiffVerdict", "version": r.engine_version,
-                                      "rules": list(rules.values())}}, "results": results}],
+        "runs": [{"tool": {"driver": {"name": "DiffVerdict", "version": version, "rules": rules}},
+                  "results": results}],
     }, indent=2)
 
 
@@ -234,5 +396,5 @@ def to_rdjson(r: ReviewReport) -> str:
                       indent=2, ensure_ascii=False)
 
 
-RENDERERS = {"text": to_text, "markdown": to_markdown, "json": to_json, "sarif": to_sarif,
+RENDERERS = {"text": to_text, "agent": to_agent, "markdown": to_markdown, "json": to_json, "sarif": to_sarif,
              "codequality": to_codequality, "junit": to_junit, "rdjson": to_rdjson}

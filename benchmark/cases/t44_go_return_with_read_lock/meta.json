@@ -1,0 +1,10 @@
+{
+  "title": "Return an error for expired sessions",
+  "description": "Expired sessions were returned as valid until the cleanup job ran. Lookup now checks the expiry itself (fixes #90).",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "train",
+  "notes": "v7.6: the new return leaves the read lock held, so the next writer blocks forever."
+}

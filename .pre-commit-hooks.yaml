@@ -3,7 +3,7 @@
 #
 #   repos:
 #     - repo: https://github.com/diffverdict/diffverdict
-#       rev: v7.5.0
+#       rev: v7.6.0
 #       hooks:
 #         - id: diffverdict            # every commit: the staged changes
 #         - id: diffverdict-push       # every push: all commits being pushed (install with
@@ -14,7 +14,7 @@
 - id: diffverdict
   name: DiffVerdict (staged changes)
   description: Review the staged changes with DiffVerdict; block the commit on FAIL.
-  entry: diffverdict review --staged --fail-on fail
+  entry: diffverdict review --staged --brief --fail-on fail
   language: python
   pass_filenames: false
   always_run: true
@@ -23,7 +23,7 @@
 - id: diffverdict-push
   name: DiffVerdict (commits being pushed)
   description: Review the commits being pushed with DiffVerdict; block the push on FAIL.
-  entry: diffverdict review --pre-push --fail-on fail
+  entry: diffverdict review --pre-push --brief --fail-on fail
   language: python
   pass_filenames: false
   always_run: true

@@ -39,7 +39,7 @@ Pure Python standard library: no dependencies, runs anywhere Python 3.11+ or Doc
 docker compose up --build -d     # web UI → http://localhost:8090  (DIFFVERDICT_PORT=… to change)
 ```
 
-The UI lets you paste any `git diff` or load one of the 87 bundled mock PRs. The **Benchmark** tab
+The UI lets you paste any `git diff` or load one of the 95 bundled mock PRs. The **Benchmark** tab
 re-runs the whole evaluation live, and the **Backtest** tab shows how the gate did on real GitHub history
 (any `benchmark/backtest/*.json` report).
 
@@ -107,7 +107,7 @@ integration below at it with `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY`; see
 Set it up in two commands, from the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
 diffverdict init      # detects your CI, writes the pipeline file, lists what's left (e.g. make the check required)
 diffverdict doctor    # checks the setup here or inside a CI job, with a fix for each problem
 ```
@@ -144,19 +144,20 @@ make test
 
 Exit codes for `review`: **0** pass, **1** fail, **2** needs human review, so it works as a CI gate.
 Output formats: `text`, `markdown` (PR comment), `json`, `sarif` (GitHub code scanning),
-`codequality` (GitLab), `junit` (any CI's test report), `rdjson` (reviewdog).
+`codequality` (GitLab), `junit` (any CI's test report), `rdjson` (reviewdog),
+`agent` (what a coding agent can fix, and what a person must decide).
 
 ## The pillars
 
 | Pillar | Weight | Looks for |
 |---|---:|---|
-| **Security** | 0.30 | ~60 rules. Secrets (provider tokens, private keys, URL creds, entropy-checked literals, webhooks), SQL / command injection (language-agnostic, aware of bound parameters and identifier positions), unsafe deserialization (Python, JVM, Ruby, PHP, .NET, Node), XSS, SSRF, path traversal, zip slip, XXE, SSTI, NoSQL injection, prototype pollution, open redirects, ReDoS, weak crypto (ECB, static IVs, hard-coded keys), JWT/TLS/CSRF switched off, GitHub Actions script injection and unpinned actions, IAM / RBAC wildcards, CORS with credentials, Android/iOS manifest and ATS weaknesses, public cloud resources, admin ports open to the internet (Terraform/YAML egress rules and default routes told apart from ingress; `examples/` configurations reviewed but never blocked), privileged containers. **Dependency changes** in manifests and lockfiles (npm, PyPI, Go, crates.io, RubyGems, Packagist): new install scripts, git/URL sources, `--extra-index-url` (dependency confusion), typosquats of popular packages, and opt-in (`--osv`) known malware and vulnerabilities from OSV.dev |
-| **Risk & Blast Radius** | 0.20 | Size (lockfiles/generated/moved code excluded, tests count half), spread and change entropy, sensitive areas (auth, payments, crypto), migrations (destructive vs. rollback-aware), CI/infra/dependency changes, **Terraform resource address changes without a `moved` block and removed module inputs/outputs**, **removed validation/authorisation guards and security controls**, re-landed reverts, missing context |
-| **Code Quality** | 0.15 | Long or complex functions, deep nesting, broad or silent exception handling, debug leftovers, linter suppressions, commented-out code, copy-paste duplication |
-| **Testing** | 0.20 | Untested code (severity scales with size; blocks only for sensitive code by default, `block_untested`), removed/skipped/assertion-less/tautological tests, **coverage erosion** (tests removed alongside the code they guard; feature removal exempt) |
-| **Documentation & Intent** | 0.05 | WIP titles (blocking), vague titles, missing description or *why*, undocumented public symbols |
+| **Security** | 0.30 | ~75 rules. Secrets (provider tokens, private keys, URL creds, entropy-checked literals, webhooks), SQL / command injection (language-agnostic, aware of bound parameters and identifier positions), unsafe deserialization (Python, JVM, Ruby, PHP, .NET, Node), XSS, SSRF, path traversal, zip slip, XXE, SSTI, NoSQL injection, prototype pollution, open redirects, ReDoS, weak crypto (ECB, static IVs, hard-coded keys), JWT/TLS/CSRF switched off, GitHub Actions script injection and unpinned actions, IAM / RBAC wildcards, CORS with credentials, Android/iOS manifest and ATS weaknesses, public cloud resources, admin ports open to the internet (Terraform/YAML egress rules and default routes told apart from ingress; `examples/` configurations reviewed but never blocked), privileged containers. **Dependency changes** in manifests and lockfiles (npm, PyPI, Go, crates.io, RubyGems, Packagist): new install scripts, git/URL sources, `--extra-index-url` (dependency confusion), typosquats of popular packages, and opt-in (`--osv`) known malware and vulnerabilities from OSV.dev |
+| **Risk & Blast Radius** | 0.20 | Size (lockfiles/generated/moved code excluded, tests count half), spread and change entropy, sensitive areas (auth, payments, crypto), migrations (destructive vs. rollback-aware), CI/infra/dependency changes, **Terraform resource address changes without a `moved` block and removed module inputs/outputs**, **EF Core migrations that drop data, removed HTTP routes, shifted enum values, `package.json` contract changes**, **removed validation/authorisation guards and security controls**, re-landed reverts, missing context |
+| **Code Quality** | 0.15 | Long or complex functions, deep nesting, broad or silent exception handling, debug leftovers, linter suppressions, commented-out code, copy-paste duplication. **C#**: unawaited tasks, `async void`, sync-over-async, dropped cancellation tokens, undisposed resources. **JavaScript / TypeScript / React**: effects without cleanup, state mutation, conditional hooks, responses used without checking `ok` |
+| **Testing** | 0.20 | Untested code (severity scales with size; blocks only for sensitive code by default, `block_untested`), removed/skipped/assertion-less/tautological tests, **coverage erosion** (tests removed alongside the code they guard; feature removal exempt), **a forgotten `.only`**, assertions that are never awaited or always pass, fixed waits |
+| **Documentation & Intent** | 0.05 | WIP titles (blocking), vague titles, missing description or *why*, undocumented public symbols, C# XML comments and JSDoc that disagree with the signature |
 | **AI Hygiene** | 0.10 | Chat transcripts / markdown fences in source (blocking), stubs and placeholders, placeholder credentials, narrating comments, over-commenting, unused imports |
-| **LLM Review** *(optional, `--llm`)* | 0.20 | Claude reads the diff with the static findings as context and reports what rules can't see: broken access control, missing input confinement, logic and correctness errors. Opt-in, cached, capped at `high` (never blocks on its own), low-confidence items dropped |
+| **LLM Review** *(optional, `--llm`)* | 0.20 | Claude reads the diff, the static findings and, in a git checkout, the code around the change (callers, definitions, tests, your review rules). It reports what rules can't see: logic errors, broken callers, tests that don't test the change, misleading docs, missing checks. Opt-in, cached, capped at `high` (never blocks on its own), low-confidence items dropped |
 | **Agent Reliability** *(optional)* | 0.20 | Only when a PR changes an AI agent or eval results are given: [agent-eval-kit](docs/agent-eval.md) pass rate, pass^k, safety failures, regressions against a baseline, weakened eval suites ([details](docs/integrations.md#agent-evals-agent-eval-kit)) |
 
 ## How the decision is made
@@ -196,11 +197,13 @@ labelled and recorded, but every exit code is 0.
 
 See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
 
-* 87 labelled mock PRs across 9+ languages/formats, split into a training set and **three holdout
+* 95 labelled mock PRs across 9+ languages/formats, split into a training set and **three holdout
   sets written only after each engine version was frozen**.
 * v1 (weighted average only) auto-approved **10 of 15** dangerous training PRs.
 * Honest first-sight scores improved to **86% tolerant accuracy with zero false blocks** (v4 on holdout #3).
-* v7.5 (Terraform) on all 87 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks (an upper
+* The newest blind set is harder: 20 PRs on correctness, API changes, tests and unfinished code in C#, JS/TS, Java and
+  Go. v7.6 decided **8 of 20 as a senior reviewer would**. It blocked no good PR, and none of the 6 that must not merge.
+* v7.6 (C#, JavaScript and Go language packs) on all 95 cases: 96% exact, 100% tolerant, 0 false passes, 0 false blocks (an upper
   bound, since every set has now influenced the rules).
 * Main lesson: the gating architecture generalises well; detection recall is bounded by rule coverage.
 * **Backtested on real history** (`diffverdict backtest`): 919 PRs from 10 public repositories,
@@ -224,6 +227,9 @@ See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
   none for a real problem: HCL references read as secrets, demo passwords in `examples/`, default routes and
   egress rules read as open ingress. v7.5 fails 1 (a PR titled "do not merge") and newly flags 2 unmerged PRs
   that would have destroyed and recreated resources. See [REPORT.md#v75](benchmark/REPORT.md#v75-terraform).
+* **v7.6, language packs**: 51 rules for C# and JavaScript / TypeScript / React, and general rules that say less.
+  On 10,377 public PRs it reports a third fewer findings at medium or above (35,586 to 24,212), fails 148 PRs instead
+  of 163, and newly flags 2. See [REPORT.md#v76](benchmark/REPORT.md#v76-language-packs-and-a-quality-pillar-that-says-less).
 * **v7, git-history backtest** (`diffverdict backtest --clone`): 16,492 mainline commits of 20 public
   repositories, bugs labelled by SZZ (`git blame` of later fixes). On 10 repositories never used
   during development, v7 cut FAILs on merged code from 249 to 39 and raised flag precision
@@ -238,6 +244,10 @@ diffverdict/
   context.py          file classification, comment masking, entropy
   pillars/            security (+ security_config), risk, quality, testing, documentation, ai_hygiene,
                       agent_eval, llm_review
+  langs/              rules for one language: C#, Go, JavaScript / TypeScript / React
+  related.py          the code around a change, for the optional AI review
+  scope.py, lastrun.py, inline_ignores.py   the local review: what it covers, what changed since the last run
+  rulebook.py         every rule explained (rules.md): `diffverdict rules` and `explain`
   deps.py             dependency checks: manifests and lockfiles, install scripts, typosquats, OSV
   provenance.py       which coding agents a change declares (trailers, PR text, bot authors, git notes)
   actions.py          verdict actions: approve PASS, route REVIEW to CODEOWNERS, labels
@@ -260,7 +270,7 @@ diffverdict/
   static/             index.html (web UI / playground)
 benchmark/
   build_*.py          generators for the mock PR corpus (real diffs from before/after files)
-  cases/              87 generated cases (pr.diff + meta.json)
+  cases/              95 generated cases (pr.diff + meta.json)
   results/            per-version benchmark results (JSON)
   backtest/           backtest reports on real history (private-*.json is gitignored, kept out of the
                       Docker image and off /api/backtest unless DIFFVERDICT_BACKTEST_PRIVATE=1 on `serve`)

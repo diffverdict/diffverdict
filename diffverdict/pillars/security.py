@@ -48,7 +48,8 @@ CODE = {"python", "javascript", "typescript", "go", "java", "kotlin", "ruby", "p
 TAINT_SOURCE = re.compile(
     r"\brequest\.(args|form|values|json|data|files|get_data|get_json|body|GET|POST|query_params|params)"
     r"|\breq\.(body|query|params|headers)|\bsys\.argv|\binput\(|\bevent\[['\"](body|queryStringParameters)"
-    r"|\blocation\.(hash|search|href)|\bparams\[|\.args\.get\(|\bctx\.(query|request\.body)"
+    # v7.6: `location.hash = "/x"` navigates; only reading the address is user input
+    r"|\blocation\.(hash|search|href)\b(?!\s*=(?!=))|\bparams\[|\.args\.get\(|\bctx\.(query|request\.body)"
     r"|\bcomment\.body\b|\buser(_input|Input)\b|\.innerText\b|\bmessage\.(text|content)\b"
     # v3: Java servlets, PHP superglobals, Go net/http, Rails params
     r"|\.getParameter\(|\.getHeader\(|\$_(GET|POST|REQUEST|COOKIE)\b|\.FormValue\(|\.URL\.Query\(\)"
@@ -75,7 +76,8 @@ def _is_reference_name(name: str) -> bool:
 
 # v4 SQL detection: SQL text or a DB call, plus any string-assembly idiom on the same line
 # v6: bounded gaps ({0,300}) instead of .* / .+? so a long line can't backtrack quadratically
-SQL_TEXT = re.compile(r"""(?i)['"`]\s*(select\s.{0,300}?\sfrom\b|insert\s+into\b|update\s+\w+\s+set\b|"""
+# v7.6: "Select a module from the sidebar" is a label: no SQL has an article and then a noun after SELECT
+SQL_TEXT = re.compile(r"""(?i)['"`]\s*(select\s(?!\s*(?:an?|the|your|one|any)\s+(?!from\b|as\b)\w+\s+from\s+(?:the|your|this|a)\b).{0,300}?\sfrom\b|insert\s+into\b|update\s+\w+\s+set\b|"""
                       r"""delete\s+from\b|[^'"`]{0,300}\bwhere\s+[\w.`]+\b\s*(=|like|ilike|in)\b)""")
 SQL_CALL = re.compile(r"""(?i)\.(query|queryrow|queryrowcontext|querycontext|exec|execute|executemany|raw|rawquery|execsql|"""
                       r"""where|having|order|find_by_sql|select_all|extra)\s*\(\s*[fF]?['"`]""")
@@ -102,6 +104,10 @@ OTHER_INTERP = re.compile(r"""\$\{|#\{|\bf['"].*\{\w|['"]\s*%\s*[\w(]|\.format\(
 BOUND_PARAM = re.compile(r"""['"`][^'"`]*(\?|:[a-z_]\w*|\$\d|%s|%\([a-z_]+\)s)[^'"`]*['"`]""", re.I)
 # a value concatenated into SQL that is a constant or a cast, not data: ' . TTL_DAYS . ' / (int)$x / intval($x)
 SAFE_PART = re.compile(r"^(\(int\)\s*\$?\w+|intval\(.*\)|int\(.*\)|[A-Z][A-Z0-9_]{2,}|\d+|self::[A-Z_]+|static::[A-Z_]+)$")
+# v7.6: tagged templates bind every ${value} (Prisma, postgres.js, Drizzle, Slonik). `$queryRawUnsafe(` and a tag
+# called as a function (`sql(`...`)`) do not, and neither does a template with something concatenated to it.
+BOUND_TEMPLATE = re.compile(r"(?:\$(?:queryRaw|executeRaw)|\bPrisma\.sql|\bsql)(?:<[^`()]{0,200}>)?`(?:\\.|[^`\\])*(?:`(?!\s*\+)|$)")
+RAW_IN_TEMPLATE = re.compile(r"\b(?:raw|unsafe|unsafeRaw|rawUnsafe|unprepared)\s*\(", re.I)     # `${sql.raw(x)}` is pasted as is
 # rules that are expected (or harmless) inside test code: downgraded to LOW there
 TEST_RELAXED = {"SEC-TLS-OFF", "SEC-DEBUG", "SEC-EVAL", "SEC-DESER", "SEC-CMDI", "SEC-WEAK-HASH", "SEC-RANDOM",
                 "SEC-CORS-ANY", "SEC-SQLI", "SEC-PATH-TRAVERSAL", "SEC-REDOS", "SEC-OPEN-REDIRECT", "SEC-SSTI",
@@ -225,7 +231,8 @@ RULES: list[Rule] = [
       "Use a CSPRNG: `secrets` (Python), crypto.randomBytes (Node), crypto/rand (Go), SecureRandom (JVM), "
       "random_bytes (PHP), SecRandomCopyBytes (Swift).", langs=CODE),
     R("SEC-JWT-NONE", r"""(?i)algorithms?\s*[:=]\s*\[?\s*['"]none['"]|verify_signature['"]?\s*:\s*False""",
-      Severity.CRITICAL, "JWT signature verification disabled", blocking=True),
+      Severity.CRITICAL, "JWT signature verification disabled",
+      "Name the algorithm you sign with and keep signature verification on.", blocking=True),
     # ---- config / infra --------------------------------------------------------------------
     R("SEC-DEBUG", r"(?i)\bDEBUG\s*=\s*True\b|app\.run\([^)]*debug\s*=\s*True", Severity.MEDIUM,
       "Debug mode enabled", "Drive debug flags from environment, default off."),
@@ -376,7 +383,7 @@ class SecurityPillar(Pillar):
             # a Django `docs` app, a migration under docs/) is still code
             prose = ctx.is_docs(f.path) and not (ctx.is_code(f.path) or lang == "sql")
             raw = [l.text for l in f.added]
-            masked = ctx.code_only(raw, lang)
+            masked = ctx.changed_code(f)
             file_tainted = any(TAINT_SOURCE.search(t) for t in masked)
             for idx, line in enumerate(f.added):
                 was_moved = ctx.is_moved(line.text, moved)
@@ -423,7 +430,8 @@ class SecurityPillar(Pillar):
             if m.group(0) in allow or value in allow or any(a in text for a in allow):
                 return None if is_test else self.finding(
                     rule.id, Severity.LOW, "Documented example credential (not a live secret).",
-                    file=f.path, line=line.number, evidence=_redact(text))
+                    file=f.path, line=line.number, evidence=_redact(text),
+                    suggestion="Nothing to rotate; an empty value or an environment variable would be clearer.")
             if rule.id in {"SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN", "SEC-SECRET-URL", "SEC-CRYPTO-HARDCODED-KEY"}:
                 if PLACEHOLDER_VALUE.match(value) or "${" in value or "{{" in value:
                     return None
@@ -431,7 +439,8 @@ class SecurityPillar(Pillar):
                     # v6.1: a bcrypt/argon2/scrypt/crypt hash (e.g. a dummy hash for constant-time login)
                     # is not a usable credential
                     return self.finding(rule.id, Severity.LOW, "Password hash literal (not a credential)",
-                                        file=f.path, line=line.number, evidence=_redact(text))
+                                        file=f.path, line=line.number, evidence=_redact(text),
+                                        suggestion="Fine for a dummy or test user; never commit a real user's hash.")
                 if rule.id == "SEC-SECRET-GENERIC" and _is_reference_name(m.group(1)):
                     return None
                 if rule.id == "SEC-SECRET-GENERIC" and (_echoes_name(m.group(1), value) or NOT_A_CREDENTIAL.search(value)
@@ -443,7 +452,8 @@ class SecurityPillar(Pillar):
                 if is_test:
                     return None if ent < 4.0 else self.finding(
                         rule.id, Severity.MEDIUM, msg + " (in test code)", file=f.path,
-                        line=line.number, evidence=_redact(text))
+                        line=line.number, evidence=_redact(text),
+                        suggestion="If it is made up, make that obvious (test-token); if it is real, rotate it.")
                 if rule.id == "SEC-SECRET-GENERIC":
                     if ent >= 3.5 and len(value) >= 16:
                         sev, blocking = Severity.CRITICAL, True
@@ -545,7 +555,7 @@ class SecurityPillar(Pillar):
     # -- v4: language-agnostic SQL injection ------------------------------------------------
     def _sql_injection(self, masked: list[str], idx: int, is_test: bool, file_tainted: bool):
         """A SQL statement (or ORM raw-SQL call) whose string is assembled from non-literal parts."""
-        t = masked[idx]
+        t = BOUND_TEMPLATE.sub(lambda m: m.group(0) if RAW_IN_TEMPLATE.search(m.group(0)) else "``", masked[idx])
         has_sql = SQL_TEXT.search(t) or SQL_CALL.search(t)
         if not has_sql:
             return None
@@ -603,7 +613,8 @@ class SecurityPillar(Pillar):
             out.extend(cfgchecks.github_actions(self, f, raw, text))
             if re.search(r"permissions\s*:\s*write-all", text):
                 out.append(self.finding("SEC-CI-PERMS", Severity.HIGH, "Workflow grants write-all token permissions",
-                                        file=f.path))
+                                        file=f.path, suggestion="List only the permissions the job needs, for "
+                                                                "example `contents: read`."))
         out.extend(cfgchecks.config_blocks(self, f, raw, masked))
         return out
 

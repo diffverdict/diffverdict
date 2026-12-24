@@ -432,5 +432,27 @@ class TemplateTests(unittest.TestCase):
                     self.assertEqual(cli.main(argv[1:]), 0)
 
 
+class PrUrlTests(unittest.TestCase):
+    def test_every_forge_sends_a_pr_url(self):
+        """A server recognises a pull request by its URL: without one, every push would look like a new PR."""
+        def url(platform, forge, env, project="acme/web", number="7"):
+            return ci._pr_url(ci.CIContext(platform=platform, base="b", head="h", title="", description="",
+                                           number=number, project=project, api_url="", token="", forge=forge), env)
+        self.assertEqual(url("github", "github", {}), "https://github.com/acme/web/pull/7")
+        self.assertEqual(url("github", "github", {"GITHUB_SERVER_URL": "https://ghe.test"}), "https://ghe.test/acme/web/pull/7")
+        self.assertEqual(url("github", "gitea", {"GITHUB_SERVER_URL": "https://git.test/"}), "https://git.test/acme/web/pulls/7")
+        self.assertEqual(url("github", "gitea", {}), "")           # never guess github.com for a Gitea repository
+        self.assertEqual(url("gitlab", "gitlab", {"CI_MERGE_REQUEST_PROJECT_URL": "https://gitlab.com/a/b"}, project="42"),
+                         "https://gitlab.com/a/b/-/merge_requests/7")
+        self.assertEqual(url("bitbucket", "bitbucket", {}), "https://bitbucket.org/acme/web/pull-requests/7")
+        self.assertEqual(url("azure", "azure", {"BUILD_REPOSITORY_URI": "https://org@dev.azure.com/org/p/_git/web"}, project="id"),
+                         "https://dev.azure.com/org/p/_git/web/pullrequest/7")
+        self.assertEqual(url("azure", "github", {}), "https://github.com/acme/web/pull/7")
+        self.assertEqual(url("jenkins", "gitlab", {"CHANGE_URL": "https://gl.test/a/b/-/merge_requests/7"}),
+                         "https://gl.test/a/b/-/merge_requests/7")
+        self.assertEqual(url("circleci", "github", {"CIRCLE_PULL_REQUESTS": "https://github.com/a/b/pull/3,x"}),
+                         "https://github.com/a/b/pull/3")
+
+
 if __name__ == "__main__":
     unittest.main()

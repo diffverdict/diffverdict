@@ -1,0 +1,8 @@
+{
+  "title": "Log the size of every upload",
+  "description": "Support asked for upload sizes in the logs to investigate slow imports (closes #481).",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.6: the assistant's shorthand was saved as the file, so the extension and size checks are gone while the comment says that they still exist."
+}

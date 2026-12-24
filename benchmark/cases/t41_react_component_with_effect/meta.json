@@ -1,0 +1,8 @@
+{
+  "title": "Show who is online in the sidebar",
+  "description": "Support asked to see which colleagues are available before handing over a chat (SUP-204). Subscribes to presence updates while the sidebar is open.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.6: a correct effect (cleanup, dependencies, updater form, stable keys), deep JSX and an exported component without JSDoc. None of that deserves a comment."
+}

@@ -30,7 +30,7 @@ parameters:
   - name: diffverdictPath          # vendored copy (folder that contains diffverdict/), used if it exists
     type: string
     default: tools/diffverdict
-  - name: diffverdictSource        # pip spec instead; default when neither is there: git+https://github.com/diffverdict/diffverdict.git@v7.5.0
+  - name: diffverdictSource        # pip spec instead; default when neither is there: git+https://github.com/diffverdict/diffverdict.git@v7.6.0
     type: string
     default: ""
   - name: failOn                  # fail | review | never
@@ -62,7 +62,7 @@ steps:
       elif [ -d "$BUILD_SOURCESDIRECTORY/${MG_PATH}/diffverdict" ]; then
         export PYTHONPATH="$BUILD_SOURCESDIRECTORY/${MG_PATH}"
       else
-        python -m pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+        python -m pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
       fi
       args=(ci --platform azure --fail-on "${MG_FAIL_ON}" --markdown "$AGENT_TEMPDIRECTORY/diffverdict.md"
             --junit "$AGENT_TEMPDIRECTORY/diffverdict-junit.xml")

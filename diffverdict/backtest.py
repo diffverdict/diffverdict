@@ -10,7 +10,8 @@ using *outcome* labels that nobody wrote for the benchmark:
                     `fix_window` days, but none of its lines               -> weak file-level proxy (v6)
     changes_req     a reviewer requested changes                             -> "needed a human"
     clean           merged, none of the above
-    too_recent      merged less than `fix_window` days before the newest PR  -> right-censored, not scored
+    too_recent      merged less than `fix_window` days before the newest PR  -> right-censored, not scored,
+                    even if it was already reverted or fixed (v7.6)
     unmerged        closed without merging (abandoned, duplicate, rejected)  -> reported, not scored
 
 Two label sets are scored. The primary (`label`) counts only reverted and fix_induced PRs as
@@ -26,7 +27,9 @@ Metrics (all on merged PRs):
     flag rate       share of PRs the gate did not PASS
     troubled        reverted or fixed_later
     precision       P(troubled | flagged)            recall  P(flagged | troubled)
-    lift            precision / base rate of troubled PRs (1.0 = no better than chance)
+    lift            precision / base rate of troubled PRs (1.0 = no better than chance; at most 1 / flag rate)
+    risk_ratio      P(troubled | flagged) / P(troubled | passed), and the same within bands of equal PR size
+                    (`risk_ratio_size_adjusted`), which asks what the gate knows beyond "big PRs break more"
     auc             probability a troubled PR scores lower than a clean one (Mann-Whitney)
     auc_jit         the same, ranking by the JIT defect-risk estimate (jit.py)
     auc_size_baseline  the same, ranking by lines added alone (the baseline to beat)
@@ -65,6 +68,7 @@ from . import context as ctx
 from .config import load_config
 from .diff_parser import parse_diff
 from .engine import ReviewEngine
+from .stats import risk_ratio, size_band
 
 CACHE = Path(os.environ.get("DIFFVERDICT_CACHE", Path.home() / ".cache" / "diffverdict" / "backtest"))
 FIX_TITLE = re.compile(r"(?i)\b(fix(es|ed)?|bug|hotfix|regression|broken|crash(es)?|repair|patch|"
@@ -252,7 +256,9 @@ def label_prs(prs: list[dict[str, Any]], revert_msgs: Iterable[str] = (), fix_wi
 
     With `diffs` (number -> unified diff) the primary label is line-level SZZ; without them it falls
     back to the v6 file-level proxy. `censor` drops PRs merged within `fix_window` days of the newest
-    PR in the sample: they have not been observed long enough to be called clean."""
+    PR in the sample: they have not been observed long enough to be called clean. Up to v7.5 a recent PR
+    was still scored when it had already been reverted or fixed. Dropping only the clean ones left 73 of
+    the 91 troubled top-200 PRs in a window with no clean PR to compare with, which inflated precision."""
     by_num = {p["number"]: p for p in prs}
     by_title = {_norm(p["title"]): p for p in prs}
     reverted: dict[int, str] = {}
@@ -295,14 +301,14 @@ def label_prs(prs: list[dict[str, Any]], revert_msgs: Iterable[str] = (), fix_wi
         if not p.get("mergedAt"):
             p["outcome"], p["label"] = "unmerged", None
             p["evidence"] = "closed without merging" if p.get("state") == "CLOSED" else "still open"
+        elif censor and newest and (newest - _ts(p["mergedAt"])).days < fix_window:
+            p["outcome"], p["label"] = "too_recent", None
+            p["evidence"] = f"merged < {fix_window} days before the newest PR: outcome not observable yet"
         elif p["number"] in reverted:
             p["outcome"], p["label"], p["evidence"] = "reverted", "troubled", f"reverted by {reverted[p['number']]}"
         elif p["number"] in induced:
             p["outcome"], p["label"] = "fix_induced", "troubled"
             p["evidence"] = "lines rewritten by fix PR " + ", ".join(f"#{n}" for n in induced[p["number"]][:3])
-        elif censor and newest and (newest - _ts(p["mergedAt"])).days < fix_window:
-            p["outcome"], p["label"] = "too_recent", None
-            p["evidence"] = f"merged < {fix_window} days before the newest PR: outcome not observable yet"
         elif p.get("_fixed_by"):
             p["outcome"] = "fixed_later"
             # file-level proxy: primary label only when no diffs are available (v6 behaviour)
@@ -385,7 +391,9 @@ def rule_lift(rows: list[dict[str, Any]], label_key: str = "label", min_hits: in
         if len(rr) < min_hits:
             continue
         t = sum(r[label_key] == "troubled" for r in rr) / len(rr)
-        out[rule] = {"prs": len(rr), "troubled": round(t, 3), "lift": round(t / base, 2) if base else None}
+        out[rule] = {"prs": len(rr), "troubled": round(t, 3), "lift": round(t / base, 2) if base else None,
+                     "rr_size_adjusted": risk_ratio(scored, lambda r: rule in r.get("rules", []),
+                                                    lambda r: r[label_key] == "troubled", size_band)}
     return out
 
 
@@ -404,6 +412,8 @@ def metrics(rows: list[dict[str, Any]], label_key: str = "label", ci: bool = Fal
     sg = [-(r.get("additions") or 0) for r in clean]
     # the gate's own ranking: decision first, then defect risk inside each decision
     gj = lambda r: -(STRICT[r["decision"]] + (r.get("jit_risk") or 0) * 0.999)   # noqa: E731
+    is_flagged = lambda r: r["decision"] != "pass"          # noqa: E731
+    is_troubled = lambda r: r[label_key] == "troubled"      # noqa: E731
     out: dict[str, Any] = {
         "scored_prs": n,
         "troubled_prs": len(troubled),
@@ -412,6 +422,8 @@ def metrics(rows: list[dict[str, Any]], label_key: str = "label", ci: bool = Fal
         "precision": round(prec, 3) if prec is not None else None,
         "recall": round(len(tp) / len(troubled), 3) if troubled else None,
         "lift": round(prec / base, 2) if prec is not None and base else None,
+        "risk_ratio": risk_ratio(scored, is_flagged, is_troubled),
+        "risk_ratio_size_adjusted": risk_ratio(scored, is_flagged, is_troubled, size_band),
         "auc": _auc([r["score"] for r in troubled], [r["score"] for r in clean]),
         "fail_rate": round(sum(r["decision"] == "fail" for r in scored) / n, 3) if n else None,
         "auc_jit": _auc(jb, jg),
@@ -736,14 +748,15 @@ def print_report(rep: dict[str, Any]) -> None:
         cd = rep["conversation_discussed"]
         print(f"\ndiscussed sample ({cd['prs']} PRs where reviewers pushed back), concern recall:")
         for cat, m in cd.get("concerns", {}).items():
-            print(f"  concern {cat:<15} raised={m['prs_raised']}  recall={m['recall']}  lift={m['lift']}")
+            print(f"  concern {cat:<15} raised={m['prs_raised']}  recall={m['recall']}  "
+                  f"on-topic={m['on_topic_recall']}  size-adjusted RR={m['rr_size_adjusted']}")
     for cat, k in (rep.get("review_knowledge") or {}).items():
         print(f"  asked for {cat:<15} {k['prs_raised']} PRs, pillar silent on {k['pillar_silent']}: "
               + ", ".join(f"{ph!r}×{n}" for ph, n in list(k["top_phrases"].items())[:4]))
     print("\nmost frequent medium+ rules: " + ", ".join(f"{k}×{v}" for k, v in list(rep["rule_hits"].items())[:12]))
     if rep.get("rule_lift"):
-        print("rule lift (PRs, share troubled, lift): " + ", ".join(
-            f"{k} {v['prs']}/{v['troubled']:.0%}/{v['lift']}" for k, v in list(rep["rule_lift"].items())[:12]))
+        print("rule lift (PRs, share troubled, lift, size-adjusted RR): " + ", ".join(
+            f"{k} {v['prs']}/{v['troubled']:.0%}/{v['lift']}/{v['rr_size_adjusted']}" for k, v in list(rep["rule_lift"].items())[:12]))
 
 
 def default_out_dir() -> Path:

@@ -12,7 +12,7 @@ any CI integration.
 ## Option A: plain git hooks
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
 cd your-repository
 diffverdict init --hooks
 ```
@@ -27,7 +27,7 @@ If the repository uses [pre-commit](https://pre-commit.com), add to `.pre-commit
 ```yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.5.0
+    rev: v7.6.0
     hooks:
       - id: diffverdict            # every commit: the staged changes
       - id: diffverdict-push       # every push: all commits being pushed
@@ -58,7 +58,8 @@ Delete the first line and the commit goes through.
 ## Everyday use
 
 * Skip the check once: `DIFFVERDICT_HOOK_DISABLE=1 git commit …` (or `git commit --no-verify`).
-* Review a whole branch by hand: `diffverdict review --git main..HEAD`.
+* The hooks print the short report. For everything you have now, uncommitted work included: `diffverdict review`.
+* Ask what a finding means: `diffverdict explain RULE`.
 * Tune the rules in `diffverdict.toml` at the repository root ([reference](../../diffverdict.toml)).
 
 ## Remove

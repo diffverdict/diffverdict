@@ -27,7 +27,7 @@ jobs:
       - run:
           name: DiffVerdict
           command: |
-            python3 -m pip install --quiet --disable-pip-version-check "${DIFFVERDICT_SOURCE:-git+https://github.com/diffverdict/diffverdict.git@v7.5.0}"
+            python3 -m pip install --quiet --disable-pip-version-check "${DIFFVERDICT_SOURCE:-git+https://github.com/diffverdict/diffverdict.git@v7.6.0}"
             git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main" || true
             mkdir -p diffverdict-report/junit
             diffverdict ci --platform circleci --base-branch main --fail-on fail \
@@ -86,7 +86,7 @@ pushes.
 
 **The orb.** [orb.yml](orb.yml) in this folder wraps the same job as `diffverdict/review` with
 parameters (`base-branch`, `fail-on`, `source`, …). It isn't in CircleCI's public registry: publish it under
-your own namespace (`circleci orb publish integrations/circleci/orb.yml <namespace>/diffverdict@7.5.0`) or
+your own namespace (`circleci orb publish integrations/circleci/orb.yml <namespace>/diffverdict@7.6.0`) or
 paste it inline under `orbs:`. The plain job above needs neither.
 
 ## Troubleshooting

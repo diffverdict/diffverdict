@@ -1,0 +1,8 @@
+{
+  "title": "Import invoices from a JSON stream",
+  "description": "The nightly import loaded the whole file into memory and failed on the largest customers. Stream the rows instead, and skip rows without a total because the ERP exports them as drafts. Closes #412.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.6: idiomatic C# inside a block-scoped namespace. Four levels of indentation before the first statement and object initialisers are layout, not nesting; the test uses xUnit's Assert."
+}

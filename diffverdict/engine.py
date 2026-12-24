@@ -21,7 +21,7 @@ import datetime as _dt
 import fnmatch
 from typing import Any
 
-from . import __version__, jit, provenance
+from . import __version__, jit, provenance, rulebook
 from .config import DEFAULTS, is_ignored
 from .diff_parser import parse_diff
 from .models import Decision, Finding, PullRequest, ReviewReport, Severity
@@ -34,9 +34,12 @@ RULE_MODES = ("off", "monitor", "comment", "block")
 
 
 class ReviewEngine:
-    def __init__(self, config: dict[str, Any] | None = None):
+    def __init__(self, config: dict[str, Any] | None = None, inline_ignores: bool = False):
         self.config = config or DEFAULTS
         pcfg = self.config.get("pillars", {})
+        # `diffverdict: ignore` comments are the change author's word (decision 0016), so honouring them is the
+        # caller's choice, never something the diff, the request or the working tree's config can switch on
+        self.inline_ignores = inline_ignores
         self.pillars = [cls(pcfg.get(cls.name, {})) for cls in ALL_PILLARS]
 
     # -- public API ----------------------------------------------------------------------------
@@ -50,6 +53,10 @@ class ReviewEngine:
         results = []
         suppressed: list[Finding] = []   # local, not on self: one engine serves many threads
         monitored: list[Finding] = []    # rules.X = "monitor": recorded, never shown or scored
+        ignores = None
+        if self.inline_ignores:
+            from .inline_ignores import Ignores
+            ignores = Ignores(pr.files, Severity(self.config.get("gates", {}).get("fail_on", "critical")))
         for p in self.pillars:
             if p.name == "llm_review":   # the reviewer model gets the deterministic findings as context
                 pr.extras["prior_findings"] = [f.to_dict() for r0 in results for f in r0.findings
@@ -60,8 +67,14 @@ class ReviewEngine:
             # findings imported from other analyzers (SARIF) join the pillar they belong to
             r.findings += [f for f in pr.extras.get("external_findings", []) if f.pillar == r.name]
             r.findings = self._apply_rule_overrides(r.findings, suppressed, monitored)
+            if ignores:
+                r.findings = ignores.apply(r.findings)
             r.score = score_findings([f for f in r.findings if f.mode == "enforce"])
             results.append(r)
+
+        if ignores:
+            quality = next(r for r in results if r.name == "quality")
+            quality.findings += self._apply_rule_overrides(ignores.notices())
 
         total_w = sum(r.weight for r in results) or 1.0
         score = sum(r.score * r.weight for r in results) / total_w
@@ -147,11 +160,16 @@ class ReviewEngine:
             "monitored": [{"rule": f.rule, "severity": f.severity.value, "file": f.file, "line": f.line,
                            "blocking": f.blocking} for f in monitored[:200]],
             "mode": "observe" if observe else "enforce",
+            "gates": {"fail_on": fail_on.value, "review_on": review_on.value},      # what a single finding can decide
             "by_severity": {s.value: sum(1 for f in all_findings if f.severity == s) for s in Severity},
             # v7.4: which coding agents the change declares (trailers, PR text, bot author); never gates
             "provenance": provenance.detect(pr.extras.get("commit_messages") or [], pr.description, pr.author,
                                             pr.extras.get("ai_notes") or []),
         }
+        if ignores:
+            stats["ignored"] = ignores.ignored
+        for f in all_findings + advisory:       # every finding says how to fix it (rules.md has the standard fix)
+            f.suggestion = f.suggestion or rulebook.fix_for(f.rule)
         return ReviewReport(decision=decision, score=score, threshold_pass=t_pass, threshold_review=t_review,
                             risk_level=risk_level, pillars=results, blockers=blockers, stats=stats,
                             reasons=reasons, engine_version=__version__)

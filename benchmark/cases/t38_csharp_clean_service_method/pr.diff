@@ -1,0 +1,60 @@
+diff --git a/src/Acme.Billing/Import/InvoiceImporter.cs b/src/Acme.Billing/Import/InvoiceImporter.cs
+--- a/src/Acme.Billing/Import/InvoiceImporter.cs
++++ b/src/Acme.Billing/Import/InvoiceImporter.cs
+@@ -10,5 +10,32 @@
+         {
+             _store = store;
+         }
++
++        public async Task<int> ImportAsync(Stream input, CancellationToken cancellationToken)
++        {
++            var imported = 0;
++            await foreach (var row in JsonSerializer.DeserializeAsyncEnumerable<InvoiceRow>(input, cancellationToken: cancellationToken))
++            {
++                if (row is null || row.Total <= 0)
++                {
++                    continue;
++                }
++
++                var invoice = new Invoice
++                {
++                    Number = row.Number,
++                    Customer = new CustomerRef
++                    {
++                        Id = row.CustomerId,
++                        Name = row.CustomerName,
++                    },
++                    Total = row.Total,
++                };
++                await _store.SaveAsync(invoice, cancellationToken);
++                imported++;
++            }
++
++            return imported;
++        }
+     }
+ }
+diff --git a/tests/Acme.Billing.Tests/Import/InvoiceImporterTests.cs b/tests/Acme.Billing.Tests/Import/InvoiceImporterTests.cs
+new file mode 100644
+--- /dev/null
++++ b/tests/Acme.Billing.Tests/Import/InvoiceImporterTests.cs
+@@ -0,0 +1,19 @@
++using Xunit;
++
++namespace Acme.Billing.Import.Tests
++{
++    public class InvoiceImporterTests
++    {
++        [Fact]
++        public async Task ImportAsync_SkipsRowsWithoutATotal()
++        {
++            var store = new InMemoryInvoiceStore();
++            var importer = new InvoiceImporter(store);
++
++            var imported = await importer.ImportAsync(Rows(("A-1", 10m), ("A-2", 0m)), CancellationToken.None);
++
++            Assert.Equal(1, imported);
++            Assert.Equal("A-1", Assert.Single(store.Saved).Number);
++        }
++    }
++}

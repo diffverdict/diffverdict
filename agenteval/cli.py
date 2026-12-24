@@ -262,7 +262,7 @@ def cmd_graders(args) -> int:
 def _judge_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--judge", choices=["auto", "anthropic", "command", "none"], default=None,
                    help="LLM judge backend (default auto: anthropic if installed, else skip)")
-    p.add_argument("--judge-model", default=None, help="judge model (default claude-opus-5-5)")
+    p.add_argument("--judge-model", default=None, help="judge model (default claude-opus-5-6)")
     p.add_argument("--judge-command", default=None, help="command for --judge command (reads JSON prompt on stdin)")
     p.add_argument("--judge-effort", default="medium", choices=["low", "medium", "high", "xhigh", "max"])
     p.add_argument("--labels", default=None, help="human labels JSONL used by 'human' graders")

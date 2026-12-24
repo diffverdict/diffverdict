@@ -1,0 +1,31 @@
+diff --git a/session/store.go b/session/store.go
+--- a/session/store.go
++++ b/session/store.go
+@@ -3,6 +3,9 @@
+ func (s *Store) Lookup(id string) (*Session, error) {
+ 	s.mu.RLock()
+ 	sess, ok := s.byID[id]
++	if ok && sess.Expires.Before(s.now()) {
++		return nil, ErrExpired
++	}
+ 	s.mu.RUnlock()
+ 	if !ok {
+ 		return nil, ErrNotFound
+diff --git a/session/store_test.go b/session/store_test.go
+new file mode 100644
+--- /dev/null
++++ b/session/store_test.go
+@@ -0,0 +1,13 @@
++package session
++
++import (
++	"errors"
++	"testing"
++)
++
++func TestLookupExpired(t *testing.T) {
++	s := storeWith(t, expiredSession("a"))
++	if _, err := s.Lookup("a"); !errors.Is(err, ErrExpired) {
++		t.Fatalf("got %v, want ErrExpired", err)
++	}
++}

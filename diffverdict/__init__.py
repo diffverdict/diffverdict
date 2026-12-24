@@ -1,2 +1,2 @@
 """DiffVerdict: pillar-based, risk-aware pull request review and merge gating."""
-__version__ = "7.5.0"
+__version__ = "7.6.0"

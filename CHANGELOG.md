@@ -3,6 +3,68 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.6.0 (2026-12-24)
+
+The engine now has rules for C# and JavaScript / TypeScript / React, and reports a third fewer findings at medium or
+above on 10,377 public pull requests. On a new blind set of 20 cases the engine before the last three rules got 8
+right, against 7 for 7.5.0. That is too few cases to call an improvement: see `benchmark/REPORT.md`.
+
+- **C# and JavaScript / TypeScript / React reviews.** 51 new rules in language packs (`diffverdict/langs/`), under the
+  quality, testing, risk and documentation pillars. C#: tasks nobody awaits, `async void`, sync-over-async, empty
+  catch-alls, `throw ex`, undisposed resources, EF Core migrations that drop data, removed routes, shifted enum values,
+  tests without assertions, XML comments that disagree with the signature. JavaScript: effects without cleanup or
+  dependencies, mutated state, conditional hooks, responses used without checking `ok`, a forgotten `.only`,
+  assertions that are never awaited, `package.json` contract changes. None of them blocks on its own.
+- **Three rules for changes that lose something without saying so.** `RISK-SCHEMA-REBUILD`: a Hibernate, Spring or
+  Quarkus setting that recreates the database at every start. It blocks in a production profile, asks for a review in
+  shared settings, and ignores dev, local and test profiles. `AI-ELIDED-CODE`: code replaced by an assistant's
+  `// ... existing code ...`. It blocks when the lines it stands for were deleted. `QUAL-GO-LOCK-HELD`: a Go function that
+  returns with a mutex still locked. It asks for a review.
+- **A third fewer findings on real pull requests** (medium or above, 10,377 public PRs). `QUAL-NESTING` counts
+  control-flow blocks instead of indentation, long functions end where they end, a commented-out block is one finding,
+  and more assertion styles are recognised (.NET, Go, Testing Library).
+- **`diffverdict review` in a terminal reviews what you have now:** the branch's commits, uncommitted edits and new
+  files, against the base branch. The report says what it covered. `--uncommitted`, `--worktree`, `--base BRANCH`
+  choose something else, and `--brief` shows only what decides the verdict.
+- **`diffverdict rules` and `diffverdict explain RULE`:** what every rule matches, why, how to fix it and how to tune
+  it. Findings show their fix, SARIF carries the help text, and a misspelt rule id in the configuration is reported.
+- **`--format agent`** for coding agents: what they can fix, what needs a person, and in a local review what was fixed,
+  is left or is new since the last run.
+- **Inline ignores**, `diffverdict: ignore RULE -- reason`, count in the author's local review only. CI follows them
+  only when the base branch's configuration sets `[gates] inline_ignores = true` (decision 0016).
+- **The optional AI review sees the code around the change** (`--llm`, off by default): the rest of each edited function,
+  callers of what changed, definitions the new lines use, existing tests, and the review rules in the base branch's
+  `AGENTS.md`, `CLAUDE.md` and `CONTRIBUTING.md`. It is found with `git grep` in the local checkout, without an index
+  or a service, and limited to `max_context_chars` (40,000; 0 sends the diff only). Credentials are redacted from
+  everything that is sent. Whether it finds more real problems is not measured yet (decision 0015).
+- The AI review looks at correctness, callers, tests and misleading words first. Its default model is
+  `claude-opus-5-6`, which needs 30-day data retention; with zero data retention set `model = "claude-opus-5-5"`.
+  When the model is unavailable, switching it on no longer raises the score.
+- **Fewer false blocks in browser code.** Navigating (`location.hash = "/x"`, `location.href = …`) no longer counts as
+  reading user input, so it doesn't turn every `innerHTML` or `window.open(` in the file into a blocking finding.
+  Reading the address still does.
+- **Fewer false blocks from the documentation and AI-hygiene pillars.** "Draft" in a title marks work in progress
+  only as a prefix, in brackets, after a final dash, or in capitals at the start, not as an ordinary word ("fade the
+  draft"). A bare markdown fence in a source file no longer blocks when it is inside a multi-line string, heredoc or
+  block comment; where that can't be told it asks for a review (in test code: a medium note). Chat phrases, a new
+  file that starts or ends with a fence, and any fence in JavaScript, TypeScript or Go code still block.
+- A changed comment or a triple-quoted string can no longer hide the code after it from the rules.
+- SQL in tagged templates that bind their values (Prisma `$queryRaw`, `sql`) is no longer blocked as injection. Raw
+  parts inside them (`sql.raw(...)`) still are.
+- New `TEST-SKIP-CONDITION` (low): an existing Go test is now skipped under a condition.
+- `AI-UNUSED-IMPORT` no longer reports `from __future__` imports, imports marked `noqa`, or a package's `__init__.py`.
+- `DOC-NO-WHY` is now informational: it fired on 47% of recent PRs without telling troubled ones from clean ones.
+- **An empty or broken diff is no longer a PASS.** Input without a diff exits with 3 and says why (`--allow-empty`
+  keeps the old behaviour). **This can turn a pipeline red** that pipes `git diff` for a change without files.
+- Errors are one line with exit code 3, the configuration is found from subfolders, `doctor` accepts every rule mode,
+  and `init` without a CI suggests git hooks.
+- **Backtest corrections.** PR mode left recent PRs out of the score only if nothing had gone wrong yet, which made
+  precision look too high (top-200, v7.5: 30.7% published, 5.4% corrected). Both kinds are now left out. New metrics:
+  `risk_ratio`, size-adjusted risk ratios for the gate, each rule and each reviewer concern, and `on_topic_recall`.
+- **New blind holdout for the review pillars** (20 PRs in C#, JS/TS, Java and Go, `benchmark/build_holdout4.py`): v7.5
+  got 7 right and v7.6 8. No good PR was blocked, but none of the 6 that must not merge was either.
+  `benchmark/REPORT.md` lists the misses.
+
 ## 7.5.0 (2026-12-21)
 
 There is no 7.4.0: the version follows the engine's measurement name in `benchmark/REPORT.md` (v7.5).

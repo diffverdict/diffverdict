@@ -19,7 +19,7 @@
 //   failOn              'fail' (default): FAIL fails the build, REVIEW marks it unstable.
 //                       'review': REVIEW fails it too. 'never': report only.
 //   path                vendored copy (folder with diffverdict/), used if it exists (default tools/diffverdict)
-//   source              pip spec instead. With neither, the step installs git+https://github.com/diffverdict/diffverdict.git@v7.5.0
+//   source              pip spec instead. With neither, the step installs git+https://github.com/diffverdict/diffverdict.git@v7.6.0
 //   base                base revision when not building a PR (e.g. 'origin/main')
 //   args                extra `diffverdict ci` flags, e.g. '--config ci/diffverdict.toml'
 //   tokenCredentialsId  "Secret text" credential for the PR comment on GitHub, GitLab, Bitbucket or Gitea
@@ -53,7 +53,7 @@ def call(Map cfg = [:]) {
         elif [ -d "$WORKSPACE/$MG_PATH/diffverdict" ]; then
           export PYTHONPATH="$WORKSPACE/$MG_PATH"
         elif ! "$MG_PYTHON" -P -c "import diffverdict" 2>/dev/null; then
-          "$MG_PYTHON" -m pip install --quiet --user --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+          "$MG_PYTHON" -m pip install --quiet --user --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
         fi
         if [ -n "${CHANGE_TARGET:-}" ]; then
           git fetch --no-tags origin "+refs/heads/$CHANGE_TARGET:refs/remotes/origin/$CHANGE_TARGET" || true

@@ -1,12 +1,12 @@
 # DiffVerdict orb for CircleCI (inline or published).
 #
 # No orb needed: `diffverdict init` writes a plain CircleCI job. To use the orb instead, publish it once
-# (circleci orb publish integrations/circleci/orb.yml <namespace>/diffverdict@7.5.0) or paste the
+# (circleci orb publish integrations/circleci/orb.yml <namespace>/diffverdict@7.6.0) or paste the
 # `orbs: diffverdict:` block inline into .circleci/config.yml. Then:
 #
 #   version: 2.1
 #   orbs:
-#     diffverdict: <namespace>/diffverdict@7.5.0
+#     diffverdict: <namespace>/diffverdict@7.6.0
 #   workflows:
 #     pr:
 #       jobs:
@@ -48,7 +48,7 @@ commands:
       source:
         type: string
         default: ""
-        description: pip spec to install DiffVerdict from. Empty = the vendored copy at `path` if it exists, else git+https://github.com/diffverdict/diffverdict.git@v7.5.0.
+        description: pip spec to install DiffVerdict from. Empty = the vendored copy at `path` if it exists, else git+https://github.com/diffverdict/diffverdict.git@v7.6.0.
       path:
         type: string
         default: tools/diffverdict
@@ -72,7 +72,7 @@ commands:
             elif [ -d "$PWD/$MG_PATH/diffverdict" ]; then
               export PYTHONPATH="$PWD/$MG_PATH"
             else
-              python3 -m pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+              python3 -m pip install --quiet --disable-pip-version-check "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
             fi
             git fetch --no-tags origin "+refs/heads/$MG_BASE_BRANCH:refs/remotes/origin/$MG_BASE_BRANCH" || true
             mkdir -p diffverdict-report/junit

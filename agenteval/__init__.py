@@ -14,6 +14,6 @@ The toolkit follows the pattern most labs and platforms converged on in 2025-202
   only called when it is distinguishable from noise, and the kit says how many trials that takes.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 from .models import GradeResult, Task, Trace, TrialResult  # noqa: F401

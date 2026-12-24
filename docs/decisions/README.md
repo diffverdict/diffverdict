@@ -14,6 +14,9 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0007](0007-verdict-actions.md) | The verdict may drive actions (approve, route, label), but never changes | Accepted |
 | [0008](0008-rule-modes-and-observe.md) | Rule modes (monitor/comment/block) and observe mode, only by explicit configuration | Accepted |
 | [0013](0013-iac-examples-review-not-block.md) | IaC example configurations are reviewed, never blocked | Accepted |
+| [0015](0015-related-code-context.md) | The LLM review sees code around the change, found by text search in git | Accepted |
+| [0016](0016-inline-ignores.md) | Inline ignore comments count in the author's local review only | Accepted |
+| [0017](0017-language-packs.md) | Rules for one language live in a language pack | Accepted |
 
 ## Writing a new record
 

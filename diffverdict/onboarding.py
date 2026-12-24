@@ -21,9 +21,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Mapping
 
-from . import __version__, gitutil
+from . import __version__, gitutil, rulebook
 from .config import CONFIG_NAMES, DEFAULTS
-from .models import Severity
 
 REPO_SLUG = "diffverdict/diffverdict"
 ACTION_SLUG = "diffverdict/action"   # thin action repo listed on GitHub Marketplace
@@ -376,7 +375,7 @@ def hook_script(mode: str) -> str:
     return (f"#!/bin/sh\n{HOOK_MARK} (written by `diffverdict init --hooks`; DIFFVERDICT_HOOK_DISABLE=1 skips it)\n"
             '[ "${DIFFVERDICT_HOOK_DISABLE:-}" = "1" ] && exit 0\n'
             f"PYTHONPATH={shlex.quote(pkg_parent)}${{PYTHONPATH:+:$PYTHONPATH}} "
-            f"exec {shlex.quote(sys.executable)} -m diffverdict review {flag} --fail-on fail\n")
+            f"exec {shlex.quote(sys.executable)} -m diffverdict review {flag} --brief --fail-on fail\n")
 
 
 def hooks_dir(root: Path) -> Path:
@@ -451,6 +450,8 @@ def cmd_init(a: argparse.Namespace) -> int:
             return 0
         if platform is None:
             print(f"diffverdict init: {why}: one of {', '.join(INIT_PLATFORMS)}", file=sys.stderr)
+            print("diffverdict init: no CI? `diffverdict init --hooks` checks every commit and push on this machine, "
+                  "and `diffverdict review` checks what you have right now", file=sys.stderr)
             return 2
     else:
         platform, why = a.platform, "chosen with --platform"
@@ -511,11 +512,9 @@ def _config_checks(root: Path, explicit: str | None) -> list[Check]:
     for key in sorted(set(pillars) - set(DEFAULTS["pillars"])):
         out.append(Check(WARN, f"{path.name}: unknown pillar [pillars.{key}] is ignored",
                          "pillars: " + ", ".join(DEFAULTS["pillars"])))
-    severities = {"off", *(s.value for s in Severity)}
-    for rule, value in (data.get("rules") or {}).items():
-        if str(value).lower() not in severities:
-            out.append(Check(WARN, f"{path.name}: rules.{rule} = {value!r} is not a severity",
-                             "use off, info, low, medium, high or critical"))
+    for problem in rulebook.config_problems(data):
+        out.append(Check(WARN, f"{path.name}: {problem}", "`diffverdict rules` lists the ids, `diffverdict explain "
+                                                          "RULE` shows the settings one accepts"))
     return out
 
 

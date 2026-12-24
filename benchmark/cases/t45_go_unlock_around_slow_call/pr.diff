@@ -1,0 +1,30 @@
+diff --git a/cache/cache.go b/cache/cache.go
+--- a/cache/cache.go
++++ b/cache/cache.go
+@@ -6,7 +6,9 @@
+ 	if b, ok := c.items[key]; ok {
+ 		return b, nil
+ 	}
++	c.mu.Unlock()
+ 	b, err := c.load(key)
++	c.mu.Lock()
+ 	if err != nil {
+ 		return nil, err
+ 	}
+diff --git a/cache/cache_test.go b/cache/cache_test.go
+new file mode 100644
+--- /dev/null
++++ b/cache/cache_test.go
+@@ -0,0 +1,12 @@
++package cache
++
++import "testing"
++
++func TestGetDoesNotBlockDuringLoad(t *testing.T) {
++	c, loading := slowCache(t, "a")
++	go c.Get("a")
++	<-loading
++	if _, err := c.Get("cached"); err != nil {
++		t.Fatal(err)
++	}
++}

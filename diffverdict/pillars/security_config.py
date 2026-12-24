@@ -111,7 +111,9 @@ def config_blocks(pillar, f: FileChange, raw: list[str], masked: list[str]) -> l
             elif re.search(r"<key>(NSAllowsArbitraryLoadsInWebContent|NSAllowsArbitraryLoadsForMedia|"
                            r"NSExceptionAllowsInsecureHTTPLoads)</key>", t) and "<true/>" in nxt:
                 out.append(pillar.finding("SEC-IOS-ATS", Severity.MEDIUM, "Scoped App Transport Security exception",
-                                          file=f.path, line=f.added[i].number))
+                                          file=f.path, line=f.added[i].number,
+                                          suggestion="Remove it once the host serves HTTPS; until then name only "
+                                                     "that domain."))
 
     if f.path.endswith("AndroidManifest.xml"):
         for m in re.finditer(r"<(activity|service|receiver|provider)\b[^>]*>", text, re.S):

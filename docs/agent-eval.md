@@ -231,7 +231,8 @@ python3 -m agenteval grade examples/agent-eval/suite.json --traces runs/imported
 
 * **Anthropic** (the default when the SDK is installed): `pip install anthropic`, then sign
   in with `ant auth login` or set `ANTHROPIC_API_KEY`. The default model is
-  `claude-opus-5-5`; change it with `--judge-model`. Effort is set with `--judge-effort`
+  `claude-opus-5-6` (it needs 30-day data retention; with zero data retention use
+  `claude-opus-5-5`); change it with `--judge-model`, and re-run `calibrate` when you do. Effort is set with `--judge-effort`
   (default `medium`). The judge uses structured JSON output and server-side refusal
   fallbacks.
 * **Any other model:** use `--judge command --judge-command "python3 my_judge.py"`. Your

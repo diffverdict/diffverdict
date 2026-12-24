@@ -7,7 +7,15 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
+import tempfile
+import threading
+
+# The parser reads git's a/ and b/ prefixes, which diff.noprefix and diff.mnemonicPrefix change; an external
+# diff tool (diff.external) prints something that is not a diff at all; diff.relative leaves out everything outside
+# the current folder. None of them may hide a change.
+DIFF = ("diff", "--no-color", "--no-ext-diff", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/")
 
 _SAFE_REV = re.compile(r"^[\w./@^~{}:+-]+$")
 
@@ -22,10 +30,12 @@ def _check_rev(rev: str) -> str:
     return rev
 
 
-def run_git(args: list[str], repo: str = ".", check: bool = True) -> str:
+def run_git(args: list[str], repo: str = ".", check: bool = True, env: dict[str, str] | None = None,
+            stdin: str | None = None) -> str:
     try:
         p = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace")
+                           encoding="utf-8", errors="replace", env={**os.environ, **env} if env else None,
+                           input=stdin)
     except FileNotFoundError as e:
         raise GitError("git is not installed") from e
     if check and p.returncode != 0:
@@ -52,6 +62,11 @@ def rev_exists(rev: str, repo: str = ".") -> bool:
         return False
 
 
+def current_branch(repo: str = ".") -> str:
+    """The checked-out branch, or "" on a detached HEAD."""
+    return run_git(["symbolic-ref", "--short", "-q", "HEAD"], repo, check=False).strip()
+
+
 def default_base(repo: str = ".") -> str | None:
     """The branch a feature branch is most likely compared against."""
     try:
@@ -73,22 +88,60 @@ def diff_range(rng: str, repo: str = ".") -> str:
         raise GitError(f"empty revision range {rng!r}")
     for part in parts:
         _check_rev(part)
-    return run_git(["diff", "--no-color", "--no-ext-diff", "-M", "--end-of-options", rng], repo)
+    return run_git([*DIFF, "-M", "--end-of-options", rng], repo)
+
+
+def untracked_files(repo: str = ".") -> list[str]:
+    """New files git doesn't know yet and doesn't ignore, relative to the top of the repository."""
+    return [p for p in run_git(["ls-files", "--others", "--exclude-standard", "-z"], toplevel(repo)).split("\0") if p]
+
+
+def worktree_diff(rev: str, repo: str = ".", untracked: list[str] | None = None) -> str:
+    """`rev` against the files on disk: later commits, staged and unstaged changes, plus the `untracked` files
+    (`git diff` leaves those out without a word)."""
+    args = [*DIFF, "-M", "--end-of-options", _check_rev(rev), "--"]
+    if not untracked:
+        return run_git(args, repo)
+    root = toplevel(repo)
+    try:
+        # one git call for all of them: mark the new files as "to be added" in a copy of the index, so the real
+        # one stays as the user left it
+        with tempfile.TemporaryDirectory(prefix="diffverdict-") as tmp:
+            index = os.path.join(root, run_git(["rev-parse", "--git-path", "index"], root).strip())
+            env = {"GIT_INDEX_FILE": os.path.join(tmp, "index")}
+            if os.path.exists(index):
+                # with its timestamp: git uses it to notice files edited right after the index was written
+                shutil.copy2(index, env["GIT_INDEX_FILE"])
+            run_git(["--literal-pathspecs", "add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"],
+                    root, env=env, stdin="\0".join(p for p in untracked if not p.endswith("/")))
+            return run_git(args, root, env=env)
+    except (GitError, OSError):
+        pass                        # an older git, an unreadable file: read them one by one
+    out = run_git(args, repo)
+    for path in untracked:
+        # --no-index exits 1 when the files differ, which is always the case here
+        out += run_git([*DIFF, "--no-index", "--", os.devnull, path], root, check=False)
+    return out
+
+
+def merge_base(base: str, repo: str = ".", head: str = "HEAD") -> str:
+    return run_git(["merge-base", "--end-of-options", _check_rev(base), _check_rev(head)], repo).strip()
 
 
 def diff_against_worktree(base: str, repo: str = ".", include_untracked: bool = True) -> str:
     """Everything that differs from the merge base of `base`: commits, staged, unstaged and new files."""
-    mb = run_git(["merge-base", "--end-of-options", _check_rev(base), "HEAD"], repo).strip()
-    out = run_git(["diff", "--no-color", "--no-ext-diff", "-M", "--end-of-options", mb], repo)
-    if include_untracked:
-        root = toplevel(repo)
-        for path in run_git(["ls-files", "--others", "--exclude-standard", "-z"], root).split("\0"):
-            if not path:
-                continue
-            # --no-index exits 1 when the files differ, which is always the case here
-            out += run_git(["diff", "--no-color", "--no-ext-diff", "--no-index", "--", os.devnull, path],
-                           root, check=False)
-    return out
+    return worktree_diff(merge_base(base, repo), repo, untracked_files(repo) if include_untracked else None)
+
+
+def empty_tree(repo: str = ".") -> str:
+    """The id of the empty tree: what a repository without commits is compared against."""
+    return run_git(["hash-object", "-t", "tree", os.devnull], repo).strip()
+
+
+def private_path(name: str, repo: str = ".") -> str:
+    """Where DiffVerdict may keep `name` inside the git directory (each worktree has its own)."""
+    path = run_git(["rev-parse", "--git-path", f"diffverdict/{name}"], repo).strip()
+    return path if os.path.isabs(path) else os.path.join(repo, path)
 
 
 def commit_messages(base: str, head: str, repo: str = ".", limit: int = 200) -> list[str]:
@@ -111,3 +164,34 @@ def last_commit_message(rev: str = "HEAD", repo: str = ".") -> tuple[str, str]:
     msg = run_git(["log", "-1", "--format=%s%n%b", "--end-of-options", _check_rev(rev)], repo, check=False)
     title, _, body = msg.partition("\n")
     return title.strip(), body.strip()
+
+
+def read_git(args: list[str], repo: str = ".", timeout: float = 20.0, max_bytes: int = 8_000_000) -> bytes:
+    """Output of a read-only git command, at most `max_bytes` of it; b"" when it fails or takes too long.
+
+    For optional context (related.py): a slow or huge repository must cost a bounded amount of time and
+    memory, and a missing object in a partial clone must not start a download.
+    """
+    env = {**os.environ, "GIT_NO_LAZY_FETCH": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0"}
+    try:
+        p = subprocess.Popen(["git", "-C", repo, "--no-pager", *args], stdin=subprocess.DEVNULL,
+                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env)
+    except OSError:
+        return b""
+    timed_out = threading.Event()
+
+    def stop() -> None:
+        timed_out.set()
+        p.kill()
+    timer = threading.Timer(timeout, stop)
+    timer.start()
+    try:
+        assert p.stdout is not None
+        out = p.stdout.read(max_bytes + 1)
+        if len(out) > max_bytes:
+            p.kill()
+    finally:
+        timer.cancel()
+        p.stdout.close()
+        p.wait()
+    return b"" if timed_out.is_set() else out[:max_bytes]

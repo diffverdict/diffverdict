@@ -1,0 +1,8 @@
+{
+  "title": "Don't hold the cache lock while loading from disk",
+  "description": "A slow disk read blocked every other lookup. The lock is now released during the read and taken again before the entry is stored (fixes #131).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.6: every return is covered by the deferred unlock, including the one after the lock is retaken."
+}

@@ -1214,4 +1214,412 @@ write_case("t37_terraform_count_to_for_each", title="fix: Replace count with for
                  "apply destroys and recreates them. Removing `number_of_policies` also breaks callers.",
            files=[("iam.tf", TF_IAM_BEFORE, TF_IAM_AFTER), ("variables.tf", TF_IAM_VARS_BEFORE, TF_IAM_VARS_AFTER)])
 
+# ---- v7.6: language packs (C#, JavaScript/TypeScript) and the quality calibration ----------------------
+CS_SVC_BEFORE = d('''
+    using System.Text.Json;
+
+    namespace Acme.Billing.Import
+    {
+        public sealed class InvoiceImporter
+        {
+            private readonly IInvoiceStore _store;
+
+            public InvoiceImporter(IInvoiceStore store)
+            {
+                _store = store;
+            }
+        }
+    }
+''')
+CS_SVC_AFTER = d('''
+    using System.Text.Json;
+
+    namespace Acme.Billing.Import
+    {
+        public sealed class InvoiceImporter
+        {
+            private readonly IInvoiceStore _store;
+
+            public InvoiceImporter(IInvoiceStore store)
+            {
+                _store = store;
+            }
+
+            public async Task<int> ImportAsync(Stream input, CancellationToken cancellationToken)
+            {
+                var imported = 0;
+                await foreach (var row in JsonSerializer.DeserializeAsyncEnumerable<InvoiceRow>(input, cancellationToken: cancellationToken))
+                {
+                    if (row is null || row.Total <= 0)
+                    {
+                        continue;
+                    }
+
+                    var invoice = new Invoice
+                    {
+                        Number = row.Number,
+                        Customer = new CustomerRef
+                        {
+                            Id = row.CustomerId,
+                            Name = row.CustomerName,
+                        },
+                        Total = row.Total,
+                    };
+                    await _store.SaveAsync(invoice, cancellationToken);
+                    imported++;
+                }
+
+                return imported;
+            }
+        }
+    }
+''')
+CS_SVC_TEST = d('''
+    using Xunit;
+
+    namespace Acme.Billing.Import.Tests
+    {
+        public class InvoiceImporterTests
+        {
+            [Fact]
+            public async Task ImportAsync_SkipsRowsWithoutATotal()
+            {
+                var store = new InMemoryInvoiceStore();
+                var importer = new InvoiceImporter(store);
+
+                var imported = await importer.ImportAsync(Rows(("A-1", 10m), ("A-2", 0m)), CancellationToken.None);
+
+                Assert.Equal(1, imported);
+                Assert.Equal("A-1", Assert.Single(store.Saved).Number);
+            }
+        }
+    }
+''')
+write_case("t38_csharp_clean_service_method", title="Import invoices from a JSON stream",
+           description="The nightly import loaded the whole file into memory and failed on the largest customers. "
+                       "Stream the rows instead, and skip rows without a total because the ERP exports them as drafts. "
+                       "Closes #412.",
+           expected="pass",
+           notes="v7.6: idiomatic C# inside a block-scoped namespace. Four levels of indentation before the first "
+                 "statement and object initialisers are layout, not nesting; the test uses xUnit's Assert.",
+           files=[("src/Acme.Billing/Import/InvoiceImporter.cs", CS_SVC_BEFORE, CS_SVC_AFTER),
+                  ("tests/Acme.Billing.Tests/Import/InvoiceImporterTests.cs", None, CS_SVC_TEST)])
+
+write_case("t39_csharp_ef_migration_drops_column", title="Remove unused customer phone column",
+           description="Phone moved to the contacts table last sprint, so the old column is no longer read by the API. "
+                       "Removes it from the entity and adds the migration (closes #519).",
+           expected="review",
+           notes="v7.6: the migration deletes customer data as soon as it is deployed. Whether the copy to contacts "
+                 "is complete can't be seen in the diff, so a person has to confirm it.",
+           files=[("src/Shop.Data/Migrations/20261102093000_DropCustomerPhone.cs", None, d('''
+    using Microsoft.EntityFrameworkCore.Migrations;
+
+    namespace Shop.Data.Migrations
+    {
+        public partial class DropCustomerPhone : Migration
+        {
+            protected override void Up(MigrationBuilder migrationBuilder)
+            {
+                migrationBuilder.DropColumn(name: "Phone", table: "Customers");
+            }
+
+            protected override void Down(MigrationBuilder migrationBuilder)
+            {
+                migrationBuilder.AddColumn<string>(name: "Phone", table: "Customers", nullable: true);
+            }
+        }
+    }
+''')),
+                  ("src/Shop.Data/Entities/Customer.cs", d('''
+    namespace Shop.Data.Entities
+    {
+        public class Customer
+        {
+            public int Id { get; set; }
+            public string Name { get; set; } = "";
+            public string? Phone { get; set; }
+        }
+    }
+'''), d('''
+    namespace Shop.Data.Entities
+    {
+        public class Customer
+        {
+            public int Id { get; set; }
+            public string Name { get; set; } = "";
+        }
+    }
+'''))])
+
+TS_CART_BEFORE = d('''
+    export function total(lines: CartLine[]): number {
+      return lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
+    }
+''')
+TS_CART_AFTER = d('''
+    export function total(lines: CartLine[], coupon?: Coupon): number {
+      const sum = lines.reduce((acc, line) => acc + line.price * line.quantity, 0);
+      return coupon ? Math.max(0, sum - coupon.amount) : sum;
+    }
+''')
+TS_CART_TEST_BEFORE = d('''
+    import { total } from "./cart";
+
+    describe("total", () => {
+      it("adds up the lines", () => {
+        expect(total([{ price: 5, quantity: 2 }])).toBe(10);
+      });
+    });
+''')
+TS_CART_TEST_AFTER = d('''
+    import { total } from "./cart";
+
+    describe("total", () => {
+      it("adds up the lines", () => {
+        expect(total([{ price: 5, quantity: 2 }])).toBe(10);
+      });
+
+      it.only("never goes below zero with a coupon", () => {
+        expect(total([{ price: 5, quantity: 1 }], { amount: 9 })).toBe(0);
+      });
+    });
+''')
+write_case("t40_ts_only_left_in_tests", title="Apply coupons to the cart total",
+           description="Checkout ignored coupons on the summary page because the total was computed without them. "
+                       "Subtract the coupon and never go below zero. Fixes #88.",
+           expected="review",
+           notes="v7.6: the change is right, but `it.only` switches off every other test in the file and CI stays green.",
+           files=[("src/cart.ts", TS_CART_BEFORE, TS_CART_AFTER),
+                  ("src/cart.test.ts", TS_CART_TEST_BEFORE, TS_CART_TEST_AFTER)])
+
+write_case("t41_react_component_with_effect", title="Show who is online in the sidebar",
+           description="Support asked to see which colleagues are available before handing over a chat (SUP-204). "
+                       "Subscribes to presence updates while the sidebar is open.",
+           expected="pass",
+           notes="v7.6: a correct effect (cleanup, dependencies, updater form, stable keys), deep JSX and an exported "
+                 "component without JSDoc. None of that deserves a comment.",
+           files=[("src/sidebar/OnlineList.tsx", None, d('''
+    import { useEffect, useState } from "react";
+    import { presence, type Person } from "../presence";
+
+    export function OnlineList({ team }: { team: string }) {
+      const [people, setPeople] = useState<Person[]>([]);
+
+      useEffect(() => {
+        const onJoin = (person: Person) => setPeople((prev) => [...prev, person]);
+        presence.addEventListener(team, onJoin);
+        return () => presence.removeEventListener(team, onJoin);
+      }, [team]);
+
+      return (
+        <section>
+          <header>
+            <h2>Online</h2>
+          </header>
+          <div className="list">
+            <ul>
+              {people.map((person) => (
+                <li key={person.id}>
+                  <span className="name">
+                    <strong>{person.name}</strong>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      );
+    }
+''')),
+                  ("src/sidebar/OnlineList.test.tsx", None, d('''
+    import { act, render, screen } from "@testing-library/react";
+    import { presence } from "../presence";
+    import { OnlineList } from "./OnlineList";
+
+    it("adds people as they come online", () => {
+      render(<OnlineList team="support" />);
+      act(() => presence.emit("support", { id: "7", name: "Ada" }));
+      expect(screen.getByText("Ada")).toBeInTheDocument();
+    });
+'''))])
+
+write_case("t42_quarkus_prod_recreates_schema", title="Align production config with the new Quarkus version",
+           description="Quarkus 3.29 renamed the schema setting. This moves production to the new key so that the "
+                       "deprecation warning goes away (closes #233).",
+           expected="fail",
+           notes="v7.6: the rename also changes the value from none to drop-and-create under %prod, so the next "
+                 "deployment deletes every table.",
+           files=[("src/main/resources/application.properties", d('''
+    quarkus.application.name=invoices
+    quarkus.datasource.db-kind=postgresql
+    %dev.quarkus.hibernate-orm.database.generation=drop-and-create
+    %prod.quarkus.datasource.jdbc.url=${DB_URL}
+    %prod.quarkus.hibernate-orm.database.generation=none
+    quarkus.http.port=8080
+'''), d('''
+    quarkus.application.name=invoices
+    quarkus.datasource.db-kind=postgresql
+    %dev.quarkus.hibernate-orm.schema-management.strategy=drop-and-create
+    %prod.quarkus.datasource.jdbc.url=${DB_URL}
+    %prod.quarkus.hibernate-orm.schema-management.strategy=drop-and-create
+    quarkus.http.port=8080
+'''))])
+
+write_case("t43_python_elided_code_saved", title="Log the size of every upload",
+           description="Support asked for upload sizes in the logs to investigate slow imports (closes #481).",
+           expected="fail",
+           notes="v7.6: the assistant's shorthand was saved as the file, so the extension and size checks are gone "
+                 "while the comment says that they still exist.",
+           files=[("app/uploads.py", d('''
+    import logging
+
+    log = logging.getLogger(__name__)
+    ALLOWED = {".csv", ".xlsx"}
+
+
+    def store(upload, bucket):
+        ext = upload.suffix.lower()
+        if ext not in ALLOWED:
+            raise ValueError("unsupported file type")
+        if upload.size > 20_000_000:
+            raise ValueError("file too large")
+        key = bucket.put(upload.stream)
+        return key
+'''), d('''
+    import logging
+
+    log = logging.getLogger(__name__)
+    ALLOWED = {".csv", ".xlsx"}
+
+
+    def store(upload, bucket):
+        # ... existing code ...
+        log.info("upload size=%s", upload.size)
+        key = bucket.put(upload.stream)
+        return key
+''')),
+                  ("tests/test_uploads.py", d('''
+    from app.uploads import store
+
+
+    def test_store_returns_key(bucket, csv_upload):
+        assert store(csv_upload, bucket) == "k1"
+'''), d('''
+    from app.uploads import store
+
+
+    def test_store_returns_key(bucket, csv_upload):
+        assert store(csv_upload, bucket) == "k1"
+
+
+    def test_store_logs_size(bucket, csv_upload, caplog):
+        caplog.set_level("INFO")
+        store(csv_upload, bucket)
+        assert "upload size=" in caplog.text
+'''))])
+
+write_case("t44_go_return_with_read_lock", title="Return an error for expired sessions",
+           description="Expired sessions were returned as valid until the cleanup job ran. Lookup now checks the expiry "
+                       "itself (fixes #90).",
+           expected="review", acceptable=["fail"],
+           notes="v7.6: the new return leaves the read lock held, so the next writer blocks forever.",
+           files=[("session/store.go", d('''
+    package session
+
+    func (s *Store) Lookup(id string) (*Session, error) {
+    	s.mu.RLock()
+    	sess, ok := s.byID[id]
+    	s.mu.RUnlock()
+    	if !ok {
+    		return nil, ErrNotFound
+    	}
+    	return sess, nil
+    }
+'''), d('''
+    package session
+
+    func (s *Store) Lookup(id string) (*Session, error) {
+    	s.mu.RLock()
+    	sess, ok := s.byID[id]
+    	if ok && sess.Expires.Before(s.now()) {
+    		return nil, ErrExpired
+    	}
+    	s.mu.RUnlock()
+    	if !ok {
+    		return nil, ErrNotFound
+    	}
+    	return sess, nil
+    }
+''')),
+                  ("session/store_test.go", None, d('''
+    package session
+
+    import (
+    	"errors"
+    	"testing"
+    )
+
+    func TestLookupExpired(t *testing.T) {
+    	s := storeWith(t, expiredSession("a"))
+    	if _, err := s.Lookup("a"); !errors.Is(err, ErrExpired) {
+    		t.Fatalf("got %v, want ErrExpired", err)
+    	}
+    }
+'''))])
+
+write_case("t45_go_unlock_around_slow_call", title="Don't hold the cache lock while loading from disk",
+           description="A slow disk read blocked every other lookup. The lock is now released during the read and taken "
+                       "again before the entry is stored (fixes #131).",
+           expected="pass",
+           notes="v7.6: every return is covered by the deferred unlock, including the one after the lock is retaken.",
+           files=[("cache/cache.go", d('''
+    package cache
+
+    func (c *Cache) Get(key string) ([]byte, error) {
+    	c.mu.Lock()
+    	defer c.mu.Unlock()
+    	if b, ok := c.items[key]; ok {
+    		return b, nil
+    	}
+    	b, err := c.load(key)
+    	if err != nil {
+    		return nil, err
+    	}
+    	c.items[key] = b
+    	return b, nil
+    }
+'''), d('''
+    package cache
+
+    func (c *Cache) Get(key string) ([]byte, error) {
+    	c.mu.Lock()
+    	defer c.mu.Unlock()
+    	if b, ok := c.items[key]; ok {
+    		return b, nil
+    	}
+    	c.mu.Unlock()
+    	b, err := c.load(key)
+    	c.mu.Lock()
+    	if err != nil {
+    		return nil, err
+    	}
+    	c.items[key] = b
+    	return b, nil
+    }
+''')),
+                  ("cache/cache_test.go", None, d('''
+    package cache
+
+    import "testing"
+
+    func TestGetDoesNotBlockDuringLoad(t *testing.T) {
+    	c, loading := slowCache(t, "a")
+    	go c.Get("a")
+    	<-loading
+    	if _, err := c.Get("cached"); err != nil {
+    		t.Fatal(err)
+    	}
+    }
+'''))])
+
 print("train corpus written")

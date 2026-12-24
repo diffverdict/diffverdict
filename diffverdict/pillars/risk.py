@@ -8,6 +8,7 @@ from __future__ import annotations
 import re
 
 from .. import context as ctx
+from .. import langs
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
 
@@ -49,6 +50,25 @@ CONTROL = re.compile(
 # modules/auth/versions.tf and modules/kms/versions.tf under RISK-SENSITIVE.
 VERSION_PIN = re.compile(r"""(?i)^\s*-?\s*["']?(version|required_version|ref|tag|rev)["']?\s*[:=]|"""
                          r"""^\s*source\s*=\s*"[^"]*\?ref=[^"]*"\s*$|^\s*[}\]{\[]*\s*$""")
+# v7.6: Hibernate / JPA rebuilding the schema when the application starts. `create` and `create-drop` empty the
+# database, so they belong in test and local profiles only.
+_DDL_KEY = (r"(ddl[-_]?auto|hbm2ddl[._]auto|schema-generation\.database\.action|"
+            r"hibernate-orm\.(?:database\.generation|schema-management\.strategy))")
+_DDL_VALUE = r"(create-drop|create|drop-and-create)"
+DDL_REBUILD = re.compile(rf"""(?i){_DDL_KEY}["']?\s*(?:[:=>]|value\s*[=:])\s*["']?(?:\$\{{[^}}:]*:-?)?{_DDL_VALUE}"""
+                         r"""(?=["'\s}<;,)#\]]|$)""")
+# in code only a key/value pair counts: `put("hibernate.hbm2ddl.auto", "create")`, not a message about it
+DDL_REBUILD_CODE = re.compile(rf"""(?i){_DDL_KEY}["']?\s*,\s*["']{_DDL_VALUE}["']""")
+DDL_FILE = re.compile(r"(?i)\.(ya?ml|properties|xml|java|kt|groovy|env)$|(^|/)\.env[.\w-]*$|(^|/)Dockerfile[.\w-]*$")
+LOCAL_COMPOSE = re.compile(r"(?i)(^|/)(docker-)?compose(\.override)?\.ya?ml$")
+_THROWAWAY = r"(dev|develop|development|local|test|tests|testing|it|e2e|ci|h2|demo|sample|example)"
+_LIVE = r"(prod|production|live|staging)"
+DDL_THROWAWAY_FILE = re.compile(rf"(?i)[-_.]{_THROWAWAY}(\.\w+)?$")
+DDL_THROWAWAY_DIR = re.compile(rf"(?i)(^|/){_THROWAWAY}/")
+DDL_LIVE_FILE = re.compile(rf"(?i)[-_.]{_LIVE}(\.\w+)?$")
+NOT_LIVE = re.compile(rf"(?i)\b(non|not|no)[-_ ]?{_LIVE}\b|!")
+SPRING_PROFILE = re.compile(r"(?i)^\s*(?:spring\.config\.activate\.)?(?:on-profile|(?:spring\.)?profiles)\s*[:=]\s*(\S.*)$")
+IN_MEMORY_DB = re.compile(r"(?i)jdbc:(h2:mem|hsqldb:mem|derby:memory)")
 TF_BLOCK = re.compile(r'^\s*(resource|variable|output)\s+"([^"]+)"(?:\s+"([^"]+)")?')
 TF_BREAKING_TITLE = re.compile(r"(?i)^\s*\w+(\([^)]*\))?!:|\bbreaking\b")
 
@@ -100,10 +120,9 @@ def _code_changed(f, moved: set[str]) -> bool:
     """Does the file change code, not just comments, docblocks, whitespace or moved lines?"""
     if not ctx.is_code(f.path) and ctx.language(f.path) not in {"yaml", "json", "toml", "xml", "terraform"}:
         return True     # unknown formats: assume it matters
-    lang = ctx.language(f.path)
-    added = [t for t, l in zip(ctx.code_only([l.text for l in f.added], lang), f.added)
+    added = [t for t, l in zip(ctx.changed_code(f), f.added)
              if t.strip() and not ctx.is_moved(l.text, moved)]
-    removed = [t for t, l in zip(ctx.code_only([l.text for l in f.removed], lang), f.removed)
+    removed = [t for t, l in zip(ctx.changed_code(f, "-"), f.removed)
                if t.strip() and not ctx.is_moved(l.text, moved)]
     return bool(added or removed)
 
@@ -233,6 +252,7 @@ class RiskPillar(Pillar):
                                   file=guard_file,
                                   suggestion="Confirm the check moved elsewhere, or add a test proving it's unnecessary."))
 
+        F.extend(self._schema_rebuild(files))
         F.extend(self._terraform(pr))
         F.extend(self._controls_removed(files))
         F.extend(self._diffusion(reviewed, moved))
@@ -252,12 +272,53 @@ class RiskPillar(Pillar):
             F.append(self.finding("RISK-NO-CONTEXT", Severity.LOW,
                                   "No meaningful PR description; reviewers lack intent/rollback context."))
 
+        F.extend(langs.findings(self, pr))
         res = self.result(F, "", churn=churn, files=nfiles, sensitive_areas=list(areas),
                           generated_churn=generated_churn)
         res.metrics["risk_level"] = risk_level(res.score)
         res.summary = f"Risk level {res.metrics['risk_level'].upper()} ({churn} lines over {nfiles} files)."
         return res
 
+
+    def _schema_rebuild(self, files):
+        """v7.6: a setting that drops and recreates the database each time the application starts."""
+        out = []
+        for f in files:
+            if not DDL_FILE.search(f.path) or ctx.is_test(f.path) or ctx.is_docs(f.path) or f.status == "deleted":
+                continue
+            code_file = ctx.is_code(f.path) and not f.path.lower().endswith((".yml", ".yaml", ".xml"))
+            # below src/main/ a directory is a package (`com.example.demo`, `it.acme`), not an environment
+            where = f.path.partition("src/main/")[0] if "src/main/" in f.path else f.path
+            live_file = not code_file and bool(DDL_LIVE_FILE.search(f.path) or ctx.LIVE_ENV.search(where))
+            if not live_file and (DDL_THROWAWAY_FILE.search(f.path) or DDL_THROWAWAY_DIR.search(where)
+                                  or ctx.is_example(where) or LOCAL_COMPOSE.search(f.path)):
+                continue
+            view = langs.FileView(f, ctx.language(f.path), False, None)
+            for hunk in view.new_hunks:
+                for i, l in enumerate(hunk):
+                    text = l.text if code_file else l.raw
+                    if l.kind != "+" or text.lstrip().startswith(("#", "!", "<!--")) \
+                            or (f.path.lower().endswith(".xml") and "<" not in text):
+                        continue
+                    if i and re.match(r"\s*value:", text):                 # Kubernetes `name:` / `value:` pair
+                        text = hunk[i - 1].raw.rstrip() + " " + text.strip()
+                    m = (DDL_REBUILD_CODE if code_file else DDL_REBUILD).search(text)
+                    if not m:
+                        continue
+                    profile = _profile_at(hunk, i)
+                    named_live = re.search(rf"(?i)\b{_LIVE}\b", profile) and not NOT_LIVE.search(profile)
+                    if (not named_live and re.search(rf"(?i)(?<!!)\b{_THROWAWAY}\b", profile)) \
+                            or any(IN_MEMORY_DB.search(x.raw) for x in hunk):
+                        continue
+                    live = bool(live_file or named_live)
+                    out.append(self.finding(
+                        "RISK-SCHEMA-REBUILD", Severity.CRITICAL if live else Severity.HIGH,
+                        f"`{m.group(1)}` = `{m.group(2)}` drops and recreates the tables every time the application "
+                        f"starts{', and this is a live environment' if live else ''}: all data is lost.",
+                        file=f.path, line=l.number, evidence=l.raw.strip()[:160], blocking=live,
+                        suggestion="Use `validate` or `none` and change the schema with migrations (Flyway, "
+                                   "Liquibase). Keep `create` for test and local profiles."))
+        return out
 
     def _controls_removed(self, files):
         """v6: security-control lines deleted without an equivalent added anywhere in the PR."""
@@ -272,12 +333,12 @@ class RiskPillar(Pillar):
         added = {norm(l.text) for f in prod for l in f.added}
         removed, first = 0, None
         for f in prod:
-            masked = ctx.code_only([l.text for l in f.removed], ctx.language(f.path))
+            masked = ctx.changed_code(f, "-")
             for l, m in zip(f.removed, masked):
                 if CONTROL.search(m) and norm(l.text) not in added:
                     removed += 1
                     first = first or (f, l)
-        added_ctrl = sum(1 for f in prod for t in ctx.code_only([l.text for l in f.added], ctx.language(f.path))
+        added_ctrl = sum(1 for f in prod for t in ctx.changed_code(f)
                          if CONTROL.search(t))
         net = removed - added_ctrl
         if net < 1 or first is None:
@@ -418,3 +479,14 @@ def risk_level(score: float) -> str:
     if score >= 40:
         return "high"
     return "critical"
+
+
+def _profile_at(hunk, i: int) -> str:
+    """The Spring or Quarkus profile that line `i` belongs to, as far as the hunk shows it: a `%dev.` prefix, or
+    `on-profile:` in the same `---` document."""
+    m = re.match(r"\s*%([\w,-]+)\.", hunk[i].raw)
+    if m:
+        return m.group(1)
+    lo = next((n for n in range(i, -1, -1) if re.match(r"(#?---)\s*$", hunk[n].raw)), -1)
+    hi = next((n for n in range(i, len(hunk)) if re.match(r"(#?---)\s*$", hunk[n].raw)), len(hunk))
+    return next((m.group(1) for l in hunk[lo + 1:hi] if (m := SPRING_PROFILE.match(re.sub(r"\s#.*", "", l.raw)))), "")

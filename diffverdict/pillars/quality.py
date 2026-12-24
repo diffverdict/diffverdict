@@ -5,6 +5,7 @@ import re
 from collections import Counter
 
 from .. import context as ctx
+from .. import langs
 from ..models import FileChange, PillarResult, PullRequest, Severity
 from .base import Pillar
 
@@ -23,9 +24,109 @@ SUPPRESS = re.compile(r"#\s*type:\s*ignore|#\s*noqa|#\s*pylint:\s*disable|eslint
 TODO = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
 COMMENTED_CODE = re.compile(r"^\s*(#|//)\s*(def |class |return |import |if .*:|for .*:|\w+\s*=\s*\w+\(|"
                             r"\w+\(.*\);?\s*$|const |let |var |function )")
+# C# statements end in `;` or open a block, which prose does not: `// var x = Load();`, `// if (x) {`
+CS_COMMENTED = re.compile(r"^\s*//\s*(?:(?:public|private|protected|internal|await|var|throw|using|if|foreach|return|"
+                          r"else)\b.*[;{]\s*$|[\w.]+\s*=\s*[^=].*;\s*$|[\w.]+\(.*\);\s*$)")
+# a suppression that says why (`// EF generates this SQL`, `Justification = "..."`) is a decision, not a leftover
+CS_SUPPRESS = re.compile(r"^\s*#pragma\s+warning\s+disable\b(?!.*//\s*\S+\s+\S+\s+\S)|^\s*#nullable\s+disable\b|"
+                         r"\[(?:assembly:\s*|module:\s*)?(?:[\w.]+\.)?SuppressMessage\((?!.*\bJustification\s*=)")
+COMMENT_LINE = re.compile(r"^\s*(#|//|\*|--)")
 FUNC_DEF = re.compile(r"^(\s*)(async\s+def|def|function|func|public|private|protected)\s+\w+|"
                       r"^(\s*)(const|let)\s+\w+\s*=\s*(async\s*)?\(.*\)\s*=>")
+# An access modifier starts a function only when a parameter list comes before any `=`, `{` or `;`
+MODIFIED_FUNC = re.compile(r"^\s*(public|private|protected)\b(?![^=({;]*\b(class|interface|struct|enum|record|"
+                           r"object|trait|namespace|delegate|event)\b)[^=({;]*\(")
+# Function headers FUNC_DEF does not know. Missing them made the function *above* look as long as both
+# together, and hid the long one: Go receivers, `export function`, C# and Java methods without `public`.
+_TYPED = (r"^\s*(?=[\w(])(?!(?:return|new|else|throw|await|yield|if|for|foreach|while|switch|using|lock|catch|case|"
+          r"when|goto|do|try|var|assert|package|import)\b)(?![^(]*\b(?:class|interface|struct|enum|record|delegate|event)\b)"
+          r"(?:[\w<>\[\],.?*&:~]+\s+)+[\w.:~*&]+(?:<[^()]{0,80}>)?\s*\([^;=]*(?:=[^;=>]*)*$")
+_JS_FUNC = (r"^\s*export\s+(?:default\s+)?(?:async\s+)?function\b|^\s*async\s+function\b|"
+            r"^\s*export\s+const\s+\w+\s*=\s*(?:async\s*)?\([^)]*\)[^=]*=>\s*\{\s*$|"
+            r"^\s*(?:(?:static|async|get|set|override|readonly)\s+|\*\s*)*"
+            r"(?!(?:if|for|while|switch|catch|with|function|return)\b)[#\w$]+\s*\([^()]*\)\s*(?::\s*[^{=]+)?\{\s*$")
+_MODS = r"^\s*(?:@\w+\s+)*(?:(?:public|private|protected|internal|open|override|final|static|class|abstract|inline|" \
+        r"suspend|operator|implicit|mutating|local|fileprivate|package)(?:\[\w+\])?\s+)*"
+MORE_FUNCS = {
+    "go": re.compile(r"^func\s*\([^)]*\)\s*\w+"),
+    "rust": re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:(?:const|async|unsafe|extern(?:\s+\"\w+\")?)\s+)*fn\s+\w+"),
+    "kotlin": re.compile(_MODS + r"fun\b"), "scala": re.compile(_MODS + r"def\s"),
+    "swift": re.compile(_MODS + r"(?:func\s|init\??\()"), "php": re.compile(_MODS + r"function\s+&?\w"),
+    "lua": re.compile(_MODS + r"function\s"),
+    "csharp": re.compile(_TYPED), "java": re.compile(_TYPED),
+    "javascript": re.compile(_JS_FUNC), "typescript": re.compile(_JS_FUNC),
+}
 TS_ANY = re.compile(r":\s*any\b|as\s+any\b")
+
+
+# Blocks that make code harder to follow (the set SonarSource's S134 counts, in every language's spelling).
+# Classes, functions, namespaces and object or markup literals indent code without making it harder to
+# follow: counting indentation instead reported 2,209 TypeScript and 747 C# files on the public replay.
+CONTROL_BLOCK = re.compile(r"^[}\s]*(?:else\s*(?:if|unless)|if|elif|elsif|elseif|else|for|foreach|while|until|"
+                           r"unless|loop|repeat|do|switch|match|when|select(?=\s*\{)|try|catch|except|rescue|begin|"
+                           # `case x in` / `case x` open a block; `case 1:` is a branch of one already counted
+                           r"case\b(?!.*(?::|=>|->)\s*\{?\s*$))\b(?!\s*[:=.,)])", re.I)
+_LABEL = re.compile(r"^\s*(#\s*(if|ifdef|ifndef|else|elif|endif|region|endregion|pragma|define|nullable)\b|\w+:$)")
+
+
+def _indent(text: str) -> int:
+    t = text.expandtabs(4)
+    return len(t) - len(t.lstrip())
+
+
+def _deepest_new_block(view: langs.FileView, limit: int) -> tuple[langs.CodeLine, int] | None:
+    """The new control-flow block nested deepest, if that makes `limit` or more blocks inside each other.
+
+    Reads each hunk with its context lines. Depth comes from comparing indentation with the enclosing
+    openers, never from dividing by an assumed unit, so 2 spaces, 4 spaces and tabs read the same."""
+    worst = None
+    for h in view.new_hunks:
+        stack: list[int] = []
+        for l in h:
+            t = l.text.strip()
+            if not t or t[0] in "{(" and len(t) <= 2 or _LABEL.match(l.text):
+                continue
+            i = _indent(l.text)
+            while stack and stack[-1] >= i:
+                stack.pop()
+            if CONTROL_BLOCK.match(l.text):
+                stack.append(i)
+                new = l.kind == "+" and not l.moved and not t.endswith((";", " continue", " break", " return"))
+                if new and len(stack) >= max(limit, worst[1] + 1 if worst else 0):     # one-line guards are the cure
+                    worst = (l, len(stack))
+    return worst
+
+
+def is_function(text: str, lang: str) -> bool:
+    """Does this line start a function? A property, field or class with an access modifier does not."""
+    m = FUNC_DEF.search(text)
+    if m and (m.group(2) not in {"public", "private", "protected"} or MODIFIED_FUNC.search(text)):
+        return True
+    return lang in MORE_FUNCS and MORE_FUNCS[lang].search(text) is not None
+
+
+# EF Core writes migrations named <timestamp>_Name.cs: their length and repetition are not the author's
+EF_MIGRATION = re.compile(r"(^|/)\d{14}_[^/]+\.cs$")
+
+
+HEAD_GOES_ON = re.compile(r"=>|->|:|where\b|throws\b|=|requires\b|noexcept\b|const\s*(?:\{|$)")
+
+
+def _until_dedent(body: list[langs.CodeLine]) -> list[langs.CodeLine]:
+    """Cut a function at the first line back at its own indentation (braces and signature closers aside)."""
+    base = _indent(body[0].text)
+    opened, head = False, langs.blank_strings(body[0].text)
+    for j, l in enumerate(body[1:], 1):
+        t = l.text.strip()
+        if not t or _LABEL.match(l.text):
+            continue
+        if _indent(l.text) > base:
+            opened = True
+        elif t[0] in "})]" and not t.rstrip().endswith(("{", ":", "=>")) and opened and "(" not in t[1:]:
+            return body[:j + 1]
+        elif t[0] not in "{})]" and (opened or not HEAD_GOES_ON.match(t) and head.count("(") <= head.count(")")):
+            return body[:j]         # `opened` is still False after a one-line function: `def twice = 2 * x`
+    return body
 
 
 class QualityPillar(Pillar):
@@ -44,14 +145,19 @@ class QualityPillar(Pillar):
 
         for f in pr.files:
             lang = ctx.language(f.path)
-            if not ctx.is_code(f.path) or f.is_binary:
+            if not ctx.is_code(f.path) or f.is_binary or ctx.is_generated(f.path):
                 continue
             added_code_lines += f.additions
             long_lines = 0
             dbg_rx = DEBUG_STMT.get(lang)
             prev = ""
+            in_dead_block, last_no = False, 0
+            ef_migration = EF_MIGRATION.search(f.path) is not None
             for ln in f.added:
                 t = ln.text
+                in_dead_block = in_dead_block and ln.number <= last_no + 2 and \
+                    (not t.strip() or bool(COMMENT_LINE.match(t)))
+                last_no = ln.number
                 if ctx.is_moved(t, moved):       # v6: moved code was reviewed when it was written
                     prev = t
                     continue
@@ -71,13 +177,14 @@ class QualityPillar(Pillar):
                     F.append(self.finding("QUAL-SWALLOW", Severity.HIGH, "Exception silently swallowed.",
                                           file=f.path, line=ln.number,
                                           suggestion="Log or re-raise; silent failures are hard to debug."))
-                if SUPPRESS.search(t):
+                if SUPPRESS.search(t) or lang == "csharp" and not ef_migration and CS_SUPPRESS.search(t):
                     F.append(self.finding("QUAL-SUPPRESS", Severity.LOW, "Linter/type-checker suppression added.",
                                           file=f.path, line=ln.number, evidence=t.strip()[:120]))
                 if TODO.search(t):
                     F.append(self.finding("QUAL-TODO", Severity.LOW, "TODO/FIXME added.", file=f.path,
                                           line=ln.number, evidence=t.strip()[:120]))
-                if COMMENTED_CODE.search(t):
+                if not in_dead_block and (COMMENTED_CODE.search(t) or lang == "csharp" and CS_COMMENTED.search(t)):
+                    in_dead_block = True      # one finding per commented-out block, not one per line
                     F.append(self.finding("QUAL-COMMENTED-CODE", Severity.LOW, "Commented-out code.",
                                           file=f.path, line=ln.number, evidence=t.strip()[:120]))
                 if lang == "typescript" and TS_ANY.search(t):
@@ -87,53 +194,65 @@ class QualityPillar(Pillar):
             if long_lines > 3:
                 F.append(self.finding("QUAL-LONG-LINES", Severity.LOW,
                                       f"{long_lines} lines exceed {max_line} chars.", file=f.path))
-            F.extend(self._structure(f, max_func, max_nest))
+            if not ef_migration:
+                view = langs.FileView(f, lang, ctx.is_test(f.path), pr, moved)
+                F.extend(self._structure(view, max_func, max_nest))
 
         F.extend(self._duplication(pr))
+        pack = langs.findings(self, pr)
+        # `catch (Exception) { }` is one problem: the C# rule says more about it than the generic one
+        caught = {(x.file, x.line) for x in pack if x.rule in ("QUAL-CS-EMPTY-CATCH", "QUAL-CS-SWALLOW")}
+        F = [x for x in F if x.rule != "QUAL-BROAD-EXCEPT" or (x.file, x.line) not in caught] + pack
         summary = "Clean." if not F else f"{len(F)} quality finding(s) over {added_code_lines} added code lines."
         return self.result(F, summary, added_code_lines=added_code_lines)
 
-    # -- structural metrics on contiguous added blocks ----------------------------------------
-    def _structure(self, f: FileChange, max_func: int, max_nest: int):
+    # -- structural metrics --------------------------------------------------------------------
+    def _structure(self, view: langs.FileView, max_func: int, max_nest: int):
         out = []
-        lines = f.added
-        # nesting: indentation depth relative to the shallowest added line
-        indents = [len(l.text) - len(l.text.lstrip()) for l in lines if l.text.strip()]
-        if indents:
-            base = min(indents)
-            unit = 4 if ctx.language(f.path) == "python" else 2
-            deepest = max((i - base) // unit for i in indents)
-            if deepest > max_nest + 1:
-                out.append(self.finding("QUAL-NESTING", Severity.MEDIUM,
-                                        f"Deeply nested code (≈{deepest} levels).", file=f.path,
-                                        suggestion="Extract functions / use guard clauses."))
+        deep = _deepest_new_block(view, max_nest)
+        if deep:
+            line, depth = deep
+            out.append(self.finding("QUAL-NESTING", Severity.MEDIUM,
+                                    f"Deeply nested code ({depth} control-flow blocks inside each other).", file=view.file.path,
+                                    line=line.number, evidence=line.raw.strip()[:120],
+                                    suggestion="Extract functions / use guard clauses."))
         # function length + branch count for functions fully inside the added lines
-        starts = [i for i, l in enumerate(lines) if FUNC_DEF.search(l.text)]
-        for k, s in enumerate(starts):
-            end = starts[k + 1] if k + 1 < len(starts) else len(lines)
-            body = lines[s:end]
-            # stop at a gap in line numbers (function not contiguous in the diff)
-            for j in range(1, len(body)):
-                if body[j].number != body[j - 1].number + 1:
-                    body = body[:j]
-                    break
-            n = sum(1 for l in body if l.text.strip())
-            branches = sum(1 for l in body if BRANCH.search(l.text))
-            name = body[0].text.strip()[:60]
-            if n > max_func:
-                out.append(self.finding("QUAL-LONG-FUNC", Severity.MEDIUM,
-                                        f"Long function ({n} lines): `{name}`", file=f.path, line=body[0].number,
-                                        suggestion="Split into smaller units with one responsibility."))
-            if branches > 12:
-                out.append(self.finding("QUAL-COMPLEXITY", Severity.MEDIUM,
-                                        f"High cyclomatic complexity (~{branches + 1}): `{name}`",
-                                        file=f.path, line=body[0].number))
+        for h in view.hunks:
+            run: list[langs.CodeLine] = []
+            for l in [*h, None]:
+                if l is not None and l.kind == "+":
+                    run.append(l)
+                    continue
+                if l is not None and l.kind == "-":     # an edit inside the run does not interrupt it
+                    continue
+                out += self._functions(run, view, max_func)
+                run = []
         return out
+
+    def _functions(self, run: list[langs.CodeLine], view: langs.FileView, max_func: int):
+        starts = [i for i, l in enumerate(run) if is_function(l.text, view.lang)]
+        long_until = tangled_until = 0      # a function inside one already reported says nothing new
+        for s in starts:
+            body = _until_dedent(run[s:])
+            n = sum(1 for l in body if l.raw.strip())
+            branches = sum(1 for l in body if BRANCH.search(l.text))
+            name = body[0].raw.strip()[:60]
+            if n > max_func and s >= long_until:
+                long_until = s + len(body)
+                yield self.finding("QUAL-LONG-FUNC", Severity.MEDIUM,
+                                   f"Long function ({n} lines): `{name}`", file=view.file.path,
+                                   line=body[0].number,
+                                   suggestion="Split into smaller units with one responsibility.")
+            if branches > 12 and s >= tangled_until:
+                tangled_until = s + len(body)
+                yield self.finding("QUAL-COMPLEXITY", Severity.MEDIUM,
+                                   f"High cyclomatic complexity (~{branches + 1}): `{name}`",
+                                   file=view.file.path, line=body[0].number)
 
     def _duplication(self, pr: PullRequest):
         counts: Counter[str] = Counter()
         for f in pr.files:
-            if not ctx.is_code(f.path):
+            if not ctx.is_code(f.path) or ctx.is_generated(f.path) or EF_MIGRATION.search(f.path):
                 continue
             for l in f.added:
                 t = l.text.strip()

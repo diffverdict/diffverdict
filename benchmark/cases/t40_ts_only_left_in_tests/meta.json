@@ -1,0 +1,8 @@
+{
+  "title": "Apply coupons to the cart total",
+  "description": "Checkout ignored coupons on the summary page because the total was computed without them. Subtract the coupon and never go below zero. Fixes #88.",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.6: the change is right, but `it.only` switches off every other test in the file and CI stays green."
+}

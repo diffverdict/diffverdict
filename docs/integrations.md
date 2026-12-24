@@ -33,7 +33,7 @@ which the repository can't change.
 In the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
 diffverdict init
 ```
 
@@ -76,7 +76,7 @@ at `doctor` too.
 The templates need nothing installed: with no other setting they install the release they were
 written for. To control where DiffVerdict comes from instead:
 
-* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"`
+* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"`
   gives you a `diffverdict` command. Set `DIFFVERDICT_SOURCE` (GitLab, Bitbucket, the generated Azure
   and CircleCI files), `diffverdictSource` (Azure template), `source` (Jenkins, CircleCI orb) to another
   pip spec.
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: diffverdict/action@v7     # or @v7.5.0 to freeze it, or ./tools/diffverdict when vendored
+      - uses: diffverdict/action@v7     # or @v7.6.0 to freeze it, or ./tools/diffverdict when vendored
 ```
 
 Then make the `diffverdict` check **required** (Settings → Rules, or Branch protection). Otherwise a
@@ -140,7 +140,7 @@ Include the template. Nothing else is required (full example: [examples/gitlab-c
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.5.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.6.0/integrations/gitlab/diffverdict.gitlab-ci.yml
   # vendored copy instead: - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
 ```
 
@@ -236,19 +236,19 @@ pipeline {
   reads the full description from there and posts one comment.
 * Other options: `path`/`source` (where DiffVerdict comes from; by default the library's release is
   pip-installed), `base` (outside PR builds), `args`. Pin the library's default version to a tag, e.g.
-  `v7.5.0`, so the step and the DiffVerdict it installs match.
+  `v7.6.0`, so the step and the DiffVerdict it installs match.
 
 ## CircleCI
 
 `diffverdict init` writes a plain job, no orb needed. To use the orb
 [integrations/circleci/orb.yml](../integrations/circleci/orb.yml) instead, publish it under your
-namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.5.0`) or inline it,
+namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.6.0`) or inline it,
 then:
 
 ```yaml
 version: 2.1
 orbs:
-  diffverdict: <ns>/diffverdict@7.5.0
+  diffverdict: <ns>/diffverdict@7.6.0
 workflows:
   pr:
     jobs:
@@ -315,7 +315,7 @@ This repository is a [pre-commit](https://pre-commit.com) hook repository:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.5.0
+    rev: v7.6.0
     hooks:
       - id: diffverdict          # on commit: the staged changes
       - id: diffverdict-push     # on push: every commit being pushed
@@ -332,9 +332,9 @@ DiffVerdict and Python you ran `init` with, respect `core.hooksPath`, leave exis
 
 ```bash
 # .git/hooks/pre-commit
-exec diffverdict review --staged --fail-on fail
+exec diffverdict review --staged --brief --fail-on fail
 # .git/hooks/pre-push   (base: the remote's default branch, or DIFFVERDICT_BASE)
-exec diffverdict review --pre-push --fail-on fail
+exec diffverdict review --pre-push --brief --fail-on fail
 ```
 
 ## reviewdog
@@ -343,7 +343,7 @@ exec diffverdict review --pre-push --fail-on fail
 GitHub, GitLab, Bitbucket, Gitea and Gerrit. Feed it DiffVerdict's rdjson output:
 
 ```bash
-git diff "origin/main...HEAD" | diffverdict review --format rdjson --no-fail \
+diffverdict review --git "origin/main...HEAD" --format rdjson --no-fail \
   | reviewdog -f=rdjson -name=diffverdict -reporter=github-pr-review -filter-mode=added
 ```
 
@@ -389,7 +389,7 @@ pip-installed).
 
 | Tool | Arguments | |
 |---|---|---|
-| `review_diff` | `diff`, `title`, `description`, `format` | Review a diff passed in the call |
+| `review_diff` | `diff`, `title`, `description`, `format`, `branch`, `pr_url` | Review a diff passed in the call |
 | `review_git` | `repo`, `base`, `include_uncommitted`, `title`, `description`, `format` | Review a local branch (base auto-detected); by default includes staged, unstaged and untracked changes |
 
 `format` is `markdown` (default), `json` or `summary`.
@@ -510,14 +510,16 @@ doesn't pass secrets to workflows triggered by fork PRs, and that is the behavio
 
 The building blocks:
 
-* **Exit codes.** `diffverdict review` exits 0 for pass, 1 for fail and 2 for review. Any CI system can gate on that.
-* **Formats.** `--format text|markdown|json|sarif|codequality|junit|rdjson`.
+* **Exit codes.** `diffverdict review` exits 0 for pass, 1 for fail, 2 for review and 3 when it could not run
+  (no such revision, unreadable config, or an empty or unparseable diff on standard input or in `--diff FILE`;
+  `--allow-empty` accepts an empty one). Any CI system can gate on that.
+* **Formats.** `--format text|agent|markdown|json|sarif|codequality|junit|rdjson`.
 * **HTTP.** `POST /api/review` takes `{diff, title, description}` and returns the report with a `markdown` field.
 
 Recipes:
 
 | Product | How |
 |---|---|
-| Buildkite, TeamCity, Drone, Woodpecker, Travis | `diffverdict ci --platform jenkins --base origin/main --junit report.xml` (or `git diff "$BASE...HEAD" \| diffverdict review --title "$TITLE" --format markdown -o report.md`), then gate on the exit code |
+| Buildkite, TeamCity, Drone, Woodpecker, Travis | `diffverdict ci --platform jenkins --base origin/main --junit report.xml` (or `diffverdict review --git "$BASE...HEAD" --title "$TITLE" --format markdown -o report.md`), then gate on the exit code |
 | SonarQube, DefectDojo, Azure DevOps | Import the `--format sarif` output |
 | Slack / Teams | Post the `markdown` field of `/api/review` to an incoming webhook when `decision != "pass"` |

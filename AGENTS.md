@@ -11,7 +11,7 @@ for every major CI and for Claude Code / MCP. Human-facing docs: `README.md`, `d
 |---|---|---|
 | All tests | `make test` (= `python3 -m unittest discover -s tests -v`) | includes the benchmark regression gate |
 | One test file | `python3 -m unittest tests.test_rules_v6 -v` | |
-| Benchmark | `python3 -m diffverdict benchmark` (`-v` per case) | 87 labelled mock PRs |
+| Benchmark | `python3 -m diffverdict benchmark` (`-v` per case) | 95 labelled mock PRs |
 | Regenerate corpus | `make corpus` | after editing `benchmark/build_*.py` |
 | Review a diff | `python3 -m diffverdict review --git main..HEAD` / `--diff f.diff` | exit 0 pass, 1 fail, 2 review |
 | Backtest | `python3 -m diffverdict backtest --repo pallets/flask --limit 100 --save /tmp/x.json` | needs `gh auth login` |
@@ -26,7 +26,8 @@ type hints, 4-space indent, lines up to ~110 chars, short docstrings that say *w
 - `diffverdict/diff_parser.py` → `FileChange` objects; `context.py` classifies files (test/docs/config/
   generated), masks comments, computes entropy. Rules see masked code, so comments never match.
 - `diffverdict/pillars/*.py`: one class per pillar, subclassing `Pillar` (`base.py`), registered in
-  `pillars/__init__.py` (`ALL_PILLARS`; `LLMReviewPillar` stays last). Security rules are rows in `RULES`
+  `pillars/__init__.py` (`ALL_PILLARS`; `LLMReviewPillar` stays last). Rules for one
+  language go in `langs/<language>.py`. Security rules are rows in `RULES`
   in `pillars/security.py`; config-file rules live in `security_config.py`; dependency rules in `deps.py`.
 - `diffverdict/engine.py`: weighted score + gates + risk-adjusted thresholds. Gates may only make a
   decision **stricter**, never looser.

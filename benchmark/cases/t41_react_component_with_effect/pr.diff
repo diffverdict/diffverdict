@@ -1,0 +1,50 @@
+diff --git a/src/sidebar/OnlineList.tsx b/src/sidebar/OnlineList.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/sidebar/OnlineList.tsx
+@@ -0,0 +1,31 @@
++import { useEffect, useState } from "react";
++import { presence, type Person } from "../presence";
++
++export function OnlineList({ team }: { team: string }) {
++  const [people, setPeople] = useState<Person[]>([]);
++
++  useEffect(() => {
++    const onJoin = (person: Person) => setPeople((prev) => [...prev, person]);
++    presence.addEventListener(team, onJoin);
++    return () => presence.removeEventListener(team, onJoin);
++  }, [team]);
++
++  return (
++    <section>
++      <header>
++        <h2>Online</h2>
++      </header>
++      <div className="list">
++        <ul>
++          {people.map((person) => (
++            <li key={person.id}>
++              <span className="name">
++                <strong>{person.name}</strong>
++              </span>
++            </li>
++          ))}
++        </ul>
++      </div>
++    </section>
++  );
++}
+diff --git a/src/sidebar/OnlineList.test.tsx b/src/sidebar/OnlineList.test.tsx
+new file mode 100644
+--- /dev/null
++++ b/src/sidebar/OnlineList.test.tsx
+@@ -0,0 +1,9 @@
++import { act, render, screen } from "@testing-library/react";
++import { presence } from "../presence";
++import { OnlineList } from "./OnlineList";
++
++it("adds people as they come online", () => {
++  render(<OnlineList team="support" />);
++  act(() => presence.emit("support", { id: "7", name: "Ada" }));
++  expect(screen.getByText("Ada")).toBeInTheDocument();
++});

@@ -2,6 +2,10 @@
 
     diffverdict init                                                        # add DiffVerdict to this repo's CI
     diffverdict doctor                                                      # check the setup (locally or in CI)
+    diffverdict review                                                      # what you have now: branch + uncommitted + new files
+    diffverdict review  --uncommitted                                       # only what isn't committed yet
+    diffverdict review  --worktree --format agent                           # the same review, written for a coding agent
+    diffverdict explain QUAL-SWALLOW                                        # what a rule means (`diffverdict rules` lists them)
     diffverdict review  --diff pr.diff --title "..." --description "..."   # or pipe a diff on stdin
     diffverdict review  --git main..HEAD                                    # review a local branch
     diffverdict serve   --port 8080                                         # web UI + JSON API
@@ -14,76 +18,56 @@
     diffverdict platform --db diffverdict.db                                 # multi-tenant SaaS: dashboard + API
     DIFFVERDICT_SERVER=https://... DIFFVERDICT_API_KEY=dvk_... diffverdict review --git main..HEAD   # hosted gate
 
-Exit codes for `review`: 0 = pass, 1 = fail, 2 = needs human review (useful as a CI gate).
+Exit codes for `review`: 0 = pass (or nothing to review), 1 = fail, 2 = needs human review, 3 = could not run.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import os
-import re
-import subprocess
 import sys
 
-from .config import load_config
+from .config import ConfigError, load_config
 from .engine import ReviewEngine
+from .gitutil import GitError
 from .pillars.agent_eval import load_agent_eval
-from .reporters import RENDERERS
+from .reporters import RENDERERS, nothing, to_agent, to_text
 
 EXIT = {"pass": 0, "fail": 1, "review": 2}
-
-
-def _git_diff(rng: str, repo: str) -> tuple[str, str, str]:
-    diff = subprocess.run(["git", "-C", repo, "diff", "--no-color", "-M", rng],
-                          check=True, capture_output=True, text=True).stdout
-    head = re.split(r"\.{2,3}", rng)[-1] or "HEAD"   # main...HEAD as well as main..HEAD
-    msg = subprocess.run(["git", "-C", repo, "log", "-1", "--format=%s%n%b", head],
-                         capture_output=True, text=True).stdout
-    title, _, body = msg.partition("\n")
-    return diff, title.strip(), body.strip()
-
-
-ZERO_SHA = "0" * 40
-
-
-def _pre_push_range(repo: str) -> str:
-    """The commits a push would send: pre-commit's PRE_COMMIT_FROM_REF..TO_REF, else <default base>...HEAD."""
-    from . import gitutil
-    to_ref = os.environ.get("PRE_COMMIT_TO_REF") or os.environ.get("PRE_COMMIT_SOURCE") or "HEAD"
-    from_ref = os.environ.get("PRE_COMMIT_FROM_REF") or os.environ.get("PRE_COMMIT_ORIGIN") or ""
-    if from_ref and from_ref.strip("0") and gitutil.rev_exists(from_ref, repo):
-        return f"{from_ref}...{to_ref}"
-    base = os.environ.get("DIFFVERDICT_BASE") or gitutil.default_base(repo)
-    if not base:
-        raise SystemExit("diffverdict: can't tell what is being pushed; set DIFFVERDICT_BASE (e.g. origin/main)")
-    return f"{base}...{to_ref}"
+NOT_RUN = 3             # nothing was judged: bad input, no repository, unreadable config
 
 
 def cmd_review(a: argparse.Namespace) -> int:
+    from . import lastrun, rulebook, scope as scopes
+    repo = a.repo or "."
+    if a.brief and a.format != "text":
+        _note(f"note: --brief only shortens the text report, not --format {a.format}")
     cfg = load_config(a.config, search_dir=a.repo or os.getcwd())
-    title, desc = a.title or "", a.description or ""
-    if a.pre_push:
-        a.git = _pre_push_range(a.repo or ".")
-    if a.staged:
-        from . import gitutil
-        diff = gitutil.run_git(["diff", "--cached", "--no-color", "--no-ext-diff", "-M"], a.repo or ".")
-        # a commit being prepared has no PR title or description yet; don't count that against it
-        rules = cfg.setdefault("rules", {})
-        for rule in ("DOC-NO-TITLE", "DOC-NO-DESC", "DOC-SHORT-DESC", "DOC-NO-WHY", "RISK-NO-CONTEXT"):
-            rules.setdefault(rule, "off")
-    elif a.git:
-        diff, t, d = _git_diff(a.git, a.repo or ".")
-        title, desc = title or t, desc or d
-    elif a.diff and a.diff != "-":
-        with open(a.diff, encoding="utf-8", errors="replace") as fh:
-            diff = fh.read()
-    else:
-        diff = sys.stdin.read()
+    settings = lastrun.config_id(cfg)
+    server = a.server or os.environ.get("DIFFVERDICT_SERVER")
+    for problem in [] if server else rulebook.config_problems(cfg):
+        _note(f"warning: configuration: {problem}")
+    try:
+        scope = scopes.from_args(a)
+    except scopes.EmptyInput as e:
+        _note(str(e))
+        return NOT_RUN
+    for note in scope.notes:
+        _note(f"note: {note}")
+    evals = a.agent_eval or a.agent_baseline or cfg.get("pillars", {}).get("agent_eval", {}).get("results")
+    if not scope.diff.strip() and not evals and not a.sarif:
+        # no decision and no score: nothing was judged. Exit 0, or a commit without changes could not be made
+        _write_report(a, nothing(a.format, scope.label))
+        return 0
+    if scope.draft:
+        for rule in scopes.DRAFT_RULES:
+            cfg.setdefault("rules", {}).setdefault(rule, "off")
+    title, desc = a.title or scope.title, a.description or scope.description
     if a.description_file:
         with open(a.description_file, encoding="utf-8") as fh:
             desc = fh.read()
-    server = a.server or os.environ.get("DIFFVERDICT_SERVER")
     if server:
-        return _review_remote(a, server, diff, title, desc)
+        return _review_remote(a, server, scope, title, desc)
     if a.llm:
         cfg.setdefault("pillars", {}).setdefault("llm_review", {})["enabled"] = True
     if getattr(a, "osv", False):
@@ -93,39 +77,54 @@ def cmd_review(a: argparse.Namespace) -> int:
         from .diff_parser import parse_diff
         from .sarif_in import load_sarif, read_sarif_files
         extras = dict(extras or {})
-        extras["external_findings"] = load_sarif(read_sarif_files(a.sarif), parse_diff(diff))
-    if a.git and not a.staged:          # defect-risk history features (jit.py) from the checkout
+        extras["external_findings"] = load_sarif(read_sarif_files(a.sarif), parse_diff(scope.diff))
+    if scope.base:                      # defect-risk history features (jit.py) from the checkout
         from .history import for_diff
-        parts = [p for p in re.split(r"\.{2,3}", a.git) if p]
-        hist = for_diff(a.repo or ".", diff, parts[0], parts[-1] if len(parts) > 1 else "HEAD") if parts else None
+        hist = for_diff(repo, scope.diff, scope.base, scope.head)
         if hist:
             extras = {**(extras or {}), "history": hist}
-        extras = {**(extras or {}), **_provenance_inputs(a.git, a.repo or ".")}
-    report = ReviewEngine(cfg).review_diff(diff, title=title, description=desc, extras=extras)
-    return _finish(a, report)
-
-
-def _provenance_inputs(rng: str, repo: str) -> dict:
-    """Commit messages and Git AI notes of a `--git` range, for AI provenance (provenance.py)."""
-    from . import gitutil
-    parts = [p for p in re.split(r"\.{2,3}", rng) if p]
-    if len(parts) < 2 and not rng.endswith(("..", "...")):
-        return {}
-    base, head = parts[0], parts[1] if len(parts) > 1 else "HEAD"
+        extras = {**(extras or {}), **scopes.provenance_inputs(scope, repo)}
+    if scope.kind not in ("file", "stdin"):
+        extras = {**(extras or {}), "checkout": lambda: scopes.checkout(scope, a.git, repo, cfg)}
+    # hooks are gates, so there the change's own ignore comments don't count (decision 0016)
+    engine = ReviewEngine(cfg, inline_ignores=scope.kind not in ("staged", "push"))
     try:
-        return {"commit_messages": gitutil.commit_messages(base, head, repo),
-                "ai_notes": gitutil.ai_notes(base, head, repo)}
-    except gitutil.GitError:
-        return {}
+        report = engine.review_diff(scope.diff, title=title, description=desc, extras=extras)
+    except ValueError as e:
+        if "is not a valid Severity" in str(e):
+            raise ConfigError(f"configuration: {e} (use info, low, medium, high or critical)") from None
+        raise
+    if scope.kind not in ("file", "stdin"):
+        report.stats["scope"] = scope.line()
+    pillars = cfg.get("pillars", {})
+    sources = tuple(name for name, on in (("llm", pillars.get("llm_review", {}).get("enabled")), ("sarif", a.sarif),
+                                          ("osv", pillars.get("security", {}).get("osv")), ("evals", evals)) if on)
+    return _finish(a, report, lastrun.record(scope, report, settings, repo, sources))
 
 
-def _finish(a: argparse.Namespace, report) -> int:
-    rendered = RENDERERS[a.format](report)
+def _note(text: str) -> None:
+    print(f"diffverdict: {text}", file=sys.stderr)
+
+
+def _write_report(a: argparse.Namespace, rendered: str) -> None:
     if a.output:
         with open(a.output, "w", encoding="utf-8") as fh:
             fh.write(rendered)
     else:
         print(rendered)
+
+
+def _finish(a: argparse.Namespace, report, since=None) -> int:
+    if a.format == "text":
+        rendered = to_text(report, brief=a.brief, since=since)
+    elif a.format == "agent":
+        rendered = to_agent(report, since=since)
+    else:                               # machine formats: the same input gives the same output, run after run
+        rendered = RENDERERS[a.format](report)
+        ignored = len(report.stats.get("ignored") or [])
+        if ignored and a.format not in ("markdown", "json"):
+            _note(f"note: {ignored} finding(s) left out because of an ignore comment")
+    _write_report(a, rendered)
     if a.no_fail or a.fail_on == "never" or report.stats.get("mode") == "observe":
         return 0
     if a.fail_on == "fail" and report.decision.value == "review":
@@ -133,53 +132,37 @@ def _finish(a: argparse.Namespace, report) -> int:
     return EXIT[report.decision.value]
 
 
-def _review_remote(a: argparse.Namespace, server: str, diff: str, title: str, desc: str) -> int:
+def _review_remote(a: argparse.Namespace, server: str, scope, title: str, desc: str) -> int:
     """Send the diff to a hosted DiffVerdict: the server's project policy applies and the review is recorded."""
     from .client import ClientError, DiffVerdictClient
+    from . import gitutil
     from .models import report_from_dict
+    from .scope import provenance_inputs
     body: dict = {}
-    if a.git and not a.staged:
-        body["commit_messages"] = _provenance_inputs(a.git, a.repo or ".").get("commit_messages") or None
+    if scope.kind not in ("file", "stdin"):     # the server counts reviews of one branch as one pull request
+        body["branch"] = gitutil.current_branch(a.repo or ".")
+    if scope.base:
+        body["commit_messages"] = provenance_inputs(scope, a.repo or ".").get("commit_messages") or None
     if a.sarif:
         from .sarif_in import read_sarif_files
         body["sarif"] = read_sarif_files(a.sarif)
     try:
-        out = DiffVerdictClient(server).review(diff, project=a.project, title=title, description=desc,
+        out = DiffVerdictClient(server).review(scope.diff, project=a.project, title=title, description=desc,
                                               source="cli", llm=a.llm or None, **body)
     except ClientError as e:
         print(f"diffverdict: hosted review failed: {e}", file=sys.stderr)
-        return 3
+        return NOT_RUN
     print(f"diffverdict: recorded as {out.get('id')} · {out.get('url')}", file=sys.stderr)
-    return _finish(a, report_from_dict(out))
+    report = report_from_dict(out)
+    if scope.kind not in ("file", "stdin"):
+        report.stats["scope"] = scope.line()
+    return _finish(a, report)
 
 
 def cmd_platform(a: argparse.Namespace) -> int:
-    try:
-        from .saas.api import serve_platform
-    except ImportError:
-        print("diffverdict platform: the hosted platform is not part of the open-source package; "
-              "use DiffVerdict Cloud (https://diffverdict.com) with DIFFVERDICT_SERVER", file=sys.stderr)
-        return 2
-    if a.reset_mfa:
-        from .saas.service import ApiError, Platform
-        try:
-            Platform(a.db).admin_reset_mfa(a.reset_mfa)
-        except ApiError as e:
-            print(f"diffverdict platform: {e.message}", file=sys.stderr)
-            return 1
-        print(f"MFA is off for {a.reset_mfa}; their sessions were ended")
-        return 0
-    if a.set_plan:
-        from .saas.service import ApiError, Platform
-        try:
-            Platform(a.db).admin_set_plan(a.set_plan[0], a.set_plan[1])
-        except ApiError as e:
-            print(f"diffverdict platform: {e.message}", file=sys.stderr)
-            return 1
-        print(f"{a.set_plan[0]} is now on the {a.set_plan[1]} plan")
-        return 0
-    serve_platform(a.host, a.port, load_config(a.config, search_dir=os.getcwd()), a.db)
-    return 0
+    print("diffverdict platform: the hosted platform is not part of the open-source package; "
+          "use DiffVerdict Cloud (https://diffverdict.com) with DIFFVERDICT_SERVER", file=sys.stderr)
+    return 2
 
 
 def cmd_serve(a: argparse.Namespace) -> int:
@@ -204,13 +187,25 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("review", help="review a diff")
-    r.add_argument("--diff", help="path to a unified diff ('-' or omitted = stdin)")
+    r.add_argument("--diff", help="path to a unified diff ('-' = stdin, also the default when input is piped)")
+    r.add_argument("--worktree", action="store_true",
+                   help="review everything since the base branch: commits, uncommitted changes and new files "
+                        "(the default in a terminal)")
+    r.add_argument("--base", metavar="BRANCH", help="with --worktree (implied): the branch to compare with "
+                                                    "(default: DIFFVERDICT_BASE, then origin's default branch)")
+    r.add_argument("--uncommitted", action="store_true", help="review only what isn't committed yet, new files included")
     r.add_argument("--git", metavar="RANGE", help="git revision range, e.g. main..HEAD")
-    r.add_argument("--repo", help="repository path for --git (default: cwd)")
+    r.add_argument("--repo", help="repository path (default: cwd)")
     r.add_argument("--title", help="PR title")
     r.add_argument("--description", help="PR description text")
     r.add_argument("--description-file", help="read PR description from a file")
-    r.add_argument("--format", choices=sorted(RENDERERS), default="text")
+    r.add_argument("--format", choices=sorted(RENDERERS), default="text",
+                   help="text (default); agent: compact plain text for a coding agent; the rest are for tools")
+    r.add_argument("--brief", action="store_true", help="text report with the verdict, the reasons and the findings "
+                                                        "that gate, nothing else")
+    r.add_argument("--allow-empty", action="store_true",
+                   help="accept an empty --diff file or empty piped input (default: exit 3, because the command "
+                        "that should have written it probably failed)")
     r.add_argument("--output", "-o", help="write the report to a file")
     r.add_argument("--config", help="path to diffverdict.toml")
     r.add_argument("--staged", action="store_true", help="review the staged changes (git pre-commit hook)")
@@ -218,7 +213,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="review the commits being pushed (pre-commit's pre-push stage, or <base>...HEAD)")
     r.add_argument("--fail-on", choices=["review", "fail", "never"], default="review",
                    help="review (default): exit 1 on FAIL, 2 on REVIEW; fail: exit 0 on REVIEW; never: always 0")
-    r.add_argument("--no-fail", action="store_true", help="always exit 0 (same as --fail-on never)")
+    r.add_argument("--no-fail", action="store_true", help="exit 0 whatever the verdict (same as --fail-on never)")
     r.add_argument("--agent-eval", metavar="RESULTS", help="agent-eval-kit results.json to gate on")
     r.add_argument("--agent-baseline", metavar="RESULTS", help="baseline results.json to compare against")
     r.add_argument("--sarif", action="append", metavar="FILE",
@@ -252,6 +247,9 @@ def build_parser() -> argparse.ArgumentParser:
     from .onboarding import add_parsers as add_onboarding_parsers
     add_onboarding_parsers(sub)
 
+    from .rulebook import add_parsers as add_rule_parsers
+    add_rule_parsers(sub)
+
     from .backtest import add_parser as add_backtest_parser
     add_backtest_parser(sub)
 
@@ -264,8 +262,6 @@ def build_parser() -> argparse.ArgumentParser:
     pl.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8080")))
     pl.add_argument("--db", default=os.environ.get("DIFFVERDICT_DB", "diffverdict.db"), help="SQLite database file")
     pl.add_argument("--config", help="base diffverdict.toml every project policy starts from")
-    pl.add_argument("--reset-mfa", metavar="EMAIL", help="admin: turn MFA off for a user who lost their device and recovery codes")
-    pl.add_argument("--set-plan", nargs=2, metavar=("ORG", "PLAN"), help="admin: move an organization to a plan")
     pl.set_defaults(func=cmd_platform)
 
     m = sub.add_parser("mcp", help="run as a Model Context Protocol server on stdio")
@@ -276,4 +272,22 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     a = build_parser().parse_args(argv)
-    return a.func(a)
+    try:
+        return a.func(a)
+    except BrokenPipeError:                 # `diffverdict review | head`: the reader left, that is all
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+        return NOT_RUN
+    except (GitError, ConfigError, OSError, json.JSONDecodeError) as e:
+        # an uncaught exception exits 1, which means FAIL; this is "could not run", in one line
+        if os.environ.get("DIFFVERDICT_DEBUG"):
+            raise
+        _note(_one_line(e))
+        return NOT_RUN
+
+
+def _one_line(e: Exception) -> str:
+    if isinstance(e, OSError) and e.strerror:
+        return f"{e.filename}: {e.strerror}" if e.filename else str(e.strerror)
+    if isinstance(e, json.JSONDecodeError):
+        return f"not valid JSON: {e}"
+    return next((line.strip() for line in str(e).splitlines() if line.strip()), type(e).__name__)

@@ -26,7 +26,7 @@ from . import GradeContext, Verdict, register
 from ..models import Task, Trace
 from ..util import parse_json_loose
 
-DEFAULT_MODEL = "claude-opus-5-5"
+DEFAULT_MODEL = "claude-opus-5-6"
 
 PRESETS: dict[str, str] = {
     "intent_resolution": "The agent correctly identified what the user actually wanted (including implicit needs) and addressed that intent rather than a misreading of it.",
@@ -156,6 +156,8 @@ class Judge:
         )
         if response.stop_reason == "refusal":
             raise RuntimeError("judge model declined to grade this trace")
+        if response.stop_reason in ("schema_enforcement_failed", "max_tokens"):     # the JSON can be cut short
+            raise RuntimeError(f"judge gave no complete verdict ({response.stop_reason})")
         text = next(b.text for b in response.content if b.type == "text")
         return json.loads(text)
 

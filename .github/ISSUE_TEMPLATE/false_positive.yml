@@ -28,4 +28,4 @@ body:
     id: version
     attributes:
       label: DiffVerdict version
-      description: The release or action tag you use, e.g. v7.5.0.
+      description: The release or action tag you use, e.g. v7.6.0.

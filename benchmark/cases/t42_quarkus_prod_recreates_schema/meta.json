@@ -1,0 +1,8 @@
+{
+  "title": "Align production config with the new Quarkus version",
+  "description": "Quarkus 3.29 renamed the schema setting. This moves production to the new key so that the deprecation warning goes away (closes #233).",
+  "expected": "fail",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.6: the rename also changes the value from none to drop-and-create under %prod, so the next deployment deletes every table."
+}

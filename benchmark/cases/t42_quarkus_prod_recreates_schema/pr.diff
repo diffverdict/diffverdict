@@ -1,0 +1,12 @@
+diff --git a/src/main/resources/application.properties b/src/main/resources/application.properties
+--- a/src/main/resources/application.properties
++++ b/src/main/resources/application.properties
+@@ -1,6 +1,6 @@
+ quarkus.application.name=invoices
+ quarkus.datasource.db-kind=postgresql
+-%dev.quarkus.hibernate-orm.database.generation=drop-and-create
++%dev.quarkus.hibernate-orm.schema-management.strategy=drop-and-create
+ %prod.quarkus.datasource.jdbc.url=${DB_URL}
+-%prod.quarkus.hibernate-orm.database.generation=none
++%prod.quarkus.hibernate-orm.schema-management.strategy=drop-and-create
+ quarkus.http.port=8080

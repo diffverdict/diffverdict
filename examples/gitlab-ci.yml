@@ -2,7 +2,7 @@
 stages: [test]
 
 include:
-  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.5.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.6.0/integrations/gitlab/diffverdict.gitlab-ci.yml
   # vendored copy instead: - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
 
 # variables:

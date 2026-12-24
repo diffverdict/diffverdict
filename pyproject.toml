@@ -29,10 +29,10 @@ diffverdict = "diffverdict.cli:main"
 agenteval = "agenteval.cli:main"
 
 [tool.setuptools]
-packages = ["diffverdict", "diffverdict.pillars", "agenteval", "agenteval.graders"]
+packages = ["diffverdict", "diffverdict.pillars", "diffverdict.langs", "agenteval", "agenteval.graders"]
 
 [tool.setuptools.dynamic]
 version = { attr = "diffverdict.__version__" }
 
 [tool.setuptools.package-data]
-diffverdict = ["static/*"]
+diffverdict = ["static/*", "rules.md"]

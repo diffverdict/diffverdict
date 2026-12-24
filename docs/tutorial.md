@@ -26,24 +26,28 @@ Every finding says what is wrong, where, and how to fix it.
 **Step 1. Install DiffVerdict.**
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
 ```
 
 This gives you a `diffverdict` command. It has no dependencies.
 
-**Step 2. Go to your repository and review your current branch.**
+**Step 2. Go to your repository and review what you have.**
 
 ```bash
 cd path/to/your-repo
-diffverdict review --git origin/main...HEAD
+diffverdict review
 ```
 
-Use your main branch's name if it isn't `main`. You get a report like this one:
+With no options it reviews everything that isn't on your main branch yet: your commits, your uncommitted
+changes and your new files. The `Scope` line of the report says exactly what was compared. Use
+`--base develop` for another main branch, or `--uncommitted` for only the work you haven't committed.
+You get a report like this one:
 
 ```text
-DiffVerdict review  v7.5.0
+DiffVerdict review  v7.6.0
 Decision : FAIL   Score: 86.2/100   Risk: LOW   (pass ≥ 75, review ≥ 55)
 Changes  : 1 files, +3 −0   ·  defect risk 1% (low)
+Scope    : origin/main...working tree, 1 file (1 untracked)
 
   Security                 ███████████░░░░░░░░░  55.0  w=0.30  1 security finding(s), 1 critical.
   ...
@@ -54,6 +58,7 @@ Findings (3)
   🔴 critical SEC-SQLI                   app/db.py:2 [BLOCKING]
       SQL built by string interpolation (SQL injection)
       > (the line of app/db.py that builds the query)
+      fix: Use parameterised queries / bound parameters.
 ```
 
 (Here, line 2 of `app/db.py` glued user input into an SQL string. The real report quotes that line.)
@@ -62,7 +67,18 @@ Findings (3)
 
 1. **Decision** is the verdict.
 2. The **bullets** say *why*, e.g. which finding blocked it.
-3. **Findings** lists each problem with its file and line, and quotes the line. `[BLOCKING]` ones cause a FAIL.
+3. **Findings** lists each problem with its file and line, quotes the line and says how to fix it.
+   `[BLOCKING]` ones cause a FAIL.
+4. After the first run, **Last run** says what changed since: how many findings are fixed, left and new.
+
+**Useful next to it:**
+
+| Command | What it does |
+|---|---|
+| `diffverdict review --brief` | Only the verdict, the reasons and the findings that decide |
+| `diffverdict explain QUAL-SWALLOW` | What a rule matches, why it matters, an example, and how to tune it |
+| `diffverdict rules` | Every rule, by pillar |
+| `diffverdict review --worktree --format agent` | The same review for a coding agent: what to fix, and what only a person can decide |
 
 That's DiffVerdict working on your machine. Next, make it run on every pull request.
 
@@ -157,7 +173,7 @@ instead of a new one appearing.
    - **If you already have one**, it prints two lines to add to it:
      ```yaml
      include:
-       - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.5.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+       - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.6.0/integrations/gitlab/diffverdict.gitlab-ci.yml
      ```
      If your file already has an `include:` list, add the `- remote: …` line to it. If it has a
      `stages:` list, make sure `test` is in it.
@@ -235,7 +251,7 @@ your repository.
 1. **Add the DiffVerdict library (once per Jenkins):** **Manage Jenkins → System → Global Pipeline
    Libraries → Add**.
    - Name: `diffverdict`
-   - Default version: `v7.5.0`
+   - Default version: `v7.6.0`
    - Retrieval method: **Modern SCM → Git**, project repository `https://github.com/diffverdict/diffverdict.git`
    - Library Path: `integrations/jenkins/`
    - **Save.**
@@ -331,7 +347,7 @@ Catch problems before you even push. This works alongside any CI above, or on it
   ```yaml
   repos:
     - repo: https://github.com/diffverdict/diffverdict
-      rev: v7.5.0
+      rev: v7.6.0
       hooks:
         - id: diffverdict
         - id: diffverdict-push
@@ -372,6 +388,23 @@ explains the findings, fixes them and runs it again until it passes.
 
 To turn the push gate off for a session, set `DIFFVERDICT_HOOK_DISABLE=1`. To compare against another
 branch, set `DIFFVERDICT_BASE=origin/develop`.
+
+---
+
+### Another coding agent, without a plugin
+
+Any agent that can run a command can use the same loop. Put this in its instructions file (`AGENTS.md`,
+`.cursorrules` or similar):
+
+```text
+Before you say a change is done, run: diffverdict review --worktree --format agent
+Fix what it lists under "agent can fix" and run it again. Stop after three runs without progress.
+Report what it lists under "a person must decide" instead of working around it.
+```
+
+From the second run on, the output says which findings are fixed, left and new, and warns when a run looks better
+only because tests were removed or findings were silenced. That memory is one small file in your `.git` folder;
+it never changes the verdict.
 
 ---
 
@@ -427,7 +460,7 @@ safe to merge?"*. Claude runs DiffVerdict in its sandbox and replies with the ve
 
 ### DiffVerdict Cloud
 
-With a DiffVerdict Cloud account, every review is recorded and your team manages **one central
+With a DiffVerdict Cloud account, every review is recorded and you manage **one central
 policy** per project that a pull request can't loosen. It works on top of any CI integration above.
 
 **Time:** 5 minutes, after your CI integration works.
@@ -462,7 +495,7 @@ and the review shows up in the dashboard.
 
 Buildkite, TeamCity, Drone, Woodpecker, Travis…: anything that can run a command and read its exit code.
 
-1. Install DiffVerdict in the job: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.5.0"`.
+1. Install DiffVerdict in the job: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"`.
 2. Make sure the job has the full git history (no shallow clone), including your main branch.
 3. Run:
    ```bash
@@ -490,7 +523,7 @@ diffverdict doctor
 ```
 
 ```text
-DiffVerdict 7.5.0 doctor
+DiffVerdict 7.6.0 doctor
   [ok  ] Python 3.12
   [ok  ] git repository /home/me/shop
   [ok  ] no diffverdict.toml: using the built-in defaults
@@ -513,6 +546,7 @@ a step in a CI job that misbehaves: it checks the clone, the pull request detail
 | The check is red, but the PR can still be merged | Make the check **required** (step 4 of [GitHub](#github-actions), or the matching step for your CI). |
 | No comment on the PR | Add the token from your CI's "Optional, to get a comment" step. The verdict and the red/green check work without it. |
 | `DIFFVERDICT_SERVER is set but DIFFVERDICT_API_KEY is not` | Add the API key secret ([DiffVerdict Cloud](#diffverdict-cloud), step 3). |
+| `nothing was reviewed: standard input is empty` | The command that should have written the diff failed or found nothing. To review your working tree, use `diffverdict review --worktree`. |
 | A finding is wrong for your code | See [tune the gate](#tune-the-gate), just below. |
 
 ### Tune the gate
@@ -539,13 +573,25 @@ expires = "2027-06-30"
 paths = ["vendor/*", "*.generated.ts"]   # * also matches across folders
 ```
 
-Each finding's rule ID (like `SEC-SQLI` or `QUAL-LONG-FUNC`) is printed next to it in the report. Run
-`diffverdict doctor` after editing: it catches typos such as a misspelt section name.
+Each finding's rule ID (like `SEC-SQLI` or `QUAL-LONG-FUNC`) is printed next to it in the report;
+`diffverdict explain RULE` shows what it means and how to tune it. Run `diffverdict doctor` after editing: it
+catches typos such as a misspelt section name or rule ID.
+
+**Accept one finding on one line.** Put the rule and the reason in a comment, on the line or just above it:
+
+```python
+print(total)  # diffverdict: ignore QUAL-DEBUG -- this command prints its result
+```
+
+This works for `diffverdict review` on your machine only. The report still lists what was ignored, and says so
+when a comment has no effect. CI and the hooks don't honour these comments, because the author of a change writes
+them; to allow them in CI, set `inline_ignores = true` under `[gates]` on your main branch. Secrets, risk
+findings (`RISK-*`) and anything that would fail the change can't be ignored this way.
 
 **Your change applies after you merge it.** In CI, DiffVerdict uses `diffverdict.toml` as it is on the
 branch the pull request goes into, not the copy inside the pull request. That way a PR can't switch off
 the rules that are judging it. A PR that edits the file gets a note saying so. To try a change before
-merging, run `diffverdict review --git origin/main...HEAD` on your machine: locally your working copy is used.
+merging, run `diffverdict review` on your machine: locally your working copy is used.
 
 **REVIEW or FAIL?** By default only **FAIL** turns a check red; **REVIEW** is a warning that asks a
 person to look (orange on GitLab and Azure, yellow "unstable" on Jenkins). To make REVIEW block too:
