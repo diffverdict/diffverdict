@@ -1,8 +1,8 @@
 # DiffVerdict rules
 
 What every rule looks for, why it matters and how to fix it. `diffverdict explain RULE` prints an entry in the
-terminal, and `diffverdict rules` lists them all, including the language packs, whose rules are described in
-their own code (`diffverdict/langs/`). `rulebook.py` reads this file: keep one `###` heading per rule and one
+terminal, and `diffverdict rules` lists them all, including the language packs. A pack rule without an entry
+here is described in its own code (`diffverdict/langs/`). `rulebook.py` reads this file: keep one `###` heading per rule and one
 `- Field: text` per line. `Bad` and `Good` may repeat; each one is a line of code.
 
 Set a rule's behaviour in `diffverdict.toml`: `[rules]` takes `off`, `monitor`, `comment`, `block` or a severity,
@@ -774,6 +774,35 @@ and `[[suppress]]` waives a rule for some paths.
 - Good: stop using the column now, drop it in a later release
 - Who: human
 
+### RISK-DB-REQUIRED-COLUMN
+- Title: Required column added without a default
+- Severity: high
+- Matches: ADD COLUMN ... NOT NULL with no default, on a table the PR does not create (SQL, Alembic, Rails). MySQL syntax is skipped.
+- Why: the existing rows would have no value, so the database refuses and the deploy stops. It works on an empty test database.
+- Fix: Give it a default, or add it as nullable, fill the existing rows, then make it NOT NULL.
+- Bad: ALTER TABLE orders ADD COLUMN region text NOT NULL;
+- Good: ALTER TABLE orders ADD COLUMN region text NOT NULL DEFAULT 'eu';
+
+### RISK-DB-RENAME
+- Title: Column or table renamed in one step
+- Severity: medium
+- Matches: RENAME COLUMN, RENAME TO, rename_column, rename_table and Alembic's new_column_name on an existing table.
+- Why: until every server runs the new code, the old code asks for a name that is gone.
+- Fix: Add the new name, write to both, move the readers, and drop the old name in a later release.
+- Bad: op.alter_column("orders", "total", new_column_name="amount")
+- Good: add amount next to total, and remove total one release later
+- Who: human
+
+### RISK-DB-LOCK
+- Title: Migration that blocks writes while it runs
+- Severity: low
+- Matches: PostgreSQL CREATE INDEX without CONCURRENTLY, a new constraint without NOT VALID, and SET NOT NULL, on an existing table.
+- Why: every insert and update waits until it is done. That is nothing on a small table and an outage on a large one.
+- Fix: Use CREATE INDEX CONCURRENTLY, or add the constraint as NOT VALID and VALIDATE it afterwards.
+- Bad: CREATE INDEX orders_user_idx ON orders USING btree (user_id);
+- Good: CREATE INDEX CONCURRENTLY orders_user_idx ON orders USING btree (user_id);
+- Who: human
+
 ### RISK-SCHEMA-REBUILD
 - Title: Database recreated at every start
 - Severity: high; critical and blocks in a production profile or path
@@ -889,6 +918,42 @@ and `[[suppress]]` waives a rule for some paths.
 - Fix: Add two or three sentences: what changes, why, and how to undo it.
 - Bad: an empty description
 - Good: "Retries failed uploads, because S3 returns 503 under load. Revert to undo."
+
+### RISK-JAVA-MIGRATION-EDITED
+- Title: Existing Flyway migration changed
+- Severity: high
+- Matches: a versioned Flyway script (`V3__add_index.sql`) that already existed and is edited, or renamed to another version or name.
+- Why: a database that has already run it does not get the change, and Flyway refuses to start because the stored checksum or version no longer matches.
+- Fix: Put the change in a new migration with the next version. Edit in place only if no shared database has run this one.
+- Bad: an ALTER TABLE added to V3__create_orders.sql
+- Good: the same ALTER TABLE in a new V4__add_order_status.sql
+
+### RISK-JAVA-ROUTE-REMOVED
+- Title: Spring route removed or renamed
+- Severity: medium
+- Matches: a `@GetMapping`, `@PostMapping`, `@RequestMapping` (and so on) path that was removed and appears nowhere in the new code of the PR. Feign and HTTP-interface clients are left out.
+- Why: clients that still call the old path get a 404.
+- Fix: Keep the old route for one release (a mapping takes several paths), or say in the PR that its clients have moved.
+- Bad: @RequestMapping("/api/diary")  // was "/diary"
+- Good: @RequestMapping({"/api/diary", "/diary"})
+
+### RISK-PY-LIVE-MODEL
+- Title: Django migration uses the current model class
+- Severity: medium
+- Matches: a numbered Django migration that imports a model from a `models` module and queries it.
+- Why: the migration runs again on every new database, against a schema older than today's class. Once the model gains a column, the query asks for one that is not there yet.
+- Fix: Get the model as it was at that point with `apps.get_model`.
+- Bad: from shop.models import Order
+- Good: Order = apps.get_model("shop", "Order")
+
+### RISK-PY-NO-REVERSE
+- Title: Django data migration without a reverse
+- Severity: low
+- Matches: `migrations.RunPython` with only the forward function.
+- Why: `migrate <app> <previous>` stops with IrreversibleError, usually in the middle of a rollback.
+- Fix: Pass a function that undoes it, or `migrations.RunPython.noop` when leaving the data as it is is fine.
+- Bad: migrations.RunPython(fill_slugs)
+- Good: migrations.RunPython(fill_slugs, migrations.RunPython.noop)
 
 ## Code quality
 
@@ -1024,6 +1089,157 @@ and `[[suppress]]` waives a rule for some paths.
 - Bad: an ignore left behind after the code was fixed
 - Good: the fixed code without the comment
 
+### QUAL-CS-DBCONTEXT-PARALLEL
+- Title: One database context used by several queries at once
+- Severity: high
+- Matches: EF Core queries on the same context started side by side for Task.WhenAll, or inside an async lambda that runs for every item.
+- Why: a context allows one operation at a time. The second one throws InvalidOperationException, often only under load.
+- Fix: Await the queries one after the other, or give each task its own context from IDbContextFactory.
+- Bad: await Task.WhenAll(_db.Orders.CountAsync(), _db.Users.CountAsync());
+- Good: var orders = await _db.Orders.CountAsync(); var users = await _db.Users.CountAsync();
+
+### QUAL-JAVA-EMPTY-CATCH
+- Title: Empty catch-all in Java or Kotlin
+- Severity: medium
+- Matches: a new empty `catch` of Exception, Throwable, RuntimeException or Error in production code. A comment in the block, a variable called `ignored`, or a `try` that only closes something keeps it quiet.
+- Why: every failure disappears without a trace, including bugs nobody expected.
+- Fix: Catch the exception you expect, log the rest, or write down why ignoring it is safe.
+- Bad: try { keys = load(path); } catch (Exception e) { }
+- Good: try { keys = load(path); } catch (IOException e) { log.warn("no keys in {}", path, e); }
+
+### QUAL-JAVA-INTERRUPT
+- Title: Interrupt swallowed
+- Severity: medium
+- Matches: a new `catch (InterruptedException e)` in Java or Kotlin production code that is empty or only logs.
+- Why: catching the exception clears the thread's interrupt flag, so a loop around it keeps running and a shutdown or cancel request is lost.
+- Fix: Call `Thread.currentThread().interrupt()` and stop, or let the exception through.
+- Bad: catch (InterruptedException e) { log.warn("interrupted", e); }
+- Good: catch (InterruptedException e) { Thread.currentThread().interrupt(); return; }
+
+### QUAL-JAVA-LOST-CAUSE
+- Title: Original exception dropped when throwing a new one
+- Severity: low
+- Matches: a Java or Kotlin `throw new X(...)` inside a catch of a broad, I/O or SQL exception that is neither passed on nor logged. Exceptions that tell a caller about bad input are left out.
+- Why: the log shows the new message but not what failed or where.
+- Fix: Pass the caught exception as the cause.
+- Bad: catch (IOException e) { throw new StoreException("read failed: " + e.getMessage()); }
+- Good: catch (IOException e) { throw new StoreException("read failed", e); }
+
+### QUAL-JAVA-LOG-EXCEPTION
+- Title: Stack trace does not reach the log
+- Severity: low
+- Matches: a Java or Kotlin catch-all that logs only `e.getMessage()` at error level, and `e.printStackTrace()` in production code.
+- Why: without the type and stack trace the failure can't be located, and the message of a NullPointerException may be null.
+- Fix: Pass the exception itself as the last argument of the log call.
+- Bad: log.error("import failed: {}", e.getMessage());
+- Bad: e.printStackTrace();
+- Good: log.error("import failed", e);
+
+### QUAL-JAVA-LOG-ARGS
+- Title: Log message with fewer arguments than placeholders
+- Severity: low
+- Matches: a `log.info(...)` style call in Java or Kotlin whose literal message has more `{}` than arguments.
+- Why: the log shows a literal `{}`, or a value in the wrong place, when somebody needs it.
+- Fix: Pass one argument per `{}`. An exception goes last, without a `{}` of its own.
+- Bad: log.info("[{}] closing, state {}", state);
+- Good: log.info("[{}] closing, state {}", topic, state);
+
+### QUAL-JAVA-EQUALS-HASHCODE
+- Title: equals without hashCode
+- Severity: medium
+- Matches: a new Java or Kotlin file with a class that overrides `equals` but not `hashCode`. Classes with a parent class are left out, because the parent may have it.
+- Why: equal objects get different hashes, so HashMap and HashSet do not find them.
+- Fix: Override `hashCode` over the same fields, or use a record or data class.
+- Bad: public boolean equals(Object o) { return o instanceof Key k && id == k.id; }
+- Good: public boolean equals(Object o) { return o instanceof Key k && id == k.id; }
+- Good: public int hashCode() { return Long.hashCode(id); }
+
+### QUAL-JAVA-SPRING-PROXY
+- Title: Spring annotation without effect
+- Severity: medium
+- Matches: `@Transactional`, `@Async`, `@Cacheable`, `@CacheEvict`, `@CachePut` or `@Retryable` on a private method, and, in a new file, a call to such a method on the same object.
+- Why: Spring applies these in a proxy around the bean. A call from inside the object does not pass through it, so there is no transaction, no cache and no background thread.
+- Fix: Move the method to another bean and call it there, or annotate the public method that callers use.
+- Bad: public void importAll() { rows.forEach(this::check); saveAll(rows); }  // saveAll is @Transactional in this class
+- Good: public void importAll() { rows.forEach(this::check); writer.saveAll(rows); }
+- Tune: turn it off if the project uses AspectJ weaving, which has no proxy.
+
+### QUAL-PY-SHARED-DEFAULT
+- Title: Default evaluated once and shared
+- Severity: medium, low when the default is only stored or returned
+- Matches: a list, dict or set as a parameter default that the function changes, stores or returns; `datetime.now()`, `uuid4()` and the like as the default of a parameter or class field.
+- Why: Python evaluates a default once. Every call shares the same list, and every record gets the time the process started.
+- Fix: Default to None and create the value inside the function. For a field, use `default_factory` or pass the function itself.
+- Bad: def add(item, items=[]):
+- Bad:     items.append(item)
+- Good: def add(item, items=None):
+- Good:     items = [] if items is None else items
+
+### QUAL-PY-CHANGED-IN-LOOP
+- Title: Collection shrinks while a loop walks it
+- Severity: medium
+- Matches: `remove`, `pop`, `clear` or `del` on the collection the surrounding `for` walks, unless the loop ends right there.
+- Why: a list skips the element after each removal, and a dict or set raises RuntimeError.
+- Fix: Loop over a copy, or build a new collection with what should stay.
+- Bad: for f in files:
+- Bad:     if not f.exists(): files.remove(f)
+- Good: files = [f for f in files if f.exists()]
+
+### QUAL-PY-TASK-DROPPED
+- Title: asyncio task that nothing keeps
+- Severity: medium
+- Matches: `asyncio.create_task(...)`, `ensure_future` or `loop.create_task` as a statement of its own. Not `TaskGroup.create_task`, which keeps its tasks.
+- Why: the event loop holds only a weak reference, so the task can be collected before it finishes, and nobody sees its exception.
+- Fix: Keep a reference until it is done, await it, or use asyncio.TaskGroup.
+- Bad: asyncio.create_task(send(mail))
+- Good: task = asyncio.create_task(send(mail))
+- Good: tasks.add(task); task.add_done_callback(tasks.discard)
+
+### QUAL-PY-NOT-AWAITED
+- Title: Coroutine never awaited
+- Severity: medium
+- Matches: a call as a statement of its own to an undecorated `async def` that is visible in the same file's diff.
+- Why: the call only creates a coroutine. The work never happens, and Python says so in a warning few people see.
+- Fix: Add `await`, or start it as a task and keep the task.
+- Bad: self._log_event(event)
+- Good: await self._log_event(event)
+
+### QUAL-PY-BLOCKS-LOOP
+- Title: Blocking call in async code
+- Severity: medium
+- Matches: `time.sleep`, `requests`, the top-level functions of `httpx`, `urlopen` and `subprocess.run` directly inside an `async def`.
+- Why: one thread runs every task, so all other requests stop until the call returns.
+- Fix: Use the async version, or `await asyncio.to_thread(...)`.
+- Bad: time.sleep(5)
+- Good: await asyncio.sleep(5)
+
+### QUAL-PY-NO-TIMEOUT
+- Title: HTTP request without a timeout
+- Severity: low
+- Matches: `requests.get`, `post` and the others without `timeout`, outside examples and docs.
+- Why: `requests` has no default timeout: one server that stops answering can hang every worker.
+- Fix: Pass a timeout.
+- Bad: requests.get(url)
+- Good: requests.get(url, timeout=(5, 30))
+
+### QUAL-PY-MISSING-F
+- Title: String without its f prefix
+- Severity: medium
+- Matches: an exception, log or print text with `{name}` where `name` is a variable of the function and nothing formats the string.
+- Why: the person who needs the value reads the braces instead.
+- Fix: Add the `f`, or pass the value to the logger as an argument.
+- Bad: raise ValueError("unknown plan {plan}")
+- Good: raise ValueError(f"unknown plan {plan}")
+
+### QUAL-PY-ENCODING
+- Title: Non-ASCII text written without an encoding
+- Severity: low
+- Matches: `ensure_ascii=False` or `allow_unicode=True` written to a file opened without `encoding`.
+- Why: the file gets the machine's own encoding: on Windows the write can fail, or other machines misread it.
+- Fix: Pass `encoding="utf-8"`.
+- Bad: path.write_text(json.dumps(data, ensure_ascii=False))
+- Good: path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+
 ## Testing
 
 ### TEST-MISSING
@@ -1154,6 +1370,39 @@ and `[[suppress]]` waives a rule for some paths.
 - Good: changing refund() and updating test_refund_twice
 - Tune: `[pillars.testing] block_erosion = true` always blocks.
 
+### TEST-JAVA-CANNOT-FAIL
+- Title: Java or Kotlin test check that always passes
+- Severity: medium
+- Matches: in test files: the same getter on both sides of an equality, `assertThat(x);` with nothing after it, and an assertion inside a `try` whose `catch (Throwable)` only logs.
+- Why: the test stays green when the code is wrong.
+- Fix: Compare the result with an independent expected value, and use `assertThrows` for expected failures.
+- Bad: assertEquals(queue.getName(), queue.getName());
+- Bad: assertThat(result.isSuccess());
+- Good: assertEquals(queue.getName(), savedQueue.getName());
+- Good: assertThat(result.isSuccess()).isTrue();
+
+### TEST-JAVA-SWAPPED
+- Title: assertEquals with swapped arguments
+- Severity: low
+- Matches: the first new `assertEquals(actual, literal)` in a JUnit or kotlin.test file. TestNG files are left out: there the actual value comes first.
+- Why: when it fails, the message says the opposite of what happened.
+- Fix: Put the expected value first.
+- Bad: assertEquals(list.size(), 2);
+- Good: assertEquals(2, list.size());
+
+### TEST-PY-ASSERT-AFTER-RAISE
+- Title: Check that never runs
+- Severity: medium
+- Matches: assertions at the end of a `pytest.raises` or `assertRaises` block, below another statement.
+- Why: the call above raises and leaves the block, so the checks are never reached and the test passes whatever they say.
+- Fix: Move them below the `with` block.
+- Bad: with pytest.raises(ValueError) as err:
+- Bad:     parse("x")
+- Bad:     assert "x" in str(err.value)
+- Good: with pytest.raises(ValueError) as err:
+- Good:     parse("x")
+- Good: assert "x" in str(err.value)
+
 ## Documentation and intent
 
 ### DOC-NO-TITLE
@@ -1221,6 +1470,24 @@ and `[[suppress]]` waives a rule for some paths.
 - Good:     """Close the order; `at` defaults to now, in UTC."""
 - Tune: `"DOC-MISSING-DOCSTRING" = "off"` if the project doesn't use docstrings.
 
+### DOC-JAVA-PARAM-MISMATCH
+- Title: Javadoc or KDoc names a parameter that does not exist
+- Severity: low
+- Matches: an `@param` tag for a name the Java or Kotlin method below does not have, when the comment or the signature changed.
+- Why: the comment explains something the reader can't find, and the real parameter stays unexplained.
+- Fix: Update the `@param` tags to match the parameters.
+- Bad: @param id the user id  // above load(String email)
+- Good: @param email the user's e-mail address
+
+### DOC-PY-PARAM-DRIFT
+- Title: Docstring describes a parameter that is not there
+- Severity: low
+- Matches: `Args:` entries and `:param x:` that name no parameter of the function. Functions with `**kwargs` are left alone.
+- Why: the caller passes what the docstring says and gets a TypeError.
+- Fix: Rename or remove the entry.
+- Bad: def load(path): with "filename: the file to read" under Args
+- Good: def load(path): with "path: the file to read" under Args
+
 ## AI hygiene
 
 ### AI-CHAT-LEAK
@@ -1249,6 +1516,15 @@ and `[[suppress]]` waives a rule for some paths.
 - Fix: Finish the implementation or hide it behind a flag.
 - Bad: raise NotImplementedError
 - Good: the working function
+
+### AI-FAKE-SUCCESS
+- Title: Unfinished code that reports success
+- Severity: high
+- Matches: a new function that only returns true or a success object, under a comment that says the work is still to do.
+- Why: callers, tests and users are told that it worked, and nothing happened.
+- Fix: Do the work, or fail loudly (raise or return an error).
+- Bad: # TODO: send the mail, then return True
+- Good: raise NotImplementedError("mail is not connected yet")
 
 ### AI-PLACEHOLDER-CONFIG
 - Title: Placeholder value in configuration

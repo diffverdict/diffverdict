@@ -1,0 +1,18 @@
+diff --git a/db/migrations/20260310120000_order_region.sql b/db/migrations/20260310120000_order_region.sql
+new file mode 100644
+--- /dev/null
++++ b/db/migrations/20260310120000_order_region.sql
+@@ -0,0 +1,7 @@
++ALTER TABLE public.orders ADD COLUMN region text NOT NULL DEFAULT 'eu';
++
++CREATE TABLE public.regions (
++    code text PRIMARY KEY,
++    carrier text NOT NULL
++);
++CREATE INDEX regions_carrier_idx ON public.regions (carrier);
+diff --git a/db/migrations/20260310120100_order_region_index.sql b/db/migrations/20260310120100_order_region_index.sql
+new file mode 100644
+--- /dev/null
++++ b/db/migrations/20260310120100_order_region_index.sql
+@@ -0,0 +1 @@
++CREATE INDEX CONCURRENTLY orders_region_idx ON public.orders (region);

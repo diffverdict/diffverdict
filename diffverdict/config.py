@@ -20,6 +20,9 @@ DEFAULTS: dict[str, Any] = {
         "pillar_floor": 60.0,      # any pillar below this requires a human
         # v7: defect-risk gate; the riskiest ~5% of changes in the backtest (benchmark/REPORT.md). 0 = off
         "review_on_defect_risk": 0.25,
+        # v7.7: this many medium findings that are probable bugs (language-pack rules for quality and tests) ask for a
+        # human, although each alone would not. 0 = off
+        "review_on_likely_defects": 3,
         # enforce: the decision sets the exit code. observe: the decision is computed, reported and labelled
         # ("would fail") but every exit code is 0, for rolling the gate out before it can block anyone.
         "mode": "enforce",
@@ -31,7 +34,7 @@ DEFAULTS: dict[str, Any] = {
         # known vulnerabilities ask for a human. The endpoint is DIFFVERDICT_OSV_URL, never project config.
         "security": {"weight": 0.30, "osv": False, "osv_timeout": 10},
         "risk": {"weight": 0.20, "size_medium": 400, "size_high": 1000, "files_medium": 15, "files_high": 40,
-                 "mechanical_lines_per_file": 5, "ci_small_lines": 6},
+                 "mechanical_lines_per_file": 5, "ci_small_lines": 6, "public_api": []},
         "quality": {"weight": 0.15, "max_line_length": 120, "max_function_lines": 60, "max_nesting": 4},
         "testing": {"weight": 0.20, "min_source_lines": 10, "block_untested": "sensitive", "block_erosion": False},
         "documentation": {"weight": 0.05},

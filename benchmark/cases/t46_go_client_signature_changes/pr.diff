@@ -1,0 +1,39 @@
+diff --git a/client.go b/client.go
+--- a/client.go
++++ b/client.go
+@@ -1,8 +1,13 @@
+ package relay
+ 
+-import "context"
++import (
++	"context"
++	"time"
++)
+ 
+-// Send publishes one message.
+-func (c *Client) Send(topic string, body []byte) error {
+-	return c.conn.publish(context.Background(), topic, body)
++// Send publishes one message and gives up after wait.
++func (c *Client) Send(topic string, body []byte, wait time.Duration) error {
++	ctx, cancel := context.WithTimeout(context.Background(), wait)
++	defer cancel()
++	return c.conn.publish(ctx, topic, body)
+ }
+diff --git a/client_test.go b/client_test.go
+new file mode 100644
+--- /dev/null
++++ b/client_test.go
+@@ -0,0 +1,13 @@
++package relay
++
++import (
++	"testing"
++	"time"
++)
++
++func TestSendGivesUp(t *testing.T) {
++	c := clientWithDeadQueue(t)
++	if err := c.Send("orders", []byte("x"), time.Millisecond); err == nil {
++		t.Fatal("want an error when the queue does not answer")
++	}
++}

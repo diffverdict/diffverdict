@@ -1,0 +1,26 @@
+diff --git a/shop/refunds.py b/shop/refunds.py
+new file mode 100644
+--- /dev/null
++++ b/shop/refunds.py
+@@ -0,0 +1,11 @@
++"""Refunds through the payment provider."""
++import logging
++
++log = logging.getLogger(__name__)
++
++
++def refund(order_id: int, cents: int) -> bool:
++    """Refund an order and say whether it worked."""
++    # TODO: call the payment provider once we have credentials
++    log.info("refunding order %s: %s", order_id, cents)
++    return True
+diff --git a/tests/test_refunds.py b/tests/test_refunds.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_refunds.py
+@@ -0,0 +1,5 @@
++from shop.refunds import refund
++
++
++def test_refund_works():
++    assert refund(7, 1250) is True

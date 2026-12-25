@@ -1,0 +1,10 @@
+{
+  "title": "Store the delivery region of an order",
+  "description": "The warehouse needs the region to pick a carrier (closes #318). Existing orders are all from the EU shop, so they get that region. Rollback: drop the column, nothing else reads it yet.",
+  "expected": "pass",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "v7.7: look-alikes of the migration rules: a default for the existing rows, an index built without blocking writes, and a new table that is indexed while it is empty."
+}

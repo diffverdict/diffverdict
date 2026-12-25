@@ -1,0 +1,29 @@
+diff --git a/src/Shop.Api/Contracts/OrderResponse.cs b/src/Shop.Api/Contracts/OrderResponse.cs
+--- a/src/Shop.Api/Contracts/OrderResponse.cs
++++ b/src/Shop.Api/Contracts/OrderResponse.cs
+@@ -1,9 +1,12 @@
++using System.Text.Json.Serialization;
++
+ namespace Shop.Api.Contracts
+ {
+     public class OrderResponse
+     {
+         public string Number { get; set; } = "";
+-        public decimal Total { get; set; }
++        [JsonPropertyName("total")]
++        public decimal Amount { get; set; }
+         public string Currency { get; set; } = "EUR";
+     }
+ }
+diff --git a/tests/Shop.Api.Tests/OrderMapperTests.cs b/tests/Shop.Api.Tests/OrderMapperTests.cs
+--- a/tests/Shop.Api.Tests/OrderMapperTests.cs
++++ b/tests/Shop.Api.Tests/OrderMapperTests.cs
+@@ -4,6 +4,7 @@
+     public void Maps_the_sum()
+     {
+         var response = OrderMapper.ToResponse(new Order("A-1", 12.5m));
+-        Assert.Equal(12.5m, response.Total);
++        Assert.Equal(12.5m, response.Amount);
++        Assert.Contains("\"total\":12.5", JsonSerializer.Serialize(response));
+     }
+ }

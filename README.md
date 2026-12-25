@@ -39,7 +39,7 @@ Pure Python standard library: no dependencies, runs anywhere Python 3.11+ or Doc
 docker compose up --build -d     # web UI → http://localhost:8090  (DIFFVERDICT_PORT=… to change)
 ```
 
-The UI lets you paste any `git diff` or load one of the 95 bundled mock PRs. The **Benchmark** tab
+The UI lets you paste any `git diff` or load one of the 112 bundled mock PRs. The **Benchmark** tab
 re-runs the whole evaluation live, and the **Backtest** tab shows how the gate did on real GitHub history
 (any `benchmark/backtest/*.json` report).
 
@@ -107,7 +107,7 @@ integration below at it with `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY`; see
 Set it up in two commands, from the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.6.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.7.0"
 diffverdict init      # detects your CI, writes the pipeline file, lists what's left (e.g. make the check required)
 diffverdict doctor    # checks the setup here or inside a CI job, with a fix for each problem
 ```
@@ -197,13 +197,14 @@ labelled and recorded, but every exit code is 0.
 
 See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
 
-* 95 labelled mock PRs across 9+ languages/formats, split into a training set and **three holdout
+* 112 labelled mock PRs across 9+ languages/formats, split into a training set and **three holdout
   sets written only after each engine version was frozen**.
 * v1 (weighted average only) auto-approved **10 of 15** dangerous training PRs.
 * Honest first-sight scores improved to **86% tolerant accuracy with zero false blocks** (v4 on holdout #3).
-* The newest blind set is harder: 20 PRs on correctness, API changes, tests and unfinished code in C#, JS/TS, Java and
-  Go. v7.6 decided **8 of 20 as a senior reviewer would**. It blocked no good PR, and none of the 6 that must not merge.
-* v7.6 (C#, JavaScript and Go language packs) on all 95 cases: 96% exact, 100% tolerant, 0 false passes, 0 false blocks (an upper
+* The newest blind sets are harder: 56 PRs on correctness, API changes, tests and unfinished code in C#, JS/TS, Java, Go,
+  Python and SQL. v7.6 decided **19 of 56 as a senior reviewer would**. It blocked no good PR, and none of the 17 that must
+  not merge for its real defect. The new v7.7 rules did not change that on first sight.
+* The current engine (language packs, public API and migration rules) on all 112 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks (an upper
   bound, since every set has now influenced the rules).
 * Main lesson: the gating architecture generalises well; detection recall is bounded by rule coverage.
 * **Backtested on real history** (`diffverdict backtest`): 919 PRs from 10 public repositories,
@@ -227,6 +228,8 @@ See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
   none for a real problem: HCL references read as secrets, demo passwords in `examples/`, default routes and
   egress rules read as open ingress. v7.5 fails 1 (a PR titled "do not merge") and newly flags 2 unmerged PRs
   that would have destroyed and recreated resources. See [REPORT.md#v75](benchmark/REPORT.md#v75-terraform).
+* **v7.7, more languages**: 24 rules for Java, Kotlin and Python, migrations on live tables, public API changes, and a
+  review when several likely defects add up.
 * **v7.6, language packs**: 51 rules for C# and JavaScript / TypeScript / React, and general rules that say less.
   On 10,377 public PRs it reports a third fewer findings at medium or above (35,586 to 24,212), fails 148 PRs instead
   of 163, and newly flags 2. See [REPORT.md#v76](benchmark/REPORT.md#v76-language-packs-and-a-quality-pillar-that-says-less).
@@ -244,7 +247,8 @@ diffverdict/
   context.py          file classification, comment masking, entropy
   pillars/            security (+ security_config), risk, quality, testing, documentation, ai_hygiene,
                       agent_eval, llm_review
-  langs/              rules for one language: C#, Go, JavaScript / TypeScript / React
+  langs/              rules for one language: C#, Go, Java / Kotlin, JavaScript / TypeScript / React, Python; api.py and
+                      compat.py: what breaks callers, stored data and installed packages; migrations.py; stubs.py
   related.py          the code around a change, for the optional AI review
   scope.py, lastrun.py, inline_ignores.py   the local review: what it covers, what changed since the last run
   rulebook.py         every rule explained (rules.md): `diffverdict rules` and `explain`
@@ -270,7 +274,7 @@ diffverdict/
   static/             index.html (web UI / playground)
 benchmark/
   build_*.py          generators for the mock PR corpus (real diffs from before/after files)
-  cases/              95 generated cases (pr.diff + meta.json)
+  cases/              112 generated cases (pr.diff + meta.json)
   results/            per-version benchmark results (JSON)
   backtest/           backtest reports on real history (private-*.json is gitignored, kept out of the
                       Docker image and off /api/backtest unless DIFFVERDICT_BACKTEST_PRIVATE=1 on `serve`)

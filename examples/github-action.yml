@@ -19,7 +19,7 @@ jobs:
         with:
           fetch-depth: 0    # DiffVerdict diffs base...head, so it needs the history
 
-      # From its own repository (v7 follows the latest 7.x release; pin v7.6.0 or a commit to freeze it):
+      # From its own repository (v7 follows the latest 7.x release; pin v7.7.0 or a commit to freeze it):
       - uses: diffverdict/action@v7
       # Or vendored inside this repository:
       # - uses: ./tools/diffverdict

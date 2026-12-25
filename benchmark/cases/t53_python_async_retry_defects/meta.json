@@ -1,0 +1,10 @@
+{
+  "title": "Retry webhook deliveries",
+  "description": "Deliveries were lost when a subscriber restarted, because we tried only once. Retries up to three times and no longer makes publishers wait for slow subscribers. Closes #231.",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "train",
+  "notes": "Five mistakes the interpreter accepts: tasks nobody keeps, a blocking sleep in async code, a list default shared by every call, a message without its f prefix, and a test whose check never runs. A person has to look."
+}

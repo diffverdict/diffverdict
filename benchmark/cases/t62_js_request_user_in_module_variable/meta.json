@@ -1,0 +1,10 @@
+{
+  "title": "Give the audit log the current user",
+  "description": "The audit helper needs to know who is signed in, and passing it everywhere is noisy (closes #90).",
+  "expected": "fail",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "v7.7: one variable for the whole process. Two requests at a time log each other's user."
+}

@@ -3,6 +3,47 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.7.0 (2026-12-25)
+
+Reviews for Java, Kotlin and Python, for changes that break callers of a public API, and for migrations on tables that
+hold rows. No accuracy gain is claimed: on 36 blind pull requests the engine gets 11 right, the same as 7.6.0.
+
+- **Changes that break a public API.** Three rules for Go, JavaScript / TypeScript, C# and Java. `RISK-API-BREAK`: an
+  exported or documented name is removed or its signature changes. `RISK-API-FIELD`: a JSON field that clients read is
+  renamed or removed, or a request field becomes required. `RISK-API-ROUTE`: an HTTP route is removed or changes its
+  method. They ask for a review when there is evidence that others depend on the name, comment otherwise, and never
+  block. List your own library paths in `public_api` under `[pillars.risk]`. When the title or description says that the
+  change is breaking, they only note it. Moves, renamed parameters, optional parameters and kept aliases stay quiet.
+  Decision 0018.
+- **Changes that look additive and still break something.** `RISK-ENUM-SHIFT`: a value inserted in the middle of a Go
+  `iota` list or a TypeScript enum. `RISK-GO-OMITEMPTY`: a number or flag that disappears from a response when it is
+  zero. `RISK-JS-EXPORTS-CLOSED`: a first `exports` map that hides every other file of a package. `RISK-JS-DEP-TO-DEV`:
+  a package the code loads moves to `devDependencies`. `RISK-JAVA-CONFIG-KEY`: a renamed `@ConfigurationProperties`
+  setting that Spring would ignore.
+- **State shared by requests that run at the same time.** `QUAL-JS-REQUEST-GLOBAL`: request data kept in a variable of
+  the module. `QUAL-GO-MAP-RACE`: a map that HTTP handlers write without a lock.
+- **`AI-STUB` no longer reports input hints.** The word "placeholder" counted anywhere, so every
+  `<input placeholder="…">` was reported as unfinished code. Now it counts only in a comment that calls the code itself a
+  placeholder. On 10,377 public pull requests the rule goes from 1,128 findings to 29, and no verdict changes.
+- **`IN` lists of bound placeholders are not an injection.** `",".join("?" * len(ids))` puts only markers into the SQL
+  string; `SEC-SQLI` blocked it.
+- **Java, Kotlin and Python reviews.** 24 new rules. Java: swallowed interrupts and exceptions, lost causes and stack
+  traces, `equals` without `hashCode`, Spring annotations that have no effect, swapped `assertEquals` arguments, edited
+  Flyway migrations, removed Spring routes, `@param` tags for parameters that don't exist. Python: shared default
+  arguments, removing from a collection while looping over it, dropped asyncio tasks, coroutines never awaited, blocking
+  calls in async code, `requests` without a timeout, a missing `f` prefix, checks inside `pytest.raises` that never run,
+  Django data migrations without a reverse or on live models, docstrings that name missing parameters.
+- **Migrations on tables that hold rows** (SQL, Alembic, Rails). `RISK-DB-REQUIRED-COLUMN`: a NOT NULL column without a
+  default asks for a review, because the migration fails on the first existing row. `RISK-DB-RENAME`: a rename breaks the
+  version that is still running. `RISK-DB-LOCK`: a PostgreSQL index or constraint that blocks writes while it is built.
+- **`QUAL-CS-DBCONTEXT-PARALLEL`:** one EF Core context used by several queries at the same time asks for a review.
+- **`AI-FAKE-SUCCESS`:** a stub that returns success under a comment such as "TODO: call the provider" asks for a review.
+- **Three likely defects in one pull request ask for a review,** although each alone is a comment. Set
+  `review_on_likely_defects` under `[gates]`; 0 turns it off. Decision 0019.
+- **How it was measured.** On two new blind sets (36 pull requests, `benchmark/build_holdout5.py` and
+  `build_holdout5b.py`) the engine gets 11 right with these rules and 11 without them, and none of them fired there.
+  Most have not fired on a real pull request yet either: see `benchmark/REPORT.md`.
+
 ## 7.6.0 (2026-12-24)
 
 The engine now has rules for C# and JavaScript / TypeScript / React, and reports a third fewer findings at medium or

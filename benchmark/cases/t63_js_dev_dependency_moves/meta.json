@@ -1,0 +1,8 @@
+{
+  "title": "Move the test server to devDependencies",
+  "description": "msw is only used by the tests, so production installs don't need it (closes #91).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: near miss for RISK-JS-DEP-TO-DEV. Nothing outside test/ loads the package."
+}

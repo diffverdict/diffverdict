@@ -17,6 +17,8 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0015](0015-related-code-context.md) | The LLM review sees code around the change, found by text search in git | Accepted |
 | [0016](0016-inline-ignores.md) | Inline ignore comments count in the author's local review only | Accepted |
 | [0017](0017-language-packs.md) | Rules for one language live in a language pack | Accepted |
+| [0018](0018-public-api-changes.md) | Breaking a public API asks for a review, unless the author says so | Accepted |
+| [0019](0019-several-likely-defects.md) | Several likely defects ask for a review | Accepted |
 
 ## Writing a new record
 

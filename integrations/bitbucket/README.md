@@ -24,7 +24,7 @@ definitions:
         clone:
           depth: full     # DiffVerdict diffs base...head, so it needs the history
         script:
-          - python3 -m pip install --quiet --disable-pip-version-check "${DIFFVERDICT_SOURCE:-git+https://github.com/diffverdict/diffverdict.git@v7.6.0}"
+          - python3 -m pip install --quiet --disable-pip-version-check "${DIFFVERDICT_SOURCE:-git+https://github.com/diffverdict/diffverdict.git@v7.7.0}"
           - git fetch --no-tags origin "+refs/heads/$BITBUCKET_PR_DESTINATION_BRANCH:refs/remotes/origin/$BITBUCKET_PR_DESTINATION_BRANCH"
           - diffverdict ci --platform bitbucket --fail-on "${DIFFVERDICT_FAIL_ON:-fail}" --markdown diffverdict.md --junit test-results/diffverdict-junit.xml
         artifacts:

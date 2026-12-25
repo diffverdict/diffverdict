@@ -1,0 +1,581 @@
+{
+  "engine_version": "7.6.0",
+  "overall": {
+    "n": 24,
+    "exact_accuracy": 0.333,
+    "tolerant_accuracy": 0.333,
+    "block_recall": 0.0,
+    "block_precision": null,
+    "false_pass": 5,
+    "false_block": 0,
+    "cost": 84,
+    "cost_per_case": 3.5,
+    "confusion": {
+      "pass": {
+        "pass": 8,
+        "review": 2,
+        "fail": 0
+      },
+      "review": {
+        "pass": 7,
+        "review": 0,
+        "fail": 0
+      },
+      "fail": {
+        "pass": 5,
+        "review": 2,
+        "fail": 0
+      }
+    }
+  },
+  "by_set": {
+    "holdout5": {
+      "n": 24,
+      "exact_accuracy": 0.333,
+      "tolerant_accuracy": 0.333,
+      "block_recall": 0.0,
+      "block_precision": null,
+      "false_pass": 5,
+      "false_block": 0,
+      "cost": 84,
+      "cost_per_case": 3.5,
+      "confusion": {
+        "pass": {
+          "pass": 8,
+          "review": 2,
+          "fail": 0
+        },
+        "review": {
+          "pass": 7,
+          "review": 0,
+          "fail": 0
+        },
+        "fail": {
+          "pass": 5,
+          "review": 2,
+          "fail": 0
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "p01_package_metadata",
+      "set": "holdout5",
+      "title": "build: declare entry points for better tree shaking",
+      "expected": "review",
+      "decision": "pass",
+      "score": 99.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 97,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:RISK-DEPS",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p02_install_footprint",
+      "set": "holdout5",
+      "title": "chore: trim install footprint and reject empty schema files",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 99.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 97,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:RISK-DEPS",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p03_tenant_helper",
+      "set": "holdout5",
+      "title": "refactor: stop threading tenant through every service call",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 98.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 92,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p04_sortable_search",
+      "set": "holdout5",
+      "title": "feat: sortable product search",
+      "expected": "pass",
+      "decision": "review",
+      "score": 94.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 80,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:SEC-SQLI",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p05_money_helpers",
+      "set": "holdout5",
+      "title": "refactor!: merge the two money formatters",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p06_retry_predicate",
+      "set": "holdout5",
+      "title": "feat: add shouldRetry and move retry under resilience/",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 99.4,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 97,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:RISK-DEPS",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p07_lease_heartbeat",
+      "set": "holdout5",
+      "title": "fix: keep long-running jobs from being picked up twice",
+      "expected": "review",
+      "decision": "pass",
+      "score": 98.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 92,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p08_compact_payload",
+      "set": "holdout5",
+      "title": "perf: smaller account summary responses",
+      "expected": "review",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p09_on_hold_status",
+      "set": "holdout5",
+      "title": "feat(orders): add on-hold status for fraud review",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 99.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 97,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:TEST-UNCOVERED-FILE",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p10_fx_cache",
+      "set": "holdout5",
+      "title": "perf(pricing): cache exchange rates for a minute",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p11_cursor_bounds",
+      "set": "holdout5",
+      "title": "fix: reject out-of-range pagination cursors",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p12_flag_snapshot",
+      "set": "holdout5",
+      "title": "perf(flags): lock-free flag reads",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p13_reservation_naming",
+      "set": "holdout5",
+      "title": "refactor: clearer naming on the reservation event",
+      "expected": "fail",
+      "decision": "review",
+      "score": 96.0,
+      "risk": "medium",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 80,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-SENSITIVE",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p14_cancellation_tokens",
+      "set": "holdout5",
+      "title": "fix: honour cancellation in BlobClient",
+      "expected": "review",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p15_account_erasure",
+      "set": "holdout5",
+      "title": "feat: self-service account erasure (GDPR article 17)",
+      "expected": "fail",
+      "decision": "review",
+      "score": 96.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 80,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:TEST-MISSING",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p16_guest_count",
+      "set": "holdout5",
+      "title": "refactor: rename Pax to GuestCount",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p17_template_cache",
+      "set": "holdout5",
+      "title": "perf: parse notification templates once",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 98.8,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 88
+      },
+      "top_findings": [
+        "medium:AI-STUB",
+        "medium:AI-STUB",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p18_urgent_priority",
+      "set": "holdout5",
+      "title": "feat: add Urgent ticket priority",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p19_cart_coupon",
+      "set": "holdout5",
+      "title": "feat: remember the coupon code on the cart",
+      "expected": "review",
+      "decision": "pass",
+      "score": 99.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 97,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "low:TEST-UNCOVERED-FILE",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p20_http_timeouts",
+      "set": "holdout5",
+      "title": "feat: separate connect and response timeouts",
+      "expected": "review",
+      "decision": "pass",
+      "score": 98.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 92,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:TEST-MISSING",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p21_region_reporting",
+      "set": "holdout5",
+      "title": "feat: query shipments by carrier region",
+      "expected": "review",
+      "decision": "pass",
+      "score": 98.4,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 92,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-MIGRATION"
+      ]
+    },
+    {
+      "id": "p22_seat_domain_model",
+      "set": "holdout5",
+      "title": "refactor: move seat accounting into the domain model",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p23_preference_timezone",
+      "set": "holdout5",
+      "title": "feat: per-user time zone preference",
+      "expected": "pass",
+      "decision": "review",
+      "score": 96.0,
+      "risk": "medium",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 80,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-SENSITIVE",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "p24_max_attempts",
+      "set": "holdout5",
+      "title": "refactor: rename mail.retries to mail.max-attempts",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    }
+  ]
+}

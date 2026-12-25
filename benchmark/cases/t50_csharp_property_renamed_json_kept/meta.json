@@ -1,0 +1,8 @@
+{
+  "title": "Use the same word for money in the code",
+  "description": "The domain model says Amount, the response class said Total. The JSON keeps its name (closes #77).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: the same rename as t49 with JsonPropertyName, so clients see no change."
+}

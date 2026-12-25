@@ -1,0 +1,8 @@
+{
+  "title": "Pass a deadline to Client.Send",
+  "description": "Callers wait forever when the queue is down. Send now takes the maximum time to wait (fixes #204).",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: every program that imports this module and calls Send stops compiling after an ordinary update."
+}

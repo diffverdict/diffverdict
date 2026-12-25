@@ -1,0 +1,8 @@
+{
+  "title": "Load the dashboard faster",
+  "description": "The dashboard ran its three queries one after the other (#377). They now run at the same time.",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: an EF Core context allows one query at a time, so this throws InvalidOperationException as soon as the first query has not finished when the second starts."
+}

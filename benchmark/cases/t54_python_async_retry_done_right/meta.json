@@ -1,0 +1,8 @@
+{
+  "title": "Retry webhook deliveries",
+  "description": "Deliveries were lost when a subscriber restarted, because we tried only once. Retries up to three times, sends to all subscribers at once and stores what could not be delivered. Closes #231.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "The same change without the mistakes of t53. Everything here looks like one of them: tasks held by a TaskGroup, a file written in a thread, a None default, removal from a copy."
+}

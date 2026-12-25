@@ -1,0 +1,85 @@
+diff --git a/hooks/delivery.py b/hooks/delivery.py
+--- a/hooks/delivery.py
++++ b/hooks/delivery.py
+@@ -1,16 +1,41 @@
+ import asyncio
++import json
+ import logging
+ 
+ log = logging.getLogger(__name__)
+ 
+ 
+-async def deliver(client, url, event):
+-    """Send one event to a subscriber."""
+-    response = await client.post(url, json=event)
+-    response.raise_for_status()
++class DeliveryFailed(RuntimeError):
++    """The subscriber did not accept the event."""
++
++
++async def deliver(client, url, event, errors=None):
++    """Send one event to a subscriber, trying three times."""
++    errors = [] if errors is None else errors
++    for attempt in range(3):
++        response = await client.post(url, json=event)
++        if response.status_code < 400:
++            return attempt
++        errors.append(response.status_code)
++        await asyncio.sleep(2 ** attempt)
++    raise DeliveryFailed(f"gave up on {url}: {errors}")
+ 
+ 
+ async def publish(client, subscribers, event):
+     """Send an event to every subscriber."""
+-    for url in subscribers:
+-        await deliver(client, url, event)
++    async with asyncio.TaskGroup() as group:
++        for url in subscribers:
++            group.create_task(deliver(client, url, event))
++
++
++def drop_closed(subscribers):
++    """Forget subscribers that asked us to stop."""
++    for url in list(subscribers):
++        if subscribers[url].closed:
++            del subscribers[url]
++
++
++async def park(path, event):
++    """Keep an undelivered event for the nightly run."""
++    text = json.dumps(event, ensure_ascii=False)
++    await asyncio.to_thread(path.write_text, text, encoding="utf-8")
+diff --git a/tests/test_delivery.py b/tests/test_delivery.py
+new file mode 100644
+--- /dev/null
++++ b/tests/test_delivery.py
+@@ -0,0 +1,29 @@
++import json
++from types import SimpleNamespace
++
++import pytest
++
++from hooks.delivery import DeliveryFailed, deliver, drop_closed, park
++
++
++async def test_first_try(client):
++    client.answers(200)
++    assert await deliver(client, "https://a.example", {"id": 1}) == 0
++
++
++async def test_gives_up_after_three(client):
++    client.answers(500, 500, 500)
++    with pytest.raises(DeliveryFailed) as failed:
++        await deliver(client, "https://a.example", {"id": 1})
++    assert "https://a.example" in str(failed.value)
++
++
++def test_closed_subscribers_are_dropped():
++    subscribers = {"a": SimpleNamespace(closed=True), "b": SimpleNamespace(closed=False)}
++    drop_closed(subscribers)
++    assert list(subscribers) == ["b"]
++
++
++async def test_parked_event_is_readable(tmp_path):
++    await park(tmp_path / "e.json", {"name": "Zoë"})
++    assert json.loads((tmp_path / "e.json").read_text(encoding="utf-8")) == {"name": "Zoë"}

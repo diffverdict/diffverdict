@@ -1,0 +1,36 @@
+diff --git a/src/audit.js b/src/audit.js
+--- a/src/audit.js
++++ b/src/audit.js
+@@ -1,7 +1,14 @@
+ const { store } = require("./store");
+ 
+-async function audit(action, user) {
+-  await store.append({ action, user: user.id, at: new Date().toISOString() });
++let currentUser;
++
++function auditUser(req, res, next) {
++  currentUser = req.user;
++  next();
+ }
+ 
+-module.exports = { audit };
++async function audit(action) {
++  await store.append({ action, user: currentUser.id, at: new Date().toISOString() });
++}
++
++module.exports = { audit, auditUser };
+diff --git a/test/audit.test.js b/test/audit.test.js
+new file mode 100644
+--- /dev/null
++++ b/test/audit.test.js
+@@ -0,0 +1,10 @@
++const test = require("node:test");
++const assert = require("node:assert");
++const { audit, auditUser } = require("../src/audit");
++const { store } = require("../src/store");
++
++test("the entry names the signed-in user", async () => {
++  auditUser({ user: { id: 7 } }, {}, () => {});
++  await audit("export");
++  assert.equal(store.last().user, 7);
++});

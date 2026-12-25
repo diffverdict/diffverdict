@@ -1,0 +1,8 @@
+{
+  "title": "Tidy up the package entry point",
+  "description": "Groups the exports by module and removes the ones we no longer use ourselves.",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: parseDuration leaves the published entry point; \"we no longer use it\" says nothing about others."
+}

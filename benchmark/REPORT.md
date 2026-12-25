@@ -3,7 +3,7 @@
 DiffVerdict was called MergeGuard up to engine 7.2: every version measured below ran under that
 name. The rename changed no rules or numbers.
 
-**Corpus:** 95 labelled mock PRs generated as real unified diffs (`benchmark/build_*.py`).
+**Corpus:** 112 labelled mock PRs generated as real unified diffs (`benchmark/build_*.py`).
 Python, JS/TS, Go, Java, Kotlin, Ruby, PHP, Terraform, Kubernetes, Dockerfiles, CI workflows, docs.
 
 Labels are what a careful senior reviewer would decide for a production service:
@@ -12,14 +12,17 @@ Some cases also list an `acceptable` alternative (e.g. a `fail` case where `revi
 
 | Set        | Cases | Written                     | Purpose                                   |
 |------------|------:|-----------------------------|-------------------------------------------|
-| train      | 45    | before v1 (+1 v7.3, +2 v7.4, +2 v7.5, +8 v7.6) | development / tuning                      |
+| train      | 62    | before v1 (+1 v7.3, +2 v7.4, +2 v7.5, +8 v7.6, +17 v7.7) | development / tuning                      |
 | holdout    | 20    | after v2 was frozen         | honest score for v2                       |
 | holdout2   | 16    | after v3 was frozen         | honest score for v3 (new languages)       |
 | holdout3   | 14    | after v4 was frozen         | honest score for v4 (false-positive stress) |
 | holdout4   | 20    | after v7.5 was frozen       | honest score for v7.5 and v7.6 (review pillars in C#, JS/TS, Java, Go) |
+| holdout5   | 24    | after v7.6.0 was frozen     | honest score for v7.6.0 and the public API rules (same languages, many on compatibility) |
+| holdout5b  | 12    | after v7.6.0 was frozen     | honest score for v7.6.0 and the v7.7 rules (Python behaviour, SQL migrations) |
 
-holdout4 is kept as its builder only: its cases are not in `cases/` or in the 95 until the misses below are worked
+holdout4 is kept as its builder only: its cases are not in `cases/` or in the 104 until the misses below are worked
 through, because the regression gate allows no false pass. `python3 benchmark/build_holdout4.py` generates them.
+holdout5 and holdout5b are kept the same way: `python3 benchmark/build_holdout5.py OUTPUT_DIR` (or `build_holdout5b.py`).
 
 ### Metrics
 * **exact accuracy:** decision equals the label.
@@ -42,11 +45,17 @@ Each engine version scored on data it had **never seen**:
 | v4     | holdout3     | 14 | 79%   | 86%      | 3 / 4         | 1          | 0           | 12   |
 | v7.5   | holdout4     | 20 | **35%** | **35%** | 0 / 6         | 4          | 0           | 72   |
 | v7.6   | holdout4     | 20 | **40%** | **40%** | 0 / 6         | 4          | 0           | 68   |
+| v7.6.0 | holdout5     | 24 | **33%** | **33%** | 0 / 7         | 5          | 0           | 84   |
+| v7.6.0 + public API rules | holdout5 | 24 | **33%** | **33%** | 0 / 7 | 5      | 0           | 84   |
+| v7.6.0 + public API rules + v7.7 packs | holdout5 | 24 | **33%** | **33%** | 0 / 7 | 5 | 0   | 84   |
+| v7.6.0 | holdout5b    | 12 | **25%** | **25%** | 1 / 4         | 2          | 0           | 37   |
+| v7.6.0 + public API rules + v7.7 packs | holdout5b | 12 | **25%** | **25%** | 1 / 4 | 2 | 0  | 37   |
 
 v5 on all 82 cases: **95% exact, 100% tolerant, 35/36 fails blocked (the 36th → review),
 0 false passes, 0 false blocks.** Every set has influenced the rules by now, so this is an
 *upper bound*, not a generalisation estimate. The v4/holdout3 row (86%) was the best honest estimate
-until holdout4; for the review pillars in C#, JS/TS, Java and Go, holdout4 (40%) now is.
+until holdout4; for the review pillars in C#, JS/TS, Java and Go, holdout4, holdout5 and
+holdout5b together (19 of 56, 34%) now are.
 v6.1 on all 82 cases: 94% exact, 100% tolerant, 0 false passes, 0 false blocks (see
 [backtesting](#backtesting-on-real-history) for the one deliberate change).
 v7.1 on all 82 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks, identical to v7
@@ -60,6 +69,15 @@ blocks (`results/v7_6_language_packs.json`). The v7.5 engine on the same 91: 93%
 the migration that drops a column and the forgotten `.only`.
 v7.6 on all 95 cases (four more training cases, for the three rules below): 96% exact, 100% tolerant, 0 false passes,
 0 false blocks (`results/v7_6_state_rules.json`).
+v7.6.0 with the public API rules on all 100 cases (five more training cases): 96% exact, 100% tolerant, 0 false passes,
+0 false blocks (`results/v7_7_public_api.json`). The 95 earlier decisions are the same.
+With the seven rules written from holdout5's misses, on all 104 cases (four more training cases): 94% exact, 100%
+tolerant, 0 false passes, 0 false blocks (`results/v7_7_compat_rules.json`). Exact went down because two of the new cases are
+labelled `fail` and get a review; the 100 earlier decisions are the same.
+
+With the Java and Python packs and the migration rules, on all 108 cases (eight more training cases): 96% exact, 100%
+tolerant, 0 false passes, 0 false blocks (`results/v7_7_java_python_migrations.json`). Both together, on
+all 112 cases: 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_7_all_rules.json`).
 
 ### holdout4: what the engine misses outside security
 
@@ -79,6 +97,78 @@ From here on the set is known to the people who write the rules, so later scores
 **Second look, not blind:** three rules written after reading these misses (see [below](#v76-three-rules-for-silent-loss))
 bring v7.6 to 10 of 20, with 2 of 6 fails blocked, 2 false passes and no false block
 (`results/v7_6_state_rules_holdout4_second_look.json`). The honest number stays 40%.
+
+### Public API rules (decision 0018): no gain on the blind set
+
+`RISK-API-BREAK`, `RISK-API-FIELD` and `RISK-API-ROUTE` were written from API-diff tools and real releases, before anyone
+on that work saw holdout5. On first sight they changed **none** of its 24 decisions. They cover a removed name, a changed
+signature, a renamed JSON field and a removed route. The compatibility cases in holdout5 break callers in other ways: a
+package manifest that closes deep imports, a method added to an interface that others implement, a value inserted in the
+middle of a stored enumeration, `omitempty` on a public response, a renamed configuration property.
+
+| Check | Result |
+|---|---|
+| 10,377 public PRs, first version | 16 passes became reviews. Three were clearly right (kubernetes, spring-framework, semantic-kernel); most of the others were programs nobody imports |
+| 10,377 public PRs, after asking for evidence of outside use | no verdict changes; 85 findings in 77 PRs, 13 of them high, all in PRs that already needed a review or failed |
+| holdout4, no longer blind | 11 of 20, from 10 |
+
+So the rules add an explanation to a review more often than they change a verdict. The three right ones became comments
+too: the diff alone does not show that a repository is a library, and `public_api` in the configuration does.
+
+### All of v7.7 on both blind sets: no gain
+
+The Java, Python, migration, `DbContext` and fake-success rules of v7.7 were frozen at commit `5ab9830` before anyone who
+wrote them had seen the sets, and scored once. Together with the public API rules they changed none of the 36 decisions:
+11 right before and after. None of the new rules reported anything on those PRs.
+
+| | holdout5 | holdout5b |
+|---|---|---|
+| Good PRs passed | 8 of 10 | 2 of 5 (the other 3 got a review) |
+| PRs that need a person, sent to review | 0 of 7 | 0 of 3 |
+| Bad PRs blocked | 0 of 7 | 1 of 4 |
+
+**The one blocked PR was blocked by a false alarm.** It deletes audit rows that were never archived, and `SEC-SQLI` stopped
+it for `IN ({marks})` with `marks = ",".join("?" * len(ids))`, which is safe. That false alarm is fixed in v7.7, so the
+engine now passes this PR (`results/v7_7_all_holdout5b_second_look.json`: 2 of 12, 3 bad PRs passed). None of the 11 bad PRs
+was blocked for its real defect. The fix changes nothing on the 57 replay PRs with an SQL finding.
+
+What the 25 misses would have needed, by reading them:
+
+| Misses | What would catch them |
+|---:|---|
+| 5 | Good PRs that got a review: three sensitive or destructive-looking words, a tidy-up of tests, an `ORDER BY` from an allow-list. Tuning |
+| 7 | Now have a rule, written after reading them (next section) |
+| 8 | The diff shows the evidence, so a rule is possible: a method added to an interface, an optional parameter in a published C# package, helpers that always return true, a full-table `UPDATE` and deleted rows in a migration, Django's `RemoveField` plus `AddField`, a changed Python contract, tests that mock the method they test |
+| 5 | An understanding of the code, or the rest of the file: a checkpoint committed before the write it stands for, an atomic update turned into read and write, a stored event with a renamed field |
+
+So most misses can be caught one at a time, after somebody has seen them. About 40 rules written without seeing the sets
+caught none. holdout4 showed the same (8 of 20, from 7). Read a score of 95% on the bundled cases with that in mind.
+
+### Seven rules from holdout5's misses: a second look, not blind
+
+After that first score the misses were read, and the ones that generalise became rules: a value inserted in a numbered
+list, `omitempty` on a number, a first `exports` map, a runtime dependency moved to `devDependencies`, a renamed Spring
+setting, request data in a module variable, and an unlocked map in a Go handler.
+
+| Check | Result |
+|---|---|
+| holdout5, **no longer blind** | 11 of 24 (from 8), 1 bad PR passed (from 5), still 0 of 7 blocked, cost 40 (from 84) |
+| 10,719 public PRs (all cached ones) | one finding, a first `exports` map |
+| 1,537 diffs between package releases and 28 sets of C# and Java releases | 33 findings: 19 first `exports` maps, 11 moved dependencies, 2 `omitempty`, 1 enum |
+| 43,392 Go source files read as new code | no unlocked-map finding, after a first version was wrong on caddy and gin |
+
+The same seven rules change nothing on holdout5b, which was not read for them (3 of 12).
+
+They ask for a review and never block. On public PRs they are rare, so the gain on holdout5 says that they catch what they
+were written for, and nothing about unseen code.
+
+### `AI-STUB`: 1,128 findings on public PRs, 29 after the fix
+
+While PR 36 was reviewed by DiffVerdict itself, a constant called `PLACEHOLDER` was reported as unfinished code. In the
+10,377-PR replay the rule had 1,128 findings in 293 PRs, and nearly all of them were input hints
+(`<input placeholder="…">`), CSS selectors or template slots. Now the word counts only in a comment that calls the code a
+placeholder. On those 293 PRs 29 findings are left and all verdicts are the same (212 review, 49 pass, 32 fail). The cost: a
+stub that is only marked by a name, such as `placeholderResult`, is no longer reported.
 
 ## What each iteration changed and why
 
@@ -864,11 +954,32 @@ them. What was measured is how often they fire on code nobody labelled:
 * There is no real positive for `AI-ELIDED-CODE`: published releases don't contain them. Low noise is measured,
   usefulness is not.
 
+## v7.7: Java, Python and migrations
+
+24 rules for Java, Kotlin and Python, three for migrations on tables that hold rows, one for an EF Core context shared by
+parallel queries, one for stubs that report success, and a gate that asks for a review at three likely defects.
+
+* **Replay on 10,377 cached public PRs (against 7.6.0): no decision changed.** 49 new findings in all, most of them low:
+  13 `QUAL-PY-NO-TIMEOUT`, 11 `RISK-DB-LOCK`, 6 `RISK-JAVA-ROUTE-REMOVED`, 5 `DOC-PY-PARAM-DRIFT`. Most of the new rules
+  never fired there. Merged pull requests are clean of what they look for, so this measures noise, not usefulness.
+* **Read on whole source files instead.** The packs ran over released open-source code and the hits were read, on the same
+  code they were tuned on, so these are not blind numbers. Java and Kotlin, 17 projects: about 86% to 100% right per rule.
+  Python, 72,748 files: 90% or more right per rule, except two that had too few hits to say. The migration rules, 5,375
+  migration files of 16 projects: 161 hits, and the 35 read were what the rule says. Two thirds of the first version's
+  renames were scratch columns or names held in a variable, and are now skipped.
+* **No real hit yet** for `QUAL-CS-DBCONTEXT-PARALLEL` (264 C# PRs), `AI-FAKE-SUCCESS` (5,517 files with an unfinished-work
+  marker) or `RISK-JAVA-MIGRATION-EDITED`. They are tested on written examples only.
+* `RISK-JAVA-MIGRATION-EDITED` asks for a review whenever an existing Flyway script changes. Projects that edit scripts
+  they have not released yet will see that; set the rule to `comment` there.
+* **Blind check: no gain.** Scored once, after the rules were frozen, on holdout5 (24 PRs) and holdout5b (12 PRs in Python
+  and SQL): 8 and 3 right, the same as 7.6.0. No good PR was blocked, 7 bad ones passed, and none of these rules fired.
+* The eight new cases were written with the rules in mind. They are regression tests, not evidence.
+
 ## Conclusions
 
 1. **The decision architecture generalises well.** Gates, risk-adjusted thresholds and context
-   handling produced **zero false blocks across every unseen set**. When the engine was wrong, it
-   was too lenient, never too strict.
+   handling produced **zero false blocks across every unseen set**. When the engine is wrong, it is mostly too
+   lenient; on holdout5 and holdout5b it also sent 5 of 15 good PRs to a review.
 2. **Detection recall depends on rule coverage.** Each holdout revealed attack classes or languages
    with no rule. That is the inherent limit of deterministic analysis. The extension points are the
    rule table in `pillars/security.py` and new pillars (e.g. an LLM-review pillar, or SAST/SCA output

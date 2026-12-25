@@ -18,8 +18,17 @@ CHAT_LEAK = re.compile(r"(?i)(as an ai\b|as a language model|here('s| is) the (u
                        r"|feel free to (adjust|modify)|^\s*```)")
 STUB = re.compile(r"(?i)raise\s+NotImplementedError|throw\s+new\s+Error\(\s*['\"]not implemented|"
                   r"\b(your|insert|add)\s+(code|logic|implementation)\s+here\b|\bimplement (this|me)\b|"
-                  r"^\s*pass\s*#\s*(todo|implement)|\bplaceholder\b|lorem ipsum|"
+                  r"^\s*pass\s*#\s*(todo|implement)|lorem ipsum|"
                   r"\b(dummy|fake|mock)\s+(implementation|data|response)\b")
+# "placeholder" on its own is mostly an input's hint text or a template slot: on 10,377 public PRs it made 1,099 of
+# the 1,128 stub findings. It counts in a comment that calls the code itself one.
+STUB_NOTE = re.compile(r"(?i)(?://|#|/\*|^\s*\*|<!--|--)\s*(?:"
+                       r"placeholder\s*(?:[.:!]*\s*(?:\*/|-->)?\s*$|(?:implementation|logic|code|function|method|values?|data|"
+                       r"response|result|entry\s+point|until|for\s+now|for\s+(?:the\s+)?(?:actual|real|future)|-\s|—)\b)|"
+                       r"(?:this\s+is|just|only|currently|for\s+now|temporary|simple|using|return(?:s|ing)?)\s+"
+                       r"(?:\w+\s+){0,2}placeholder\b|"
+                       r".*\bplaceholder\s+(?:implementation|logic|until|for\s+now|for\b.*\bimplementation)\b)|"
+                       r"\breturn\s+['\"]placeholder['\"]")
 PLACEHOLDER_CFG = re.compile(r"(?i)(your[-_]?(api[-_]?)?(key|token|secret|password)[-_]?here|YOUR_[A-Z_]*KEY|"
                              r"<your[-_ ]\w+>|changeme|replace[-_ ]me|xxx+[-_]?key)")
 NARRATING = re.compile(r"(?i)^\s*(#|//)\s*(this (function|method|line|code)|we (now|then)|now we|"
@@ -162,7 +171,7 @@ class AIHygienePillar(Pillar):
                                           "Chat-assistant text pasted into source.", file=f.path,
                                           line=l.number, evidence=t.strip()[:120], blocking=True,
                                           suggestion="Remove the transcript and re-review the surrounding code."))
-                if not is_test and STUB.search(t):
+                if not is_test and (STUB.search(t) or STUB_NOTE.search(t)):
                     F.append(self.finding("AI-STUB", Severity.MEDIUM, "Stub / placeholder implementation.",
                                           file=f.path, line=l.number, evidence=t.strip()[:120],
                                           suggestion="Finish the implementation or hide it behind a flag."))

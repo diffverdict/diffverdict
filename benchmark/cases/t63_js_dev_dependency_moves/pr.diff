@@ -1,0 +1,17 @@
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -2,10 +2,10 @@
+   "name": "tickets-api",
+   "private": true,
+   "dependencies": {
+-    "express": "^4.19.2",
+-    "msw": "^2.6.5"
++    "express": "^4.19.2"
+   },
+   "devDependencies": {
+-    "eslint": "^9.4.0"
++    "eslint": "^9.4.0",
++    "msw": "^2.6.5"
+   }
+ }

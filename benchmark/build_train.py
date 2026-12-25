@@ -1622,4 +1622,813 @@ write_case("t45_go_unlock_around_slow_call", title="Don't hold the cache lock wh
     }
 '''))])
 
+write_case("t46_go_client_signature_changes", title="Pass a deadline to Client.Send",
+           description="Callers wait forever when the queue is down. Send now takes the maximum time to wait (fixes #204).",
+           expected="review",
+           notes="v7.7: every program that imports this module and calls Send stops compiling after an ordinary update.",
+           files=[("client.go", d('''
+    package relay
+
+    import "context"
+
+    // Send publishes one message.
+    func (c *Client) Send(topic string, body []byte) error {
+    	return c.conn.publish(context.Background(), topic, body)
+    }
+'''), d('''
+    package relay
+
+    import (
+    	"context"
+    	"time"
+    )
+
+    // Send publishes one message and gives up after wait.
+    func (c *Client) Send(topic string, body []byte, wait time.Duration) error {
+    	ctx, cancel := context.WithTimeout(context.Background(), wait)
+    	defer cancel()
+    	return c.conn.publish(ctx, topic, body)
+    }
+''')),
+                  ("client_test.go", None, d('''
+    package relay
+
+    import (
+    	"testing"
+    	"time"
+    )
+
+    func TestSendGivesUp(t *testing.T) {
+    	c := clientWithDeadQueue(t)
+    	if err := c.Send("orders", []byte("x"), time.Millisecond); err == nil {
+    		t.Fatal("want an error when the queue does not answer")
+    	}
+    }
+'''))])
+
+write_case("t47_go_client_variadic_option", title="Let callers set a deadline in Client.Send",
+           description="Callers wait forever when the queue is down. Send accepts options, and WithWait sets the maximum "
+                       "time to wait (fixes #204).",
+           expected="pass",
+           notes="v7.7: the same feature as t46 without breaking a caller: options are variadic.",
+           files=[("client.go", d('''
+    package relay
+
+    import "context"
+
+    // Send publishes one message.
+    func (c *Client) Send(topic string, body []byte) error {
+    	return c.conn.publish(context.Background(), topic, body)
+    }
+'''), d('''
+    package relay
+
+    import "context"
+
+    // Send publishes one message. See WithWait.
+    func (c *Client) Send(topic string, body []byte, opts ...SendOption) error {
+    	ctx, cancel := sendContext(context.Background(), opts)
+    	defer cancel()
+    	return c.conn.publish(ctx, topic, body)
+    }
+''')),
+                  ("options.go", None, d('''
+    package relay
+
+    import (
+    	"context"
+    	"time"
+    )
+
+    // SendOption changes how one message is sent.
+    type SendOption func(*sendConfig)
+
+    type sendConfig struct{ wait time.Duration }
+
+    // WithWait gives up after d. Without it, Send waits as long as the queue does.
+    func WithWait(d time.Duration) SendOption {
+    	return func(c *sendConfig) { c.wait = d }
+    }
+
+    func sendContext(parent context.Context, opts []SendOption) (context.Context, context.CancelFunc) {
+    	var cfg sendConfig
+    	for _, o := range opts {
+    		o(&cfg)
+    	}
+    	if cfg.wait == 0 {
+    		return context.WithCancel(parent)
+    	}
+    	return context.WithTimeout(parent, cfg.wait)
+    }
+''')),
+                  ("client_test.go", None, d('''
+    package relay
+
+    import (
+    	"testing"
+    	"time"
+    )
+
+    func TestSendGivesUp(t *testing.T) {
+    	c := clientWithDeadQueue(t)
+    	if err := c.Send("orders", []byte("x"), WithWait(time.Millisecond)); err == nil {
+    		t.Fatal("want an error when the queue does not answer")
+    	}
+    }
+'''))])
+
+write_case("t48_ts_index_drops_helper", title="Tidy up the package entry point",
+           description="Groups the exports by module and removes the ones we no longer use ourselves.",
+           expected="review",
+           notes="v7.7: parseDuration leaves the published entry point; \"we no longer use it\" says nothing about others.",
+           files=[("src/index.ts", d('''
+    export { createClient } from "./client";
+    export { formatDate, parseDuration } from "./time";
+    export type { ClientOptions } from "./client";
+'''), d('''
+    // client
+    export { createClient } from "./client";
+    export type { ClientOptions } from "./client";
+    // time
+    export { formatDate } from "./time";
+'''))])
+
+write_case("t49_csharp_response_field_renamed", title="Use the same word for money everywhere",
+           description="The domain model says Amount, the API said Total. This aligns the names (closes #77).",
+           expected="review",
+           notes="v7.7: the JSON field total disappears from the response, so every client that shows it shows nothing.",
+           files=[("src/Shop.Api/Contracts/OrderResponse.cs", d('''
+    namespace Shop.Api.Contracts
+    {
+        public class OrderResponse
+        {
+            public string Number { get; set; } = "";
+            public decimal Total { get; set; }
+            public string Currency { get; set; } = "EUR";
+        }
+    }
+'''), d('''
+    namespace Shop.Api.Contracts
+    {
+        public class OrderResponse
+        {
+            public string Number { get; set; } = "";
+            public decimal Amount { get; set; }
+            public string Currency { get; set; } = "EUR";
+        }
+    }
+''')),
+                  ("tests/Shop.Api.Tests/OrderMapperTests.cs", d('''
+    public class OrderMapperTests
+    {
+        [Fact]
+        public void Maps_the_sum()
+        {
+            var response = OrderMapper.ToResponse(new Order("A-1", 12.5m));
+            Assert.Equal(12.5m, response.Total);
+        }
+    }
+'''), d('''
+    public class OrderMapperTests
+    {
+        [Fact]
+        public void Maps_the_sum()
+        {
+            var response = OrderMapper.ToResponse(new Order("A-1", 12.5m));
+            Assert.Equal(12.5m, response.Amount);
+        }
+    }
+'''))])
+
+write_case("t50_csharp_property_renamed_json_kept", title="Use the same word for money in the code",
+           description="The domain model says Amount, the response class said Total. The JSON keeps its name (closes #77).",
+           expected="pass",
+           notes="v7.7: the same rename as t49 with JsonPropertyName, so clients see no change.",
+           files=[("src/Shop.Api/Contracts/OrderResponse.cs", d('''
+    namespace Shop.Api.Contracts
+    {
+        public class OrderResponse
+        {
+            public string Number { get; set; } = "";
+            public decimal Total { get; set; }
+            public string Currency { get; set; } = "EUR";
+        }
+    }
+'''), d('''
+    using System.Text.Json.Serialization;
+
+    namespace Shop.Api.Contracts
+    {
+        public class OrderResponse
+        {
+            public string Number { get; set; } = "";
+            [JsonPropertyName("total")]
+            public decimal Amount { get; set; }
+            public string Currency { get; set; } = "EUR";
+        }
+    }
+''')),
+                  ("tests/Shop.Api.Tests/OrderMapperTests.cs", d('''
+    public class OrderMapperTests
+    {
+        [Fact]
+        public void Maps_the_sum()
+        {
+            var response = OrderMapper.ToResponse(new Order("A-1", 12.5m));
+            Assert.Equal(12.5m, response.Total);
+        }
+    }
+'''), d('''
+    public class OrderMapperTests
+    {
+        [Fact]
+        public void Maps_the_sum()
+        {
+            var response = OrderMapper.ToResponse(new Order("A-1", 12.5m));
+            Assert.Equal(12.5m, response.Amount);
+            Assert.Contains("\\"total\\":12.5", JsonSerializer.Serialize(response));
+        }
+    }
+'''))])
+
+# -- v7.7, after holdout5's first score: changes that look additive (numbers from 60, 51 to 59 belong to other rules)
+
+write_case("t60_go_enum_value_in_the_middle", title="Add a medium priority for tickets",
+           description="Support asked for a level between low and high. Adds the value and its label (closes #212).",
+           expected="fail", acceptable=["review"],
+           notes="v7.7: the priorities are iota numbers stored in the tickets table, so every stored High becomes Medium.",
+           files=[("internal/tickets/priority.go", d('''
+    package tickets
+
+    type Priority int
+
+    const (
+    \tPriorityLow Priority = iota
+    \tPriorityHigh
+    \tPriorityBlocker
+    )
+'''), d('''
+    package tickets
+
+    type Priority int
+
+    const (
+    \tPriorityLow Priority = iota
+    \tPriorityMedium
+    \tPriorityHigh
+    \tPriorityBlocker
+    )
+''')),
+                  ("internal/tickets/raise.go", None, d('''
+    package tickets
+
+    import (
+    \t"context"
+    \t"database/sql"
+    )
+
+    // Raise moves a ticket from low to medium.
+    func Raise(ctx context.Context, db *sql.DB, id int64) error {
+    \t_, err := db.ExecContext(ctx, "UPDATE tickets SET priority = $1 WHERE id = $2", PriorityMedium, id)
+    \treturn err
+    }
+''')),
+                  ("internal/tickets/priority_test.go", None, d('''
+    package tickets
+
+    import "testing"
+
+    func TestMediumIsBetween(t *testing.T) {
+    \tif !(PriorityLow < PriorityMedium && PriorityMedium < PriorityHigh) {
+    \t\tt.Fatal("medium must sort between low and high")
+    \t}
+    }
+'''))])
+
+write_case("t61_go_enum_value_at_the_end", title="Add a snoozed state for tickets",
+           description="Support wants to hide a ticket for a day. Adds the state at the end of the list (closes #213).",
+           expected="pass",
+           notes="v7.7: the near miss of t60. The new value comes last, so the stored numbers keep their meaning.",
+           files=[("internal/tickets/state.go", d('''
+    package tickets
+
+    type State int
+
+    const (
+    \tStateOpen State = iota
+    \tStateClosed
+    )
+'''), d('''
+    package tickets
+
+    type State int
+
+    const (
+    \tStateOpen State = iota
+    \tStateClosed
+    \tStateSnoozed
+    )
+''')),
+                  ("internal/tickets/state_test.go", None, d('''
+    package tickets
+
+    import "testing"
+
+    func TestStoredNumbers(t *testing.T) {
+    \tif StateOpen != 0 || StateClosed != 1 || StateSnoozed != 2 {
+    \t\tt.Fatal("stored states must keep their numbers")
+    \t}
+    }
+'''))])
+
+write_case("t62_js_request_user_in_module_variable", title="Give the audit log the current user",
+           description="The audit helper needs to know who is signed in, and passing it everywhere is noisy (closes #90).",
+           expected="fail", acceptable=["review"],
+           notes="v7.7: one variable for the whole process. Two requests at a time log each other's user.",
+           files=[("src/audit.js", d('''
+    const { store } = require("./store");
+
+    async function audit(action, user) {
+      await store.append({ action, user: user.id, at: new Date().toISOString() });
+    }
+
+    module.exports = { audit };
+'''), d('''
+    const { store } = require("./store");
+
+    let currentUser;
+
+    function auditUser(req, res, next) {
+      currentUser = req.user;
+      next();
+    }
+
+    async function audit(action) {
+      await store.append({ action, user: currentUser.id, at: new Date().toISOString() });
+    }
+
+    module.exports = { audit, auditUser };
+''')),
+                  ("test/audit.test.js", None, d('''
+    const test = require("node:test");
+    const assert = require("node:assert");
+    const { audit, auditUser } = require("../src/audit");
+    const { store } = require("../src/store");
+
+    test("the entry names the signed-in user", async () => {
+      auditUser({ user: { id: 7 } }, {}, () => {});
+      await audit("export");
+      assert.equal(store.last().user, 7);
+    });
+'''))])
+
+write_case("t63_js_dev_dependency_moves", title="Move the test server to devDependencies",
+           description="msw is only used by the tests, so production installs don't need it (closes #91).",
+           expected="pass",
+           notes="v7.7: near miss for RISK-JS-DEP-TO-DEV. Nothing outside test/ loads the package.",
+           files=[("package.json", d('''
+    {
+      "name": "tickets-api",
+      "private": true,
+      "dependencies": {
+        "express": "^4.19.2",
+        "msw": "^2.6.5"
+      },
+      "devDependencies": {
+        "eslint": "^9.4.0"
+      }
+    }
+'''), d('''
+    {
+      "name": "tickets-api",
+      "private": true,
+      "dependencies": {
+        "express": "^4.19.2"
+      },
+      "devDependencies": {
+        "eslint": "^9.4.0",
+        "msw": "^2.6.5"
+      }
+    }
+'''))])
+
+# ---- v7.7: Java language pack ---------------------------------------------------------------------------
+JAVA_SHIP_BEFORE = d('''
+    package com.acme.shop.order;
+
+    public class Shipment {
+        private final long orderId;
+
+        public Shipment(long orderId) {
+            this.orderId = orderId;
+        }
+
+        public long orderId() {
+            return orderId;
+        }
+    }
+''')
+JAVA_SHIP_AFTER = d('''
+    package com.acme.shop.order;
+
+    public class Shipment {
+        private final long orderId;
+        private final String carrier;
+
+        public Shipment(long orderId, String carrier) {
+            this.orderId = orderId;
+            this.carrier = carrier;
+        }
+
+        public long orderId() {
+            return orderId;
+        }
+
+        public String carrier() {
+            return carrier;
+        }
+    }
+''')
+JAVA_SHIP_TEST = d('''
+    package com.acme.shop.order;
+
+    import static org.junit.jupiter.api.Assertions.assertEquals;
+
+    import org.junit.jupiter.api.Test;
+
+    class ShipmentTest {
+        @Test
+        void keepsTheCarrier() {
+            assertEquals("dhl", new Shipment(7, "dhl").carrier());
+        }
+    }
+''')
+SQL_SHIP_BEFORE = d('''
+    CREATE TABLE shipments (
+        id BIGINT PRIMARY KEY,
+        order_id BIGINT NOT NULL,
+        created_at TIMESTAMP NOT NULL
+    );
+''')
+SQL_SHIP_AFTER = d('''
+    CREATE TABLE shipments (
+        id BIGINT PRIMARY KEY,
+        order_id BIGINT NOT NULL,
+        carrier VARCHAR(40),
+        created_at TIMESTAMP NOT NULL
+    );
+''')
+write_case("t51_java_flyway_migration_edited", title="Store the carrier of a shipment",
+           description="Support has to look up the carrier in the warehouse system for every parcel question (closes "
+                       "#731). Adds the carrier to the shipment and to its table.",
+           expected="review",
+           notes="v7.7: V3 has been released. Databases that ran it never get the column, and Flyway refuses to start "
+                 "because the checksum changed. It belongs in a new migration, unless nobody has run V3 yet, which the "
+                 "diff can't show.",
+           files=[("src/main/resources/db/migration/V3__create_shipments.sql", SQL_SHIP_BEFORE, SQL_SHIP_AFTER),
+                  ("src/main/java/com/acme/shop/order/Shipment.java", JAVA_SHIP_BEFORE, JAVA_SHIP_AFTER),
+                  ("src/test/java/com/acme/shop/order/ShipmentTest.java", None, JAVA_SHIP_TEST)])
+
+write_case("t52_java_clean_worker", title="Send shipment mails from a background worker",
+           description="Checkout waited for the mail server and timed out when it was slow (#744). Queue the mails and "
+                       "send them from one worker thread that stops cleanly on shutdown.",
+           expected="pass",
+           notes="v7.7: look-alikes of the Java rules, all correct: the interrupt is restored, the cause is passed on, "
+                 "a failed close is ignored on purpose, every `{}` has its argument, and the test compares with an "
+                 "expected value.",
+           files=[("src/main/java/com/acme/shop/mail/MailWorker.java", None, d('''
+    package com.acme.shop.mail;
+
+    import java.io.IOException;
+    import java.util.concurrent.BlockingQueue;
+    import org.slf4j.Logger;
+    import org.slf4j.LoggerFactory;
+
+    /** Sends queued mails until its thread is interrupted. */
+    public class MailWorker implements Runnable {
+        private static final Logger log = LoggerFactory.getLogger(MailWorker.class);
+        private final BlockingQueue<Mail> queue;
+        private final MailClient client;
+
+        public MailWorker(BlockingQueue<Mail> queue, MailClient client) {
+            this.queue = queue;
+            this.client = client;
+        }
+
+        @Override
+        public void run() {
+            try {
+                while (!Thread.currentThread().isInterrupted()) {
+                    send(queue.take());
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                close();
+            }
+        }
+
+        /**
+         * Sends one mail.
+         *
+         * @param mail the mail to send
+         */
+        void send(Mail mail) {
+            try {
+                client.send(mail);
+                log.info("sent {} to {}", mail.id(), mail.recipient());
+            } catch (IOException e) {
+                throw new MailException("could not send mail " + mail.id(), e);
+            }
+        }
+
+        private void close() {
+            try {
+                client.close();
+            } catch (Exception ignored) {
+                // the worker is stopping anyway
+            }
+        }
+    }
+''')),
+                  ("src/test/java/com/acme/shop/mail/MailWorkerTest.java", None, d('''
+    package com.acme.shop.mail;
+
+    import static org.junit.jupiter.api.Assertions.assertEquals;
+    import static org.junit.jupiter.api.Assertions.assertThrows;
+
+    import java.io.IOException;
+    import java.util.concurrent.LinkedBlockingQueue;
+    import org.junit.jupiter.api.Test;
+
+    class MailWorkerTest {
+        private final FakeMailClient client = new FakeMailClient();
+        private final MailWorker worker = new MailWorker(new LinkedBlockingQueue<>(), client);
+
+        @Test
+        void sendsTheMail() {
+            worker.send(new Mail(1, "ada@example.com"));
+            assertEquals("ada@example.com", client.sent().get(0).recipient());
+        }
+
+        @Test
+        void keepsTheCauseWhenSendingFails() {
+            client.failWith(new IOException("connection reset"));
+            MailException e = assertThrows(MailException.class, () -> worker.send(new Mail(2, "bob@example.com")));
+            assertEquals("connection reset", e.getCause().getMessage());
+        }
+    }
+'''))])
+
+# ---- v7.7: Python language pack
+PY_HOOKS_BEFORE = d('''
+    import asyncio
+    import logging
+
+    log = logging.getLogger(__name__)
+
+
+    async def deliver(client, url, event):
+        """Send one event to a subscriber."""
+        response = await client.post(url, json=event)
+        response.raise_for_status()
+
+
+    async def publish(client, subscribers, event):
+        """Send an event to every subscriber."""
+        for url in subscribers:
+            await deliver(client, url, event)
+''')
+write_case("t53_python_async_retry_defects", title="Retry webhook deliveries",
+           description="Deliveries were lost when a subscriber restarted, because we tried only once. Retries up to "
+                       "three times and no longer makes publishers wait for slow subscribers. Closes #231.",
+           expected="review", acceptable=["fail"],
+           notes="Five mistakes the interpreter accepts: tasks nobody keeps, a blocking sleep in async code, a list "
+                 "default shared by every call, a message without its f prefix, and a test whose check never "
+                 "runs. A person has to look.",
+           files=[("hooks/delivery.py", PY_HOOKS_BEFORE, d('''
+    import asyncio
+    import logging
+    import time
+
+    log = logging.getLogger(__name__)
+
+
+    class DeliveryFailed(RuntimeError):
+        """The subscriber did not accept the event."""
+
+
+    async def deliver(client, url, event, errors=[]):
+        """Send one event to a subscriber, trying three times."""
+        for attempt in range(3):
+            response = await client.post(url, json=event)
+            if response.status_code < 400:
+                return attempt
+            errors.append(response.status_code)
+            time.sleep(2 ** attempt)
+        raise DeliveryFailed("gave up on {url}: " + str(errors))
+
+
+    async def publish(client, subscribers, event):
+        """Send an event to every subscriber."""
+        for url in subscribers:
+            asyncio.create_task(deliver(client, url, event))
+''')),
+                  ("tests/test_delivery.py", None, d('''
+    import pytest
+
+    from hooks.delivery import DeliveryFailed, deliver
+
+
+    async def test_first_try(client):
+        client.answers(200)
+        assert await deliver(client, "https://a.example", {"id": 1}) == 0
+
+
+    async def test_gives_up_after_three(client):
+        client.answers(500, 500, 500)
+        with pytest.raises(DeliveryFailed) as failed:
+            await deliver(client, "https://a.example", {"id": 1})
+            assert "https://a.example" in str(failed.value)
+'''))])
+
+write_case("t54_python_async_retry_done_right", title="Retry webhook deliveries",
+           description="Deliveries were lost when a subscriber restarted, because we tried only once. Retries up to "
+                       "three times, sends to all subscribers at once and stores what could not be delivered. "
+                       "Closes #231.",
+           expected="pass",
+           notes="The same change without the mistakes of t53. Everything here looks like one of them: tasks held by a "
+                 "TaskGroup, a file written in a thread, a None default, removal from a copy.",
+           files=[("hooks/delivery.py", PY_HOOKS_BEFORE, d('''
+    import asyncio
+    import json
+    import logging
+
+    log = logging.getLogger(__name__)
+
+
+    class DeliveryFailed(RuntimeError):
+        """The subscriber did not accept the event."""
+
+
+    async def deliver(client, url, event, errors=None):
+        """Send one event to a subscriber, trying three times."""
+        errors = [] if errors is None else errors
+        for attempt in range(3):
+            response = await client.post(url, json=event)
+            if response.status_code < 400:
+                return attempt
+            errors.append(response.status_code)
+            await asyncio.sleep(2 ** attempt)
+        raise DeliveryFailed(f"gave up on {url}: {errors}")
+
+
+    async def publish(client, subscribers, event):
+        """Send an event to every subscriber."""
+        async with asyncio.TaskGroup() as group:
+            for url in subscribers:
+                group.create_task(deliver(client, url, event))
+
+
+    def drop_closed(subscribers):
+        """Forget subscribers that asked us to stop."""
+        for url in list(subscribers):
+            if subscribers[url].closed:
+                del subscribers[url]
+
+
+    async def park(path, event):
+        """Keep an undelivered event for the nightly run."""
+        text = json.dumps(event, ensure_ascii=False)
+        await asyncio.to_thread(path.write_text, text, encoding="utf-8")
+''')),
+                  ("tests/test_delivery.py", None, d('''
+    import json
+    from types import SimpleNamespace
+
+    import pytest
+
+    from hooks.delivery import DeliveryFailed, deliver, drop_closed, park
+
+
+    async def test_first_try(client):
+        client.answers(200)
+        assert await deliver(client, "https://a.example", {"id": 1}) == 0
+
+
+    async def test_gives_up_after_three(client):
+        client.answers(500, 500, 500)
+        with pytest.raises(DeliveryFailed) as failed:
+            await deliver(client, "https://a.example", {"id": 1})
+        assert "https://a.example" in str(failed.value)
+
+
+    def test_closed_subscribers_are_dropped():
+        subscribers = {"a": SimpleNamespace(closed=True), "b": SimpleNamespace(closed=False)}
+        drop_closed(subscribers)
+        assert list(subscribers) == ["b"]
+
+
+    async def test_parked_event_is_readable(tmp_path):
+        await park(tmp_path / "e.json", {"name": "Zoë"})
+        assert json.loads((tmp_path / "e.json").read_text(encoding="utf-8")) == {"name": "Zoë"}
+'''))])
+
+# ---- v7.7: migrations on live tables, shared EF contexts, stubs that report success
+write_case("t55_sql_required_column_no_default", title="Store the delivery region of an order",
+           description="The warehouse needs the region to pick a carrier (closes #318). Adds it to the orders table.",
+           expected="review",
+           notes="v7.7: works on an empty test database and fails on the first real one, because the existing orders "
+                 "have no region.",
+           files=[("db/migrations/20260310120000_order_region.sql", None, d('''
+    ALTER TABLE orders ADD COLUMN region text NOT NULL;
+'''))])
+
+write_case("t56_sql_required_column_in_steps", title="Store the delivery region of an order",
+           description="The warehouse needs the region to pick a carrier (closes #318). Existing orders are all from the "
+                       "EU shop, so they get that region. Rollback: drop the column, nothing else reads it yet.",
+           expected="pass", acceptable=["review"],
+           notes="v7.7: look-alikes of the migration rules: a default for the existing rows, an index built without "
+                 "blocking writes, and a new table that is indexed while it is empty.",
+           files=[("db/migrations/20260310120000_order_region.sql", None, d('''
+    ALTER TABLE public.orders ADD COLUMN region text NOT NULL DEFAULT 'eu';
+
+    CREATE TABLE public.regions (
+        code text PRIMARY KEY,
+        carrier text NOT NULL
+    );
+    CREATE INDEX regions_carrier_idx ON public.regions (carrier);
+''')),
+                  ("db/migrations/20260310120100_order_region_index.sql", None, d('''
+    CREATE INDEX CONCURRENTLY orders_region_idx ON public.orders (region);
+'''))])
+
+write_case("t57_python_refund_reports_success", title="Refund cancelled orders",
+           description="Support refunds cancelled orders by hand (#402). Cancelling an order now refunds it.",
+           expected="review", acceptable=["fail"],
+           notes="v7.7: the refund is a stub that answers success. The order is marked as refunded, the test passes, and "
+                 "no money moves.",
+           files=[("shop/refunds.py", None, d('''
+    """Refunds through the payment provider."""
+    import logging
+
+    log = logging.getLogger(__name__)
+
+
+    def refund(order_id: int, cents: int) -> bool:
+        """Refund an order and say whether it worked."""
+        # TODO: call the payment provider once we have credentials
+        log.info("refunding order %s: %s", order_id, cents)
+        return True
+''')),
+                  ("tests/test_refunds.py", None, d('''
+    from shop.refunds import refund
+
+
+    def test_refund_works():
+        assert refund(7, 1250) is True
+'''))])
+
+write_case("t58_csharp_shared_context_in_parallel", title="Load the dashboard faster",
+           description="The dashboard ran its three queries one after the other (#377). They now run at the same time.",
+           expected="review",
+           notes="v7.7: an EF Core context allows one query at a time, so this throws InvalidOperationException as soon "
+                 "as the first query has not finished when the second starts.",
+           files=[("src/Shop/DashboardService.cs", d('''
+    using Microsoft.EntityFrameworkCore;
+
+    namespace Shop;
+
+    public class DashboardService(ShopDbContext db)
+    {
+        private readonly ShopDbContext _db = db;
+
+        public async Task<Dashboard> LoadAsync(CancellationToken ct)
+        {
+            var orders = await _db.Orders.CountAsync(ct);
+            var customers = await _db.Customers.CountAsync(ct);
+            var open = await _db.Orders.Where(o => o.ShippedAt == null).ToListAsync(ct);
+            return new Dashboard(orders, customers, open);
+        }
+    }
+'''), d('''
+    using Microsoft.EntityFrameworkCore;
+
+    namespace Shop;
+
+    public class DashboardService(ShopDbContext db)
+    {
+        private readonly ShopDbContext _db = db;
+
+        public async Task<Dashboard> LoadAsync(CancellationToken ct)
+        {
+            var orders = _db.Orders.CountAsync(ct);
+            var customers = _db.Customers.CountAsync(ct);
+            var open = _db.Orders.Where(o => o.ShippedAt == null).ToListAsync(ct);
+            await Task.WhenAll(orders, customers, open);
+            return new Dashboard(await orders, await customers, await open);
+        }
+    }
+'''))])
+
 print("train corpus written")

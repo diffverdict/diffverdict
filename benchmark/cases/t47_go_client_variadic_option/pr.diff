@@ -1,0 +1,66 @@
+diff --git a/client.go b/client.go
+--- a/client.go
++++ b/client.go
+@@ -2,7 +2,9 @@
+ 
+ import "context"
+ 
+-// Send publishes one message.
+-func (c *Client) Send(topic string, body []byte) error {
+-	return c.conn.publish(context.Background(), topic, body)
++// Send publishes one message. See WithWait.
++func (c *Client) Send(topic string, body []byte, opts ...SendOption) error {
++	ctx, cancel := sendContext(context.Background(), opts)
++	defer cancel()
++	return c.conn.publish(ctx, topic, body)
+ }
+diff --git a/options.go b/options.go
+new file mode 100644
+--- /dev/null
++++ b/options.go
+@@ -0,0 +1,27 @@
++package relay
++
++import (
++	"context"
++	"time"
++)
++
++// SendOption changes how one message is sent.
++type SendOption func(*sendConfig)
++
++type sendConfig struct{ wait time.Duration }
++
++// WithWait gives up after d. Without it, Send waits as long as the queue does.
++func WithWait(d time.Duration) SendOption {
++	return func(c *sendConfig) { c.wait = d }
++}
++
++func sendContext(parent context.Context, opts []SendOption) (context.Context, context.CancelFunc) {
++	var cfg sendConfig
++	for _, o := range opts {
++		o(&cfg)
++	}
++	if cfg.wait == 0 {
++		return context.WithCancel(parent)
++	}
++	return context.WithTimeout(parent, cfg.wait)
++}
+diff --git a/client_test.go b/client_test.go
+new file mode 100644
+--- /dev/null
++++ b/client_test.go
+@@ -0,0 +1,13 @@
++package relay
++
++import (
++	"testing"
++	"time"
++)
++
++func TestSendGivesUp(t *testing.T) {
++	c := clientWithDeadQueue(t)
++	if err := c.Send("orders", []byte("x"), WithWait(time.Millisecond)); err == nil {
++		t.Fatal("want an error when the queue does not answer")
++	}
++}

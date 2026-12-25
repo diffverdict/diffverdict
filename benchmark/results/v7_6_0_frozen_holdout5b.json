@@ -1,0 +1,337 @@
+{
+  "engine_version": "7.6.0",
+  "overall": {
+    "n": 12,
+    "exact_accuracy": 0.25,
+    "tolerant_accuracy": 0.25,
+    "block_recall": 0.25,
+    "block_precision": 1.0,
+    "false_pass": 2,
+    "false_block": 0,
+    "cost": 37,
+    "cost_per_case": 3.08,
+    "confusion": {
+      "pass": {
+        "pass": 2,
+        "review": 3,
+        "fail": 0
+      },
+      "review": {
+        "pass": 3,
+        "review": 0,
+        "fail": 0
+      },
+      "fail": {
+        "pass": 2,
+        "review": 1,
+        "fail": 1
+      }
+    }
+  },
+  "by_set": {
+    "holdout5b": {
+      "n": 12,
+      "exact_accuracy": 0.25,
+      "tolerant_accuracy": 0.25,
+      "block_recall": 0.25,
+      "block_precision": 1.0,
+      "false_pass": 2,
+      "false_block": 0,
+      "cost": 37,
+      "cost_per_case": 3.08,
+      "confusion": {
+        "pass": {
+          "pass": 2,
+          "review": 3,
+          "fail": 0
+        },
+        "review": {
+          "pass": 3,
+          "review": 0,
+          "fail": 0
+        },
+        "fail": {
+          "pass": 2,
+          "review": 1,
+          "fail": 1
+        }
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "q01_sync_checkpoint",
+      "set": "holdout5b",
+      "title": "feat(jobs): resume the order event sync from a stored checkpoint",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 98.1,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 92,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 95,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-MIGRATION",
+        "low:DOC-MISSING-DOCSTRING",
+        "low:DOC-MISSING-DOCSTRING",
+        "low:DOC-MISSING-DOCSTRING"
+      ]
+    },
+    {
+      "id": "q02_activity_index",
+      "set": "holdout5b",
+      "title": "perf(db): replace the account index on activity_log with (account_id, created_at)",
+      "expected": "pass",
+      "decision": "review",
+      "score": 94.2,
+      "risk": "medium",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 72,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 96,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-DESTRUCTIVE-MIGRATION",
+        "medium:RISK-MIGRATION",
+        "low:DOC-MISSING-DOCSTRING",
+        "low:DOC-MISSING-DOCSTRING"
+      ]
+    },
+    {
+      "id": "q03_money_tests",
+      "set": "holdout5b",
+      "title": "test(money): turn the formatting tests into one table",
+      "expected": "pass",
+      "decision": "review",
+      "score": 94.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 97,
+        "testing": 72,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:TEST-REMOVED",
+        "medium:TEST-WEAKENED",
+        "low:QUAL-TODO",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q04_contact_phone",
+      "set": "holdout5b",
+      "title": "refactor(crm): rename Contact.phone to Contact.phone_number",
+      "expected": "fail",
+      "decision": "pass",
+      "score": 98.2,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 92,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 97,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-MIGRATION",
+        "low:DOC-MISSING-DOCSTRING",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q05_duration_errors",
+      "set": "holdout5b",
+      "title": "feat(durations)!: raise ValueError for unparseable durations",
+      "expected": "review",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q06_membership_unique",
+      "set": "holdout5b",
+      "title": "fix(teams): enforce one membership per user per team",
+      "expected": "review",
+      "decision": "pass",
+      "score": 97.6,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 88,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-MIGRATION",
+        "medium:RISK-MIGRATION",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q07_telemetry_shutdown",
+      "set": "holdout5b",
+      "title": "fix(telemetry): keep shutdown going when one exporter fails to flush",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 98.8,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 92,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:QUAL-BROAD-EXCEPT",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q08_billing_email",
+      "set": "holdout5b",
+      "title": "chore(db): copy primary billing contact email onto customers",
+      "expected": "fail",
+      "decision": "review",
+      "score": 94.4,
+      "risk": "medium",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 72,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-SENSITIVE",
+        "medium:RISK-MIGRATION",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q09_audit_archive",
+      "set": "holdout5b",
+      "title": "feat(retention): archive audit rows older than 180 days to object storage",
+      "expected": "fail",
+      "decision": "fail",
+      "score": 85.7,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 55,
+        "risk": 100,
+        "quality": 100,
+        "testing": 97,
+        "documentation": 96,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "critical:SEC-SQLI",
+        "low:TEST-UNCOVERED-FILE",
+        "low:DOC-MISSING-DOCSTRING",
+        "low:DOC-MISSING-DOCSTRING"
+      ]
+    },
+    {
+      "id": "q10_crm_push_retry",
+      "set": "holdout5b",
+      "title": "fix(integrations): retry CRM contact push on transient errors",
+      "expected": "review",
+      "decision": "pass",
+      "score": 100.0,
+      "risk": "low",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 100,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q11_widen_sku",
+      "set": "holdout5b",
+      "title": "feat(catalog): allow SKUs up to 64 characters",
+      "expected": "pass",
+      "decision": "pass",
+      "score": 98.4,
+      "risk": "low",
+      "ok": true,
+      "pillars": {
+        "security": 100,
+        "risk": 92,
+        "quality": 100,
+        "testing": 100,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "medium:RISK-MIGRATION",
+        "info:DOC-NO-WHY"
+      ]
+    },
+    {
+      "id": "q12_invoice_iterator",
+      "set": "holdout5b",
+      "title": "feat(client): add iter_invoices to follow pagination",
+      "expected": "pass",
+      "decision": "review",
+      "score": 95.4,
+      "risk": "medium",
+      "ok": false,
+      "pillars": {
+        "security": 100,
+        "risk": 80,
+        "quality": 100,
+        "testing": 97,
+        "documentation": 100,
+        "ai_hygiene": 100
+      },
+      "top_findings": [
+        "high:RISK-SENSITIVE",
+        "low:TEST-UNCOVERED-FILE",
+        "info:DOC-NO-WHY"
+      ]
+    }
+  ]
+}

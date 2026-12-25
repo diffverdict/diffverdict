@@ -1,0 +1,23 @@
+diff --git a/internal/tickets/state.go b/internal/tickets/state.go
+--- a/internal/tickets/state.go
++++ b/internal/tickets/state.go
+@@ -5,4 +5,5 @@
+ const (
+ 	StateOpen State = iota
+ 	StateClosed
++	StateSnoozed
+ )
+diff --git a/internal/tickets/state_test.go b/internal/tickets/state_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/tickets/state_test.go
+@@ -0,0 +1,9 @@
++package tickets
++
++import "testing"
++
++func TestStoredNumbers(t *testing.T) {
++	if StateOpen != 0 || StateClosed != 1 || StateSnoozed != 2 {
++		t.Fatal("stored states must keep their numbers")
++	}
++}

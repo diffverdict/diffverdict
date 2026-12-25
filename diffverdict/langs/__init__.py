@@ -48,6 +48,7 @@ class FileView:
     is_test: bool
     pr: PullRequest
     moved_text: set[str] = field(default_factory=set)
+    config: dict = field(default_factory=dict)     # the pillar's section of diffverdict.toml
 
     @cached_property
     def hunks(self) -> list[list[CodeLine]]:
@@ -145,8 +146,16 @@ class LangRule:
 
 
 def _rules() -> list[LangRule]:
-    from . import csharp, go, javascript
-    return [*csharp.RULES, *go.RULES, *javascript.RULES]
+    from . import api, compat, csharp, go, java, javascript, migrations, python, stubs
+    return [*api.RULES, *compat.RULES, *csharp.RULES, *go.RULES, *java.RULES, *javascript.RULES,
+            *migrations.RULES, *python.RULES, *stubs.RULES]
+
+
+def likely_defects(found: list[Finding]) -> list[Finding]:
+    """The language-pack findings that say "this is probably a bug" (medium), leaving out what only describes the
+    change, such as its size, its nesting or a dropped route."""
+    ids = {r.id for r in _rules() if r.pillar in ("quality", "testing") and r.confidence != "low"}
+    return [f for f in found if f.rule in ids and f.severity == Severity.MEDIUM]
 
 
 def findings(pillar, pr: PullRequest) -> list[Finding]:
@@ -161,7 +170,7 @@ def findings(pillar, pr: PullRequest) -> list[Finding]:
             continue
         if moved is None:
             moved = ctx.moved_lines(pr.files)
-        view = FileView(f, lang, ctx.is_test(f.path), pr, moved)
+        view = FileView(f, lang, ctx.is_test(f.path), pr, moved, pillar.config)
         for r in mine:
             if r.where != "any" and (r.where == "tests") != view.is_test:
                 continue

@@ -1,0 +1,89 @@
+diff --git a/src/main/java/com/acme/shop/mail/MailWorker.java b/src/main/java/com/acme/shop/mail/MailWorker.java
+new file mode 100644
+--- /dev/null
++++ b/src/main/java/com/acme/shop/mail/MailWorker.java
+@@ -0,0 +1,53 @@
++package com.acme.shop.mail;
++
++import java.io.IOException;
++import java.util.concurrent.BlockingQueue;
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
++
++/** Sends queued mails until its thread is interrupted. */
++public class MailWorker implements Runnable {
++    private static final Logger log = LoggerFactory.getLogger(MailWorker.class);
++    private final BlockingQueue<Mail> queue;
++    private final MailClient client;
++
++    public MailWorker(BlockingQueue<Mail> queue, MailClient client) {
++        this.queue = queue;
++        this.client = client;
++    }
++
++    @Override
++    public void run() {
++        try {
++            while (!Thread.currentThread().isInterrupted()) {
++                send(queue.take());
++            }
++        } catch (InterruptedException e) {
++            Thread.currentThread().interrupt();
++        } finally {
++            close();
++        }
++    }
++
++    /**
++     * Sends one mail.
++     *
++     * @param mail the mail to send
++     */
++    void send(Mail mail) {
++        try {
++            client.send(mail);
++            log.info("sent {} to {}", mail.id(), mail.recipient());
++        } catch (IOException e) {
++            throw new MailException("could not send mail " + mail.id(), e);
++        }
++    }
++
++    private void close() {
++        try {
++            client.close();
++        } catch (Exception ignored) {
++            // the worker is stopping anyway
++        }
++    }
++}
+diff --git a/src/test/java/com/acme/shop/mail/MailWorkerTest.java b/src/test/java/com/acme/shop/mail/MailWorkerTest.java
+new file mode 100644
+--- /dev/null
++++ b/src/test/java/com/acme/shop/mail/MailWorkerTest.java
+@@ -0,0 +1,26 @@
++package com.acme.shop.mail;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++import static org.junit.jupiter.api.Assertions.assertThrows;
++
++import java.io.IOException;
++import java.util.concurrent.LinkedBlockingQueue;
++import org.junit.jupiter.api.Test;
++
++class MailWorkerTest {
++    private final FakeMailClient client = new FakeMailClient();
++    private final MailWorker worker = new MailWorker(new LinkedBlockingQueue<>(), client);
++
++    @Test
++    void sendsTheMail() {
++        worker.send(new Mail(1, "ada@example.com"));
++        assertEquals("ada@example.com", client.sent().get(0).recipient());
++    }
++
++    @Test
++    void keepsTheCauseWhenSendingFails() {
++        client.failWith(new IOException("connection reset"));
++        MailException e = assertThrows(MailException.class, () -> worker.send(new Mail(2, "bob@example.com")));
++        assertEquals("connection reset", e.getCause().getMessage());
++    }
++}

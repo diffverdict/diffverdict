@@ -1,0 +1,42 @@
+diff --git a/internal/tickets/priority.go b/internal/tickets/priority.go
+--- a/internal/tickets/priority.go
++++ b/internal/tickets/priority.go
+@@ -4,6 +4,7 @@
+ 
+ const (
+ 	PriorityLow Priority = iota
++	PriorityMedium
+ 	PriorityHigh
+ 	PriorityBlocker
+ )
+diff --git a/internal/tickets/raise.go b/internal/tickets/raise.go
+new file mode 100644
+--- /dev/null
++++ b/internal/tickets/raise.go
+@@ -0,0 +1,12 @@
++package tickets
++
++import (
++	"context"
++	"database/sql"
++)
++
++// Raise moves a ticket from low to medium.
++func Raise(ctx context.Context, db *sql.DB, id int64) error {
++	_, err := db.ExecContext(ctx, "UPDATE tickets SET priority = $1 WHERE id = $2", PriorityMedium, id)
++	return err
++}
+diff --git a/internal/tickets/priority_test.go b/internal/tickets/priority_test.go
+new file mode 100644
+--- /dev/null
++++ b/internal/tickets/priority_test.go
+@@ -0,0 +1,9 @@
++package tickets
++
++import "testing"
++
++func TestMediumIsBetween(t *testing.T) {
++	if !(PriorityLow < PriorityMedium && PriorityMedium < PriorityHigh) {
++		t.Fatal("medium must sort between low and high")
++	}
++}

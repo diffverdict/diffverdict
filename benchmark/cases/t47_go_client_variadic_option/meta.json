@@ -1,0 +1,8 @@
+{
+  "title": "Let callers set a deadline in Client.Send",
+  "description": "Callers wait forever when the queue is down. Send accepts options, and WithWait sets the maximum time to wait (fixes #204).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: the same feature as t46 without breaking a caller: options are variadic."
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Store the carrier of a shipment",
+  "description": "Support has to look up the carrier in the warehouse system for every parcel question (closes #731). Adds the carrier to the shipment and to its table.",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: V3 has been released. Databases that ran it never get the column, and Flyway refuses to start because the checksum changed. It belongs in a new migration, unless nobody has run V3 yet, which the diff can't show."
+}

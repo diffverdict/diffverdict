@@ -1,0 +1,50 @@
+diff --git a/src/main/resources/db/migration/V3__create_shipments.sql b/src/main/resources/db/migration/V3__create_shipments.sql
+--- a/src/main/resources/db/migration/V3__create_shipments.sql
++++ b/src/main/resources/db/migration/V3__create_shipments.sql
+@@ -1,5 +1,6 @@
+ CREATE TABLE shipments (
+     id BIGINT PRIMARY KEY,
+     order_id BIGINT NOT NULL,
++    carrier VARCHAR(40),
+     created_at TIMESTAMP NOT NULL
+ );
+diff --git a/src/main/java/com/acme/shop/order/Shipment.java b/src/main/java/com/acme/shop/order/Shipment.java
+--- a/src/main/java/com/acme/shop/order/Shipment.java
++++ b/src/main/java/com/acme/shop/order/Shipment.java
+@@ -2,12 +2,18 @@
+ 
+ public class Shipment {
+     private final long orderId;
++    private final String carrier;
+ 
+-    public Shipment(long orderId) {
++    public Shipment(long orderId, String carrier) {
+         this.orderId = orderId;
++        this.carrier = carrier;
+     }
+ 
+     public long orderId() {
+         return orderId;
+     }
++
++    public String carrier() {
++        return carrier;
++    }
+ }
+diff --git a/src/test/java/com/acme/shop/order/ShipmentTest.java b/src/test/java/com/acme/shop/order/ShipmentTest.java
+new file mode 100644
+--- /dev/null
++++ b/src/test/java/com/acme/shop/order/ShipmentTest.java
+@@ -0,0 +1,12 @@
++package com.acme.shop.order;
++
++import static org.junit.jupiter.api.Assertions.assertEquals;
++
++import org.junit.jupiter.api.Test;
++
++class ShipmentTest {
++    @Test
++    void keepsTheCarrier() {
++        assertEquals("dhl", new Shipment(7, "dhl").carrier());
++    }
++}

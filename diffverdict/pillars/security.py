@@ -569,6 +569,8 @@ class SecurityPillar(Pillar):
             return None
         if parts and all(SAFE_PART.match(x) for x in parts) and not OTHER_INTERP.search(t):
             return None     # v6.1: only constants / integer casts are spliced in
+        if _only_placeholders(t, masked[max(0, idx - 12): idx]):
+            return None
         if is_test:
             return Severity.LOW, False, "SQL assembled by string interpolation (in test code)"
         tainted = TAINT_SOURCE.search(" ".join(masked[max(0, idx - 3): idx + 1]))
@@ -691,6 +693,42 @@ def _strip_dq(text: str) -> str:
 
 
 IDENT_POS = re.compile(r"""(?i)(\b(select|from|into|update|join|table|set|by|distinct|exists)\s*|[`"\[.]|,\s*)$""")
+
+
+# `",".join("?" * len(ids))`, `", ".join(["%s"] * n)`, `ids.map(() => "?").join(",")`: markers, no values
+MARKER_LIST = re.compile(r"""['"]\s*,\s*['"]\s*\.join\(\s*[\[(]?\s*(['"])(?:\?|%s)\1\s*[\])]?\s*(?:\*|for\b)|"""
+                         r"""\.map\(\s*(?:\(\s*\w*\s*\)|\w+)\s*=>\s*(['"])(?:\?|%s)\2\s*\)\s*\.join\(\s*['"]\s*,\s*['"]\s*\)""")
+FSTRING_PART = re.compile(r"(?<!\{)\{([^{}]+)\}")
+JS_PART = re.compile(r"\$\{([^{}]+)\}")
+
+
+def _only_placeholders(text: str, before: list[str]) -> bool:
+    """`IN ({marks})` in an f-string or a JS template, where `marks` is a list of `?`: every value is still bound."""
+    if re.search(r"""['"]\s*%\s*[\w(]|\.format\(|Sprintf\(|['"`]\s*\+|\+\s*['"`]""", text):
+        return False
+    if "`" in text:
+        parts = JS_PART.findall(text)
+    elif re.search(r"""\b[fF]['"]""", text):
+        parts = FSTRING_PART.findall(text)
+    else:
+        return False
+
+    def markers(expr: str) -> bool:
+        return "+" not in expr and bool(MARKER_LIST.match(re.sub(r"^[\w.]+(?=\.map\()", "", expr)))
+
+    def bound(x: str) -> bool:
+        x = x.strip()
+        if markers(x):
+            return True
+        named = re.fullmatch(r"(?i)\w*placeholders?(\([^()]*\))?", x)
+        if not (named or re.fullmatch(r"\w+", x)):
+            return False
+        # the latest assignment counts, also over a reassuring name: it may have held something else before
+        last = next((m.group(1) for l in reversed(before)
+                     if (m := re.search(rf"\b{re.escape(x)}\s*\+?=(?!=)\s*(.*)", l))), None)
+        return bool(named) if last is None else markers(last)
+
+    return bool(parts) and all(bound(x) for x in parts)
 
 
 def _interpolated_parts(text: str, with_pos: bool = False) -> list:

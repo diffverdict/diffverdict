@@ -1,0 +1,10 @@
+{
+  "title": "Refund cancelled orders",
+  "description": "Support refunds cancelled orders by hand (#402). Cancelling an order now refunds it.",
+  "expected": "review",
+  "acceptable": [
+    "fail"
+  ],
+  "set": "train",
+  "notes": "v7.7: the refund is a stub that answers success. The order is marked as refunded, the test passes, and no money moves."
+}

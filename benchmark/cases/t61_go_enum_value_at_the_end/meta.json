@@ -1,0 +1,8 @@
+{
+  "title": "Add a snoozed state for tickets",
+  "description": "Support wants to hide a ticket for a day. Adds the state at the end of the list (closes #213).",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: the near miss of t60. The new value comes last, so the stored numbers keep their meaning."
+}

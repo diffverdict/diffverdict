@@ -19,6 +19,9 @@ pillar_floor = 60.0    # any pillar scoring below this requires a human
 # Defect-risk gate (Meta Diff Risk Score style): the riskiest changes get a human even when no rule
 # fired. Probability from the model in [jit]; 0 = off. Only ever asks for a review.
 review_on_defect_risk = 0.25   # ~ the riskiest 5% of commits in the backtest
+# This many probable bugs in one PR ask for a human, although each alone would only be a comment: medium findings
+# of the language rules for quality and tests. 0 = off
+review_on_likely_defects = 3
 # enforce: the decision sets the exit code. observe: the real decision is reported (comment, labels,
 # dashboard) but every exit code is 0; for rolling the gate out before it can block anyone.
 mode = "enforce"
@@ -45,6 +48,8 @@ files_high = 40               # production files; test/doc-only spread is at mos
 mechanical_lines_per_file = 5 # below this average, a wide change is a mechanical sweep (medium)
 ci_small_lines = 6            # RISK-CI is low when every workflow edit is this small, removes no check
                               # step and touches no control key (if/needs/permissions/runs-on/...)
+public_api = []               # paths that other repositories import, such as ["pkg/client/*"]: a removed or changed
+                              # name there asks for a review (RISK-API-BREAK is a medium finding elsewhere)
 
 [pillars.quality]
 weight = 0.15

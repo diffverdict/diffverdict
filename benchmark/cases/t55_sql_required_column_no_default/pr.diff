@@ -1,0 +1,6 @@
+diff --git a/db/migrations/20260310120000_order_region.sql b/db/migrations/20260310120000_order_region.sql
+new file mode 100644
+--- /dev/null
++++ b/db/migrations/20260310120000_order_region.sql
+@@ -0,0 +1 @@
++ALTER TABLE orders ADD COLUMN region text NOT NULL;

@@ -1,0 +1,8 @@
+{
+  "title": "Store the delivery region of an order",
+  "description": "The warehouse needs the region to pick a carrier (closes #318). Adds it to the orders table.",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: works on an empty test database and fails on the first real one, because the existing orders have no region."
+}

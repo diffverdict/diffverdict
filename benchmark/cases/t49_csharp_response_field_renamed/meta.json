@@ -1,0 +1,8 @@
+{
+  "title": "Use the same word for money everywhere",
+  "description": "The domain model says Amount, the API said Total. This aligns the names (closes #77).",
+  "expected": "review",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: the JSON field total disappears from the response, so every client that shows it shows nothing."
+}

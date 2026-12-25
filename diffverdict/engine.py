@@ -21,7 +21,7 @@ import datetime as _dt
 import fnmatch
 from typing import Any
 
-from . import __version__, jit, provenance, rulebook
+from . import __version__, jit, langs, provenance, rulebook
 from .config import DEFAULTS, is_ignored
 from .diff_parser import parse_diff
 from .models import Decision, Finding, PullRequest, ReviewReport, Severity
@@ -125,6 +125,13 @@ class ReviewEngine:
         if high:
             escalate(Decision.REVIEW, f"{len(high)} '{review_on.value}' finding(s) need a human: " +
                      "; ".join(sorted({f.message for f in high}))[:300])
+        # v7.7: one probable bug is a comment, several in one PR mean that nobody has read it closely yet. The
+        # score alone can't say so: repeats decay, and each pillar is only a share of it.
+        defects = langs.likely_defects(all_findings)
+        most = int(gates.get("review_on_likely_defects", 0) or 0)
+        if most and len(defects) >= most:
+            escalate(Decision.REVIEW, f"{len(defects)} likely defects in one pull request: " +
+                     "; ".join(dict.fromkeys(f.message for f in defects))[:300])
         weak = [r for r in results if r.score < floor]
         if weak:
             escalate(Decision.REVIEW, "Pillar(s) below floor " + f"{floor:.0f}: " +

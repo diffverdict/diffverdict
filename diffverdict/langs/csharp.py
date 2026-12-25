@@ -603,7 +603,92 @@ def undocumented_api(view: FileView) -> Iterator[Hit]:
 
 
 # ---------------------------------------------------------------------------------------------
+# ---------------------------------------------------------------------------------------------
+# Quality: one EF Core context used by several queries at the same time
+_EF_ASYNC = (r"(?:ToListAsync|ToArrayAsync|ToDictionaryAsync|FirstAsync|FirstOrDefaultAsync|SingleAsync|"
+             r"SingleOrDefaultAsync|CountAsync|LongCountAsync|AnyAsync|SumAsync|MaxAsync|MinAsync|FindAsync|"
+             r"SaveChangesAsync|ExecuteUpdateAsync|ExecuteDeleteAsync|LoadAsync)\s*(?:<[^>]*>)?\(")
+_CONTEXT = r"(?<![\w.])(?:this\.)?(?!\w*[hH]ttpContext)(_?(?:db|dbContext|context|\w*DbContext|\w+Context))\."
+STARTED = re.compile(r"\s*(?:(?:var|Task(?:<[^=]*>)?)\s+(?P<task>\w+)\s*=|\w+\.Add\()\s*" + _CONTEXT)
+FAN_OUT = re.compile(r"\bTask\.WhenAll\s*\(|\bParallel\.ForEachAsync\s*\(")
+LAMBDA = re.compile(r"\basync\s*(?:\([^()]*\)|\w+)\s*=>")
+
+
+def context_in_parallel(view: FileView) -> Iterator[Hit]:
+    """EF Core allows one operation per context at a time: a second one throws InvalidOperationException. Two
+    shapes: tasks started side by side, and an async lambda that runs for every item at once."""
+    for m in methods(view):
+        text = "\n".join(l.bare for l in m.body)
+        # a context made in the method, or a semaphore, is how it is done right
+        if (FAN_OUT.search(text) and re.search(rf"\.{_EF_ASYNC}", text)
+                and not re.search(r"\bWaitAsync\s*\(|\bCreateDbContext|\bCreate(?:Async)?Scope\b", text)):
+            yield from _side_by_side(m) or _per_item(m)
+
+
+def _statements(body: list[CodeLine]) -> Iterator[tuple[CodeLine, str]]:
+    cur: list[CodeLine] = []
+    for l in body:
+        if l.bare.strip():
+            cur.append(l)
+        if cur and re.search(r"[;{}]\s*$", l.bare):
+            yield cur[0], " ".join(x.bare.strip() for x in cur)
+            cur = []
+
+
+def _side_by_side(m: Method) -> list[Hit]:
+    """`var a = _db.X.ToListAsync(); var b = _db.Y.CountAsync(); await Task.WhenAll(a, b);`"""
+    running: dict[str, list[tuple[str, CodeLine]]] = {}         # context -> (task variable, line)
+    for line, text in _statements(m.body):
+        s = STARTED.match(text)
+        if s and not re.search(r"\bawait\b", text) and re.search(rf"\.{_EF_ASYNC}[^;]*;$", text):
+            running.setdefault(s.group(2), []).append((s.group("task") or "", line))
+        elif "WhenAll" not in text:         # awaited before the next one starts: no overlap
+            done = set(re.findall(r"\bawait\s+(\w+)\b(?!\s*[.(])", text))
+            running = {c: [t for t in tasks if t[0] not in done] for c, tasks in running.items()}
+        inside = re.search(r"\bTask\.WhenAll\s*\((.*)", text)
+        if inside and "=>" not in inside.group(1).split(",")[0] and len(re.findall(_EF_ASYNC, inside.group(1))) > 1:
+            used = re.findall(_CONTEXT, inside.group(1))
+            for name in {c for c in used if used.count(c) > 1}:
+                running.setdefault(name, []).extend([("", line), ("", line)])
+        for name, tasks in running.items():
+            fresh = [l for _, l in tasks if _new(l)]
+            if len(tasks) > 1 and fresh:
+                return [Hit(fresh[-1], _parallel_message(name))]
+    return []
+
+
+def _per_item(m: Method) -> list[Hit]:
+    """`Task.WhenAll(items.Select(async i => { ... await _db.SaveChangesAsync(); }))`"""
+    for i, l in enumerate(m.body):
+        start = LAMBDA.search(l.bare)
+        if not start or not re.search(r"\bSelect\s*\(|\bForEachAsync\s*\(",
+                                      " ".join(x.bare for x in m.body[max(0, i - 2):i + 1])):
+            continue
+        depth, block = 0, []
+        for x in m.body[i:i + 60]:
+            t = x.bare[start.end():] if x is l else x.bare
+            block.append((x, t))
+            depth += sum(t.count(c) for c in "({") - sum(t.count(c) for c in ")}")
+            if depth < 0 or t.rstrip().endswith(";") and depth <= 0:
+                break
+        code = " ".join(t for _, t in block)
+        used = next(((x, c.group(1)) for x, t in block if (c := re.search(_CONTEXT, t))), None)
+        fresh = [x for x, _ in block if _new(x)]
+        if used and fresh and re.search(rf"\.{_EF_ASYNC}", code):
+            return [Hit(used[0] if _new(used[0]) else fresh[0], _parallel_message(used[1]))]
+    return []
+
+
+def _parallel_message(name: str) -> str:
+    return (f"Runs several queries on `{name}` at the same time. An EF Core context allows one at a time: the second "
+            "throws InvalidOperationException (\"A second operation was started on this context instance\").")
+
+
 RULES: list[LangRule] = [
+    LangRule("QUAL-CS-DBCONTEXT-PARALLEL", "quality", CS, Severity.HIGH,
+             "One EF Core context is used by several queries at the same time.",
+             "Await the queries one after the other, or give each task its own context from IDbContextFactory.",
+             check=context_in_parallel, limit=2),
     LangRule("QUAL-CS-EMPTY-CATCH", "quality", CS, Severity.MEDIUM,
              "Empty catch-all: every failure here disappears without a trace, including bugs.",
              "Catch the exception you expect, log the rest, or write down why ignoring it is safe.",

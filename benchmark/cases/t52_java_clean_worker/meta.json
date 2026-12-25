@@ -1,0 +1,8 @@
+{
+  "title": "Send shipment mails from a background worker",
+  "description": "Checkout waited for the mail server and timed out when it was slow (#744). Queue the mails and send them from one worker thread that stops cleanly on shutdown.",
+  "expected": "pass",
+  "acceptable": [],
+  "set": "train",
+  "notes": "v7.7: look-alikes of the Java rules, all correct: the interrupt is restored, the cause is passed on, a failed close is ignored on purpose, every `{}` has its argument, and the test compares with an expected value."
+}

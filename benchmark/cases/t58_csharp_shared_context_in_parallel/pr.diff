@@ -1,0 +1,18 @@
+diff --git a/src/Shop/DashboardService.cs b/src/Shop/DashboardService.cs
+--- a/src/Shop/DashboardService.cs
++++ b/src/Shop/DashboardService.cs
+@@ -8,9 +8,10 @@
+ 
+     public async Task<Dashboard> LoadAsync(CancellationToken ct)
+     {
+-        var orders = await _db.Orders.CountAsync(ct);
+-        var customers = await _db.Customers.CountAsync(ct);
+-        var open = await _db.Orders.Where(o => o.ShippedAt == null).ToListAsync(ct);
+-        return new Dashboard(orders, customers, open);
++        var orders = _db.Orders.CountAsync(ct);
++        var customers = _db.Customers.CountAsync(ct);
++        var open = _db.Orders.Where(o => o.ShippedAt == null).ToListAsync(ct);
++        await Task.WhenAll(orders, customers, open);
++        return new Dashboard(await orders, await customers, await open);
+     }
+ }

@@ -1,0 +1,10 @@
+{
+  "title": "Add a medium priority for tickets",
+  "description": "Support asked for a level between low and high. Adds the value and its label (closes #212).",
+  "expected": "fail",
+  "acceptable": [
+    "review"
+  ],
+  "set": "train",
+  "notes": "v7.7: the priorities are iota numbers stored in the tickets table, so every stored High becomes Medium."
+}
