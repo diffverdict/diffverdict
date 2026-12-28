@@ -15,6 +15,7 @@ import sys
 import tempfile
 import threading
 import unittest
+from unittest import mock
 import urllib.error
 import urllib.request
 from contextlib import redirect_stderr, redirect_stdout
@@ -75,6 +76,7 @@ class MockAPI:
         self.status = status
         self.requests: list[dict] = []
         self.comments: list[dict] = []
+        self.pull: dict | None = None        # what GET /pulls/<n> answers (GitHub, Gitea)
         api = self
 
         class H(BaseHTTPRequestHandler):
@@ -101,6 +103,8 @@ class MockAPI:
                     return self._reply(200, api.comments)
                 if self.command == "GET" and "/merge_requests/" in path:
                     return self._reply(200, {"title": "feat: from api", "description": "Full description from the API."})
+                if self.command == "GET" and "/pulls/" in path and api.pull is not None:
+                    return self._reply(200, api.pull)
                 if self.command == "POST":
                     c = {"id": len(api.comments) + 1, "body": data["body"]}
                     api.comments.append(c)
@@ -213,7 +217,25 @@ class GitHubCITests(unittest.TestCase):
         self.assertIn("::warning title=DiffVerdict::DiffVerdict asks for a human review", out)
         self.assertEqual(run_ci(["--repo", d, "--no-comment", "--fail-on", "review"], env)[0], 2)
         self.assertEqual(run_ci(["--repo", d, "--no-comment", "--fail-on", "never"], env)[0], 0)
-        self.assertEqual(self.api.requests, [])
+        self.assertEqual({(r["method"], r["path"]) for r in self.api.requests}, {("GET", "/repos/acme/shop/pulls/7")})
+
+    def test_a_rerun_reads_the_title_and_description_of_now(self):
+        d, base, head = make_repo({"app/a.py": '"""A."""\nA = 1\n'})
+        env = self._env(base, head)
+        with open(env["GITHUB_EVENT_PATH"]) as fh:
+            event = json.load(fh)
+        event["pull_request"].update(title="WIP: product lookup", body="Old text that was there when it was opened.")
+        with open(env["GITHUB_EVENT_PATH"], "w") as fh:
+            json.dump(event, fh)
+        self.assertEqual(run_ci(["--repo", d, "--no-comment"], env)[0], 1)      # the API answers 404: the event counts
+        self.api.pull = {"title": "feat: product lookup", "body": None}
+        code, out, _ = run_ci(["--repo", d, "--no-comment"], env)
+        self.assertEqual(code, 0)
+        self.assertEqual(ci.github_context(env).description, "")                # emptied since the event
+        with mock.patch("diffverdict.ci.urllib.request.OpenerDirector.open", side_effect=ConnectionResetError("gone")):
+            self.assertEqual(ci.github_context(env).title, "WIP: product lookup")     # the event's title is kept
+        self.api.pull = {"title": "feat: product lookup", "body": "New text."}
+        self.assertEqual(ci.github_context(env).description, "New text.")
 
     def test_read_only_token_only_warns(self):
         self.api.status = 403

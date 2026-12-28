@@ -22,8 +22,10 @@ import fnmatch
 from typing import Any
 
 from . import __version__, jit, langs, provenance, rulebook
+from . import context as ctx
 from .config import DEFAULTS, is_ignored
-from .diff_parser import parse_diff
+from .diff_parser import MAX_LINE, parse_diff
+from .path_rules import CALLER_RULES
 from .models import Decision, Finding, PullRequest, ReviewReport, Severity
 from .pillars import ALL_PILLARS
 from .pillars.base import score_findings
@@ -47,6 +49,9 @@ class ReviewEngine:
         return self.review(PullRequest(files=parse_diff(diff), title=title, description=description, **kw))
 
     def review(self, pr: PullRequest) -> ReviewReport:
+        not_reviewed = self._not_reviewed(pr)
+        pr.extras["together"] = self.config.get("together")
+        pr.extras["ignored_paths"] = [f.path for f in pr.files if is_ignored(f.path, self.config)]
         pr = PullRequest(files=[f for f in pr.files if not is_ignored(f.path, self.config)],
                          title=pr.title, description=pr.description, author=pr.author, labels=pr.labels,
                          extras=pr.extras)
@@ -125,6 +130,9 @@ class ReviewEngine:
         if high:
             escalate(Decision.REVIEW, f"{len(high)} '{review_on.value}' finding(s) need a human: " +
                      "; ".join(sorted({f.message for f in high}))[:300])
+        asked = [f for f in all_findings if f.rule in CALLER_RULES]
+        if asked and decision == Decision.PASS:                     # whatever `review_on` says
+            escalate(Decision.REVIEW, "; ".join(f.message for f in asked)[:300])
         # v7.7: one probable bug is a comment, several in one PR mean that nobody has read it closely yet. The
         # score alone can't say so: repeats decay, and each pillar is only a share of it.
         defects = langs.likely_defects(all_findings)
@@ -151,7 +159,7 @@ class ReviewEngine:
             reasons.append(f"Score {score:.1f} ≥ pass threshold {t_pass:.0f} for a {risk_level}-risk change; "
                            "no gating findings.")
 
-        observe = str(gates.get("mode", "enforce")) == "observe"
+        observe = str(gates.get("mode", "enforce")) == "observe" and not asked
         if observe:
             reasons.append(f"[OBSERVE] Observe mode: this PR would get {decision.value.upper()}; the gate reports "
                            "but does not block yet.")
@@ -173,6 +181,8 @@ class ReviewEngine:
             "provenance": provenance.detect(pr.extras.get("commit_messages") or [], pr.description, pr.author,
                                             pr.extras.get("ai_notes") or []),
         }
+        if not_reviewed:
+            stats["not_reviewed"] = not_reviewed
         if ignores:
             stats["ignored"] = ignores.ignored
         for f in all_findings + advisory:       # every finding says how to fix it (rules.md has the standard fix)
@@ -182,6 +192,23 @@ class ReviewEngine:
                             reasons=reasons, engine_version=__version__)
 
     # -- helpers -------------------------------------------------------------------------------
+    def _not_reviewed(self, pr: PullRequest) -> list[dict[str, Any]]:
+        """Files that a pass says nothing about, by reason: [{"why", "count", "files"}]. Lockfiles are left out,
+        because the dependency rules read them."""
+        why: dict[str, list[str]] = {}
+        for f in pr.files:
+            if f.status == "deleted" or not f.is_binary and not f.added and not f.removed:      # nothing new to read
+                continue
+            if is_ignored(f.path, self.config):
+                why.setdefault("ignored by the configuration", []).append(f.path)
+            elif f.is_binary:
+                why.setdefault("binary", []).append(f.path)
+            elif ctx.is_generated(f.path) and not ctx.is_lockfile(f.path):
+                why.setdefault("generated (security checks only)", []).append(f.path)
+            elif any(len(l.text) >= MAX_LINE for l in f.added):
+                why.setdefault("read only in part (very long lines)", []).append(f.path)
+        return [{"why": k, "count": len(v), "files": v[:50]} for k, v in why.items()]
+
     def _apply_rule_overrides(self, findings: list[Finding], suppressed: list[Finding] | None = None,
                               monitored: list[Finding] | None = None) -> list[Finding]:
         """rules.X: off drops the finding; monitor records it out of sight; comment keeps it as advisory;
@@ -190,6 +217,9 @@ class ReviewEngine:
         suppress = active_suppressions(self.config)
         out = []
         for f in findings:
+            if f.rule in CALLER_RULES:
+                out.append(f)
+                continue
             ov = rules.get(f.rule)
             if ov == "off":
                 continue
@@ -204,9 +234,11 @@ class ReviewEngine:
             if ov == "comment":
                 f.mode = "advisory"
             elif ov == "block":
-                f.blocking, f.confidence = True, "high"
+                f.blocking, f.confidence, f.mode = True, "high", "enforce"
             elif ov:
-                f.severity = Severity(ov)       # an unknown value raises, as before: a typo must not pass quietly
+                # an unknown value raises, as before: a typo must not pass quietly. A rule that only advises by
+                # default (TEST-UNCOVERED-LINES) counts once somebody gives it a severity
+                f.severity, f.mode = Severity(ov), "enforce"
             out.append(f)
         return out
 

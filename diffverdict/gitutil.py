@@ -91,6 +91,23 @@ def diff_range(rng: str, repo: str = ".") -> str:
     return run_git([*DIFF, "-M", "--end-of-options", rng], repo)
 
 
+def tracked_files(repo: str) -> list[str]:
+    """Every file of the index, relative to the top of the repository; [] outside one."""
+    try:
+        return [p for p in run_git(["ls-files", "-z"], toplevel(repo)).split("\0") if p]
+    except GitError:
+        return []
+
+
+def differs(rev: str, repo: str) -> list[str]:
+    """Tracked files whose working copy isn't what `rev` holds (without one: what is staged)."""
+    try:
+        return [p for p in run_git(["diff", "--name-only", "-z", *(["--end-of-options", rev] if rev else []), "--"],
+                                   toplevel(repo)).split("\0") if p]
+    except GitError:
+        return []
+
+
 def untracked_files(repo: str = ".") -> list[str]:
     """New files git doesn't know yet and doesn't ignore, relative to the top of the repository."""
     return [p for p in run_git(["ls-files", "--others", "--exclude-standard", "-z"], toplevel(repo)).split("\0") if p]

@@ -225,7 +225,7 @@ def shared_default(view: FileView) -> Iterator[Hit]:
                     yield Hit(l, EVALUATED_ONCE.format(now.group(0), "call"))
                 elif MUTABLE.match(p.default):
                     yield from _let_out(s, p, l)
-        elif s.parent and CLASS.match(s.parent.code) and s.new and not ctx.is_migration(view.file.path):
+        elif s.parent and CLASS.match(s.parent.code) and s.new and not ctx.changes_schema(view.file):
             m = FIELD_DEFAULT.search(s.code) or CLASS_VALUE.match(s.code)
             if m and _new(s.line_at(m.start(1))):
                 yield Hit(s.line_at(m.start(1)), EVALUATED_ONCE.format(m.group(1), "object"))

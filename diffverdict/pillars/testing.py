@@ -5,7 +5,7 @@ import os
 import re
 
 from .. import context as ctx
-from .. import langs
+from .. import coverage_in, langs
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
 
@@ -22,7 +22,14 @@ TEST_DEF = re.compile(r"^\s*(async\s+)?def\s+test_\w*|^\s*(it|test)\s*\(\s*['\"`
                       # v7.3: JUnit 5 and framework test annotations (Kafka's @ClusterTest). Without them a Scala
                       # suite rewritten in Java read as "tests deleted" (21 clean kafka commits sent to REVIEW).
                       # Not class-level or lifecycle ones: @ClusterTestDefaults, @SpringBootTest, @BeforeTest.
-                      r"@(Parameterized|Repeated|Cluster)Test\b|@Test(Template|Factory)\b|@ClusterTemplate\b")
+                      r"@(Parameterized|Repeated|Cluster)Test\b|@Test(Template|Factory)\b|@ClusterTemplate\b|"
+                      # v7.8: googletest, Catch2, doctest and Boost; Rails and Pester; Kotest and ScalaTest names in
+                      # quotes; Flutter; Rust attributes of other runners. Removing them used to go unnoticed
+                      r"^\s*(TYPED_|TEMPLATE_|BOOST_(AUTO|FIXTURE|DATA)_)?TEST(_F|_P|_CASE|_CASE_METHOD|_METHOD|_CASE_FIXTURE)?\s*\(|"
+                      r"^\s*SCENARIO\s*\(|^\s*test\s+['\"].*(\bdo|\{)\s*$|^\s*It\s+['\"]|^\s*(testWidgets|testGoldens|blocTest(<.*>)?)\s*\(|"
+                      r"^\s*\"[^\"]+\"\s*(\.config\(.*\)\s*)?\{\s*$|^\s*(should|expect)\(\"[^\"]+\"\)\s*\{\s*$|"
+                      r"^\s*(it|they|\".*\")\s+(should|must|can)\s+\".*\"\s+in\b|^\s*\"[^\"]+\"\s+in\s*\{|"
+                      r"#\[(\w+::)*(test|rstest|test_case|wasm_bindgen_test)\b.*\]")
 # v7: custom matchers count (RSpec `expect_offense(`, `expect { }.to raise_error`, PHPUnit `expectException`,
 # `refute_*`); without them every new rubocop spec looked assertion-less (971 hits in the git backtest)
 # v7.6: the capitalised calls of .NET, Go and C++ (`Assert.Equal`, `x.Should().Be`, `mock.Verify(`, `require.NoError`):
@@ -30,6 +37,10 @@ TEST_DEF = re.compile(r"^\s*(async\s+)?def\s+test_\w*|^\s*(it|test)\s*\(\s*['\"`
 ASSERT = re.compile(r"\b(assert|refute|expect|should|verify|must_|wont_)\w*\b|"
                     r"\b\w*Assert\w*\s*[.(]|\.(Should|Verify)\w*\s*[(<]|\b(Expect|Verify)\(|\brequire\.[A-Z]|"
                     r"\bt\.(Error|Fatal|Fail)|"
+                    # v7.8: the macros of googletest, Catch2, doctest and Boost
+                    r"\b(ASSERT|EXPECT|REQUIRE|CHECK|BOOST_(CHECK|REQUIRE|TEST|WARN)|(ADD_)?FAIL(URE)?|SUCCEED)(_\w+)?\s*\(|"
+                    # TAEF, MSTest, CppUTest; Pester (not a C# test called ShouldAddNumbers)
+                    r"\bVERIFY_[A-Z_]+\s*\(|\bAssert::|\b[A-Z]+_EQUAL\w*\s*\(|\bShould\s+-\w|\|\s*Should\b|\bShould-\w+|"
                     r"pytest\.raises|assertThat|\.to(_not)?\s*\(?\s*(eq|be|raise|match|include|have|change)\w*")
 SKIP = re.compile(r"@pytest\.mark\.(skip|xfail)|@unittest\.skip|\b(xit|xdescribe|xtest)\s*\(|"
                   # v7.6: not Playwright's run-time condition: `test.skip(browserName === "webkit", "why")`
@@ -42,8 +53,12 @@ CS_SKIP = re.compile(r"^\s*\[.*\b(?:Fact|Theory|Test|TestCase)\s*\(.*\b(?:Skip|I
 # v7.6: "should" in a JavaScript test title is not an assertion: `it('should retry', async () => { ... })`
 JS_TITLE = re.compile(r"\b(it|test|describe|specify|context)(\.\w+)*\(\s*(['\"`])(?:\\.|(?!\3)[^\\])*\3")
 # Testing Library queries and Go's helpers fail the test by themselves
-IMPLICIT_ASSERT = re.compile(r"\b(find|get)(All)?By[A-Z]\w*\(|\bwaitFor\w*\(|\b(t|tb)\.Run\(|\bqt\.[A-Z]|\bis\.\w+\(|"
+IMPLICIT_ASSERT = re.compile(r"\b(find|get)(All)?By[A-Z]\w*\(|\b(waitFor|pumpUntil)\w*\(|\b(t|tb)\.Run\(|\bqt\.[A-Z]|\bis\.\w+\(|"
                              r"\b(must|check|test)\w*\(\s*t\b")
+# googletest and TAEF helpers that hold the assertions: `TestDriver::Test(...)`, `CheckLayout(...)`
+CPP_ASSERT = re.compile(r"::Test\(|\b(Check|Verify|Validate|Expect|Assert)[A-Z]\w*\(")
+# Formats in which any line can fail the test (Bats, Tcl) or in which the file is its own expectation (PHP's .phpt)
+SELF_CHECKING = re.compile(r"\.(bats|phpt|tcl|test|exp)$|(^|/)[^./]+$")
 GO_SKIP = re.compile(r"\b(t|tb|b)\.Skip(f|Now)?\(")
 GO_CONDITION = re.compile(r"^[\s}]*(if|else|case|default|switch)\b")
 # v7.1: a PR that says it is cleaning up tests ("fold same-setup examples", "remove low-value tests",
@@ -118,6 +133,28 @@ def _asserts(text: str) -> bool:
     return ASSERT.search(JS_TITLE.sub("(", text)) is not None
 
 
+RUST_TEST = re.compile(r"^\s*#\[(\w+::)*(test|rstest|test_case|wasm_bindgen_test)\b")
+
+
+def _inline_tests(f, side: str = "+") -> int:
+    """Tests that a Rust source file holds next to its code (`#[cfg(test)] mod tests`), where the Rust Book puts them."""
+    if ctx.language(f.path) != "rust":
+        return 0
+    return sum(1 for l in (f.added if side == "+" else f.removed) if RUST_TEST.search(l.text))
+
+
+# not `.expect("...")`, which production code calls too
+RUST_ASSERT = re.compile(r"\bassert\w*!?\s*\(|\bprop_assert\w*!|\bpanic!|\bshould_panic\b|\bunreachable!|\bassert_\w*!|"
+                         r"(?<!\.)\b(check|verify|expect)\w*!?\s*\(")
+
+
+def _inline_asserts(f, side: str = "+") -> int:
+    """Assertions from the first test attribute on: the code above it may assert as well, and that tests nothing."""
+    lines = f.added if side == "+" else f.removed
+    first = next((i for i, l in enumerate(lines) if RUST_TEST.search(l.text)), len(lines)) if _inline_tests(f, side) else len(lines)
+    return sum(1 for l in lines[first:] if RUST_ASSERT.search(l.text))
+
+
 def _conditional_go_skips(t, moved: set[str]) -> set[int]:
     """Lines that skip a Go test only under a condition (`if testing.Short() { t.Skip(...) }`): that is how Go
     tests declare what they need. 677 of 710 skips in 123 releases of 26 Go modules were of this kind."""
@@ -143,11 +180,14 @@ class TestingPillar(Pillar):
         F = []
         # v3: migrations are verified by migration tooling, not unit tests
         src = [f for f in pr.files if ctx.is_code(f.path) and not ctx.is_test(f.path)
-               and not ctx.is_generated(f.path) and not ctx.is_migration(f.path) and f.status != "deleted"
+               and not ctx.is_generated(f.path) and not ctx.changes_schema(f) and f.status != "deleted"
                and not _no_behaviour(f)]
         deleted_src = {os.path.basename(f.path) for f in pr.files if f.status == "deleted" and not ctx.is_test(f.path)}
         # v6: only test *code* counts (a deleted .xctestplan or fixture is not a deleted test)
-        tests = [f for f in pr.files if ctx.is_test(f.path) and ctx.is_code(f.path)]
+        tests = [f for f in pr.files if ctx.is_test_code(f.path)]
+        # v7.8: a changed Rust source file that gains a test with an assertion brings its own tests
+        inline = {f.path for f in src if _inline_asserts(f)}
+        tested = bool(inline) or any(f.additions for f in tests)
         moved = ctx.moved_lines(pr.files)
         src_add = sum(ctx.new_line_count(f, moved) for f in src)   # v6: moved code is not new code
         test_add = sum(f.additions for f in tests if f.status != "deleted")
@@ -158,7 +198,7 @@ class TestingPillar(Pillar):
             re.search(r"This reverts commit [0-9a-f]{7,40}", pr.description)
         if revert:
             pass   # v6: a revert restores code that was already reviewed (and tested) before
-        elif src_add >= min_lines and not any(f.additions for f in tests):
+        elif src_add >= min_lines and not tested:
             # v2: severity scales with the amount of untested code
             sev = Severity.MEDIUM if src_add < 40 else Severity.HIGH if src_add < 300 else Severity.CRITICAL
             msg = f"{src_add} lines of production code added with no test changes."
@@ -178,7 +218,7 @@ class TestingPillar(Pillar):
             F.append(self.finding("TEST-MISSING", sev, msg,
                                   suggestion="Add a regression test that fails before the fix." if fix else
                                   "Add unit tests covering the new/changed behaviour."))
-        elif src_add < min_lines and FIX_TITLE.search(pr.title) and not any(f.additions for f in tests) and \
+        elif src_add < min_lines and FIX_TITLE.search(pr.title) and not tested and \
                 sum(ctx.new_line_count(f, moved) + f.deletions for f in src if not TOOLING.search(f.path)) > 0:
             # v7.1: "please add a regression test" was the most common test request in the top-200 review
             # conversations, mostly on fixes too small for TEST-MISSING. Low: a nudge, never a gate.
@@ -189,6 +229,8 @@ class TestingPillar(Pillar):
             touched = {os.path.basename(t.path) for t in tests}
             js_stems = {_js_stem(t.path) for t in tests if ctx.language(t.path) in JS_LANGS}
             for f in src:
+                if f.path in inline:
+                    continue
                 if ctx.language(f.path) in JS_LANGS and _js_stem(f.path) in js_stems:
                     continue   # v7.6: foo.ts is covered by foo.test.tsx or foo.spec.js as well
                 if ctx.new_line_count(f, moved) >= min_lines and not (ctx.test_counterpart_names(f.path) & touched):
@@ -199,12 +241,20 @@ class TestingPillar(Pillar):
         # adds at least as many as it removes, deletions are a reorganisation and only worth a note.
         removed_defs = sum(1 for t in tests for l in t.removed if TEST_DEF.search(l.text))
         added_defs = sum(1 for t in tests if t.status != "deleted" for l in t.added if TEST_DEF.search(l.text))
+        removed_defs += sum(_inline_tests(f, "-") for f in src)
+        added_defs += sum(_inline_tests(f) for f in src)
         # v7.3: assertions are counted PR-wide too: a move keeps them (at least half), cases that arrive
         # empty are not a move (found by hand: assert-free or assertTrue(true) stubs "replacing" a suite)
         pr_removed_asserts = sum(1 for t in tests for l in t.removed if ASSERT.search(l.text))
         pr_added_asserts = sum(1 for t in tests if t.status != "deleted" for l in t.added
                                if ASSERT.search(l.text) and not TRIVIAL.search(l.text))
+        pr_removed_asserts += sum(_inline_asserts(f, "-") for f in src)
+        pr_added_asserts += sum(_inline_asserts(f) for f in src)
         reorganised = removed_defs > 0 and added_defs >= removed_defs and pr_added_asserts * 2 >= pr_removed_asserts
+
+        for f in src if not reorganised else ():        # tests that leave a Rust source file
+            if (gone := _inline_tests(f, "-") - _inline_tests(f)) > 0:
+                F.append(self.finding("TEST-REMOVED", Severity.HIGH, f"{gone} test case(s) removed.", file=f.path))
 
         for t in tests:
             if t.status == "deleted" and not any(TEST_DEF.search(l.text) for l in t.removed) and t.removed:
@@ -224,8 +274,7 @@ class TestingPillar(Pillar):
                     F.append(self.finding("TEST-DELETED-WITH-CODE", Severity.INFO,
                                           "Test file deleted together with the code it covered.", file=t.path))
                 else:
-                    F.append(self.finding("TEST-DELETED-FILE", Severity.HIGH, "Test file deleted.", file=t.path,
-                                          suggestion="Explain why coverage is no longer needed."))
+                    F.append(self.finding("TEST-DELETED-FILE", Severity.HIGH, "Test file deleted.", file=t.path))
                 continue
             removed_tests = sum(1 for l in t.removed if TEST_DEF.search(l.text))
             added_tests = sum(1 for l in t.added if TEST_DEF.search(l.text))
@@ -240,8 +289,10 @@ class TestingPillar(Pillar):
             added_asserts = sum(1 for l in t.added if ASSERT.search(l.text))
             # v7.6: renaming a test or changing its table (`it.each([...])`) leaves its assertions where they are
             only_renamed = 0 < added_tests <= removed_tests and removed_asserts == 0
-            if added_tests and not only_renamed and \
-                    not any(_asserts(l.text) or IMPLICIT_ASSERT.search(l.text) for l in t.added):
+            cpp = ctx.language(t.path) in ("c", "cpp")
+            if added_tests and not only_renamed and not SELF_CHECKING.search(t.path) and \
+                    not any(_asserts(l.text) or IMPLICIT_ASSERT.search(l.text) or cpp and CPP_ASSERT.search(l.text)
+                            for l in t.added):
                 F.append(self.finding("TEST-NO-ASSERT", Severity.MEDIUM,
                                       "New tests contain no assertions.", file=t.path,
                                       suggestion="Assert on observable behaviour."))
@@ -310,8 +361,42 @@ class TestingPillar(Pillar):
                 blocking=block, suggestion="Fix the tests instead of removing them, or split the PR and justify it."))
 
         F.extend(langs.findings(self, pr))
+        ran = self._coverage(pr.extras.get("coverage"), src, F)
         ratio = round(test_add / src_add, 2) if src_add else None
         summary = (f"Test/code ratio {ratio}" if ratio is not None else "No production code changed") + \
-            f"; {len(tests)} test file(s) touched."
+            f"; {len(tests)} test file(s) touched." + (f" {ran['text']}" if ran else "")
         return self.result(F, summary, source_lines_added=src_add, test_lines_added=test_add,
-                           test_ratio=ratio)
+                           test_ratio=ratio, **({"coverage": ran} if ran else {}))
+
+    def _coverage(self, given, src, F) -> dict | None:
+        """v7.8: changed lines that no test ran, from the project's own coverage report (coverage_in.py). It never
+        silences TEST-MISSING: a line that ran was not necessarily checked, and the change's own tests wrote the report."""
+        if given is None:
+            return None
+        files = {f.path: given["files"][f.path] for f in src if f.path in given["files"]}
+        no_data = [f.path for f in src if f.additions and f.path not in given["files"]]
+        ran = sum(len(d["ran"]) for d in files.values())
+        total = ran + sum(len(d["missed"]) for d in files.values())
+        for path, d in files.items():
+            if d["missed"]:
+                n, of = len(d["missed"]), len(d["ran"]) + len(d["missed"])
+                F.append(self.finding("TEST-UNCOVERED-LINES", Severity.LOW,
+                                      f"No test ran {n} of the {of} changed lines that can run: "
+                                      f"{coverage_in.ranges(d['missed'])}.", file=path, line=d["missed"][0],
+                                      mode="advisory"))
+        text = f"{ran} of {total} changed lines ran in tests" if total else "No changed line is in the coverage report"
+        if no_data:
+            text += f"; {len(no_data)} file{'s have' if len(no_data) > 1 else ' has'} no data"
+        least = float(self.config.get("min_patch_coverage", 0) or 0)
+        # a two-line change isn't judged on a percentage; a report that says nothing at all is no pass either
+        if least and total >= 10 and 100 * ran / total < least:
+            F.append(self.finding("TEST-PATCH-COVERAGE", Severity.HIGH,
+                                  f"{ran} of {total} changed lines ran in tests ({100 * ran / total:.0f}%); this project "
+                                  f"asks for {least:g}%."))
+        elif least and no_data and not files:
+            F.append(self.finding("TEST-PATCH-COVERAGE", Severity.HIGH,
+                                  f"The coverage report says nothing about the changed code, and this project asks for "
+                                  f"{least:g}%.", suggestion="Check the note about the report, and that the tests ran "
+                                                             "before this review in the same job."))
+        return {"text": text + ".", "ran": ran, "executable": total, "no_data": no_data[:50],
+                "notes": given["notes"], "made": given["made"]}

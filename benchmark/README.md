@@ -24,6 +24,7 @@ python3 -m diffverdict benchmark          # score the engine on every case (-v f
 make corpus                               # regenerate cases/ after editing a build_*.py
 python3 -m diffverdict backtest --repo pallets/flask --limit 100 --save /tmp/new.json
 python3 scripts/backtest_diff.py benchmark/backtest/public-v7_1.json /tmp/new.json
+python3 -m diffverdict backtest --clone pallets/flask --save /tmp/git.json    # whole history, labels from later fixes
 ```
 
 The unit-test suite includes `BenchmarkRegressionTests`, which fails on any false pass, any false block,
@@ -35,4 +36,7 @@ or tolerant accuracy under 95%.
 - Never change a label to make the engine pass. Holdout labels in particular are fixed at first sight.
 - New holdouts are written blind, without reading the rule code (see the `add-holdout` skill and the
   `holdout-author` subagent).
+- Git-history reports carry `label_version`. Rates and AUC of reports with different label versions are not comparable
+  (decision 0023).
+- A fresh repository is named in writing before it is run, and is a tuning repository once its results were read.
 - When a change costs accuracy somewhere, say so in `REPORT.md`.

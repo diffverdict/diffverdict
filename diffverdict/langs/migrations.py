@@ -58,7 +58,7 @@ def created_tables(view: FileView) -> set[str]:
     if got is None:
         got = set()
         for f in view.pr.files:
-            if ctx.is_migration(f.path) or f.path.endswith(".sql"):
+            if ctx.changes_schema(f) or f.path.endswith(".sql"):
                 for m in _CREATE_TABLE.finditer("\n".join(l.text for l in f.added)):
                     got.add(_plain(next(g for g in m.groups() if g)))
         view.pr.__dict__["_created_tables"] = got
@@ -66,7 +66,7 @@ def created_tables(view: FileView) -> set[str]:
 
 
 def _applies(view: FileView) -> bool:
-    return ctx.is_migration(view.file.path) and not _DOWN_FILE.search(view.file.path)
+    return ctx.changes_schema(view.file) and not _DOWN_FILE.search(view.file.path)
 
 
 def _uncommented(h: list[CodeLine]) -> list[CodeLine]:

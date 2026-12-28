@@ -3,6 +3,54 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.8.0 (2026-12-28)
+
+Shows which changed lines no test ran, checks what a description claims, keeps a coding agent inside the paths you allow, and
+recognises the tests of more languages. No gain in found defects is claimed: the blind sets are used up, and a new one is needed for that.
+
+- **A review compares what a pull request would show.** `review --git main..HEAD` used the two tips, so work that others
+  merged into `main` looked as if your branch had removed it. It now starts where the branch began, and says so when that
+  makes a difference.
+- **The push gates look at what is pushed.** The Claude Code hook reviewed the last commit, so
+  `git add -A && git commit && git push` in one command passed unseen: it now reviews the working tree, and follows
+  `git push origin other-branch`, `git switch` and `cd`. The git pre-push hook reads the refs git gives it, and a first push
+  to an empty remote reviews every file instead of "nothing to review".
+- **`diffverdict review` no longer waits forever** in an agent's shell that leaves standard input open: it reviews the
+  working tree, or says what it waits for and stops after 30 seconds.
+- **On GitHub and Gitea, a corrected title or description counts.** It is read again on a re-run, and new workflows also
+  run on `edited`. **Workflows made earlier need this line** below `pull_request:` to run on an edit:
+  `types: [opened, synchronize, reopened, edited]`.
+- **Removed tests are for a person to confirm.** The advice said that an explanation in the pull request clears the
+  finding. It never did. The gate is unchanged.
+- **Fewer false alarms on ordinary code:** a number in a SQLite `PRAGMA`, an emptied `innerHTML` followed by more code on
+  the line, `exec(` inside a regular expression, pages about security, files with "migration" somewhere in their path, and
+  what `main()` prints. On 10,377 public pull requests 2 verdicts change, both from REVIEW to PASS.
+- **Tests are recognised where each language keeps them:** `#[test]` inside a Rust source file, googletest, Catch2, `.phpt`,
+  Bats, Tcl, Flutter, Kotlin Multiplatform, Cypress. Removed C++, Rails, Kotest, ScalaTest, Flutter and Bats tests are reported.
+  On 10,377 public pull requests 115 verdicts get milder and 9 stricter. Decision 0021.
+- **`#` is a comment only where the language says so,** so Swift's `#expect` is no longer "commented-out code".
+- **The description is checked against the diff.** "Added tests" without a test, "docs only" with changed code and "updates
+  the changelog" without an entry are reported, and so are a migration, a CI change or a new dependency that the text never
+  names. Comments only: no verdict changes. Decision 0022.
+- **The pull request comment leads with the answer:** the verdict, the findings that decide with their file and fix, then
+  why. Scores and the full list are folded.
+- **"Since the last push"** in the comment: how many findings are no longer reported, still there and new.
+- **Files that were not reviewed are named** in every format: ignored, binary, generated, or cut at very long lines.
+- **Changed lines that no test ran.** `--coverage FILE` (or the action's `coverage` input) reads the report your tests already
+  make: LCOV, Cobertura, JaCoCo or coverage.py JSON. It is advice; `[pillars.testing] min_patch_coverage` turns a low share into a review.
+  Decision 0024.
+- **"If this changes, that must change too."** `[[together]]` in `diffverdict.toml` pairs a schema with its migrations, or an API with
+  its docs, and says so when only one half changed.
+- **Limits for a coding agent.** `diffverdict review --allowed-paths 'src/billing/**'`, or `allowed_paths` in the MCP tool, asks for a review
+  when anything else was edited. Decision 0025.
+- **Try it on your own history:** `diffverdict backtest --path .` replays the repository's own changes, offline and on any
+  host, and starts with the answer: how many it would have passed, sent to review and stopped, and how many of those were
+  fixed or reverted soon after. `--compare-config new.toml` lists every verdict that other settings would change.
+- **Fairer backtests.** Every commit gets the same 60 days to go wrong (`--follow-up-days`; `--censor-days` still works),
+  and squash reverts and backport merges are linked. `calibrate` no longer diverges, and says "keep the model that ships" when a new
+  fit is no better. A repository that can't be read is an error, not an empty report. Decision 0023.
+- **A missing description is one finding,** not two. `RISK-NO-CONTEXT` is gone; `DOC-NO-DESC` and `DOC-SHORT-DESC` stay.
+
 ## 7.7.0 (2026-12-25)
 
 Reviews for Java, Kotlin and Python, for changes that break callers of a public API, and for migrations on tables that

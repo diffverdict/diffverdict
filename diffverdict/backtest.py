@@ -764,7 +764,10 @@ def default_out_dir() -> Path:
 
 
 def run(a) -> int:
-    if a.clone:
+    if a.compare_config and not (a.clone or a.path):
+        print("--compare-config needs --path or --clone.", file=sys.stderr)
+        return 2
+    if a.clone or a.path:
         from .backtest_git import run as run_git_backtest
         return run_git_backtest(a)
     engine = ReviewEngine(load_config(a.config))
@@ -852,9 +855,15 @@ def add_parser(sub) -> None:
     b.add_argument("--clone", action="append", metavar="OWNER/NAME",
                    help="git-history mode: shallow-clone the repository and replay its mainline commits with "
                         "B-SZZ labels and history features (no API rate limit); repeatable")
-    b.add_argument("--months", type=int, default=18, help="git mode: months of history to clone")
+    b.add_argument("--path", action="append", metavar="DIR",
+                   help="git-history mode on a local repository, on any host and offline; repeatable. "
+                        "With one --path its own diffverdict.toml is used")
+    b.add_argument("--compare-config", metavar="FILE",
+                   help="git mode: replay the same commits with this configuration too, and list every changed verdict")
+    b.add_argument("--months", type=int, default=18, help="git mode: months of history to read")
     b.add_argument("--warmup-days", type=int, default=180, help="git mode: history-only period before scoring")
-    b.add_argument("--censor-days", type=int, default=30, help="git mode: newest days left unscored")
+    b.add_argument("--follow-up-days", "--censor-days", dest="follow_up_days", type=int, default=60,
+                   help="git mode: a fix or revert counts within this many days; younger commits are not scored")
     b.add_argument("--max-commits", type=int, default=1500, help="git mode: newest scored commits per repository")
     b.add_argument("--advisories", metavar="ECOSYSTEMS",
                    help="comma-separated advisory ecosystems, e.g. pip,npm,go,maven,composer,rubygems")

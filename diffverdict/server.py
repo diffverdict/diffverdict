@@ -36,10 +36,12 @@ from typing import Any
 
 from .benchmark import default_cases_dir, evaluate, load_cases
 from .engine import ReviewEngine
-from .mcp_server import MCPServer
+from .mcp_server import MCPServer, parse_json
 from .reporters import to_markdown
 
 MAX_BODY = 5 * 1024 * 1024
+MAX_DRAIN = 4 * MAX_BODY     # how much of an unwanted request body to read before answering
+DRAIN_TIMEOUT = 5            # seconds without a byte
 # the UI is one self-contained page: allow only same-origin requests and inline code/styles
 UI_CSP = ("default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; "
           "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
@@ -104,17 +106,43 @@ def make_handler(config: dict[str, Any], allow_private_backtests: bool = True):
     """allow_private_backtests=False makes /api/backtest ignore DIFFVERDICT_BACKTEST_PRIVATE (the platform)."""
     engine = ReviewEngine(config)
     cases_dir = default_cases_dir()
+    samples: list[list[dict[str, Any]]] = []
     mcp_token = os.environ.get("DIFFVERDICT_MCP_TOKEN", "")
     mcp_origins = {o.strip() for o in os.environ.get("DIFFVERDICT_MCP_ORIGINS", "").split(",") if o.strip()}
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "DiffVerdict"
+        body_read = False
 
         def log_message(self, fmt, *args):  # quieter logs
             if os.environ.get("DIFFVERDICT_ACCESS_LOG"):
                 super().log_message(fmt, *args)
 
+        def _read(self, n: int) -> bytes:
+            self.body_read = True
+            return self.rfile.read(n) if n else b""
+
+        def _drain(self) -> None:
+            """Read and drop a request body nobody read. Answering early and closing the connection would otherwise
+            reset it, and the client would see a broken pipe instead of the 401 or 413. Bounded in size and time."""
+            if self.body_read or self.command not in ("POST", "PUT", "PATCH", "DELETE"):
+                return
+            self.body_read = True
+            left = min(content_length(self.headers.get("Content-Length")) or 0, MAX_DRAIN)
+            conn = getattr(self, "connection", None)     # none behind WSGI
+            try:
+                if conn and left:
+                    conn.settimeout(DRAIN_TIMEOUT)
+                while left > 0:
+                    chunk = self.rfile.read(min(left, 65536))
+                    if not chunk:
+                        break
+                    left -= len(chunk)
+            except OSError:
+                pass
+
         def _send(self, code: int, body: bytes, ctype: str = "application/json", headers: dict[str, str] | None = None):
+            self._drain()
             self.send_response(code)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
@@ -122,10 +150,24 @@ def make_handler(config: dict[str, Any], allow_private_backtests: bool = True):
             for k, v in (headers or {}).items():
                 self.send_header(k, v)
             self.end_headers()
-            self.wfile.write(body)
+            if self.command != "HEAD":
+                self.wfile.write(body)
 
         def _json(self, code: int, obj: Any):
             self._send(code, json.dumps(obj, ensure_ascii=False).encode())
+
+        def _fail(self, status: int, code: str, message: str):
+            """An error answer. The platform overrides it with its own shape, {"error": {"code", "message"}}."""
+            self._json(status, {"error": message})
+
+        def do_HEAD(self):
+            """GET without the body: uptime monitors and link previews ask this way."""
+            self.do_GET()
+
+        def _samples(self) -> list[dict[str, Any]]:
+            if not samples:      # read once: every page view of the playground asks for the list
+                samples.append(load_cases(cases_dir) if cases_dir else [])
+            return samples[0]
 
         def do_GET(self):
             path = self.path.split("?")[0]
@@ -137,12 +179,11 @@ def make_handler(config: dict[str, Any], allow_private_backtests: bool = True):
             if path == "/healthz":
                 return self._json(200, {"status": "ok"})
             if path == "/api/samples":
-                cases = load_cases(cases_dir) if cases_dir else []
                 return self._json(200, [{"id": c["id"], "title": c["title"], "expected": c["expected"],
-                                         "set": c["set"]} for c in cases])
+                                         "set": c["set"]} for c in self._samples()])
             if path.startswith("/api/samples/"):
                 cid = path.rsplit("/", 1)[-1]
-                for c in load_cases(cases_dir) if cases_dir else []:
+                for c in self._samples():
                     if c["id"] == cid:
                         return self._json(200, c)
                 return self._json(404, {"error": "unknown sample"})
@@ -184,23 +225,28 @@ def make_handler(config: dict[str, Any], allow_private_backtests: bool = True):
                 return self._json(404, {"error": "not found"})
             n = content_length(self.headers.get("Content-Length"))
             if n is None:   # a negative length would make rfile.read() buffer the whole stream
-                return self._json(400, {"error": "invalid Content-Length"})
+                return self._fail(400, "bad_length", "invalid Content-Length")
             if n > MAX_BODY:
-                return self._json(413, {"error": "payload too large"})
+                return self._fail(413, "too_large", "payload too large")
             if path == "/mcp":
-                return self._mcp(self.rfile.read(n))
+                return self._mcp(self._read(n))
             try:
-                body = json.loads(self.rfile.read(n) or b"{}")
+                body = parse_json(self._read(n) or b"{}")
                 diff = body["diff"]
             except (ValueError, KeyError, TypeError):
-                return self._json(400, {"error": "expected JSON body with a 'diff' field"})
+                return self._fail(400, "invalid_json", "expected JSON body with a 'diff' field")
             title, description = body.get("title") or "", body.get("description") or ""
             if not all(isinstance(v, str) for v in (diff, title, description)):
-                return self._json(400, {"error": "'diff', 'title' and 'description' must be strings"})
+                return self._fail(400, "invalid", "'diff', 'title' and 'description' must be strings")
+            out = self._evaluate(diff, title, description)
+            return None if out is None else self._json(200, out)
+
+        def _evaluate(self, diff: str, title: str, description: str) -> dict[str, Any] | None:
+            """The report for /api/review; None when an override has already answered the request."""
             report = engine.review_diff(diff, title=title, description=description)
             out = report.to_dict()
             out["markdown"] = to_markdown(report)
-            return self._json(200, out)
+            return out
 
     return Handler
 

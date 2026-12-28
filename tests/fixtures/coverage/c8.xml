@@ -1,0 +1,31 @@
+<?xml version="1.0" ?>
+<!DOCTYPE coverage SYSTEM "http://cobertura.sourceforge.net/xml/coverage-04.dtd">
+<coverage lines-valid="7" lines-covered="4" line-rate="0.5714" branches-valid="3" branches-covered="2" branch-rate="0.6666" timestamp="1798454621084" complexity="0" version="0.1">
+  <sources>
+    <source>/tmp/cov/web</source>
+  </sources>
+  <packages>
+    <package name="main" line-rate="0.5714" branch-rate="0.6666">
+      <classes>
+        <class name="price.js" filename="src/price.js" line-rate="0.5714" branch-rate="0.6666">
+          <methods>
+            <method name="price" hits="1" signature="()V">
+              <lines>
+                <line number="1" hits="1"/>
+              </lines>
+            </method>
+          </methods>
+          <lines>
+            <line number="1" hits="1" branch="true" condition-coverage="100% (2/2)"/>
+            <line number="2" hits="1" branch="true" condition-coverage="0% (0/1)"/>
+            <line number="3" hits="0" branch="false"/>
+            <line number="4" hits="0" branch="false"/>
+            <line number="5" hits="0" branch="false"/>
+            <line number="6" hits="1" branch="false"/>
+            <line number="7" hits="1" branch="false"/>
+          </lines>
+        </class>
+      </classes>
+    </package>
+  </packages>
+</coverage>

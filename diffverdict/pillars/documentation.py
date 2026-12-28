@@ -3,8 +3,8 @@ from __future__ import annotations
 
 import re
 
+from .. import claims, langs
 from .. import context as ctx
-from .. import langs
 from ..langs.javascript import undocumented_exports
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
@@ -21,6 +21,8 @@ WIP_TITLE = re.compile(
     r"|^\W*(?:\[[^\]]*\]\s*|[A-Z][A-Z0-9]+-\d+:?\s+)*(?i:(?:\w+(?:\([^)]*\))?!?:\s*)?draft\s*"
     r"(?:[:|\])]|[-\u2013\u2014]\s|$|(?:pr|pull request)\b))"
     r"|^\W*DRAFT\b|(?i:\[\s*draft\b|\(\s*draft\s*[),/;])|(?i:\s[-\u2013\u2014]\s*draft\s*(?:$|,))")
+CLAIMS = {"DOC-CLAIM-TESTS": "that tests were added", "DOC-CLAIM-CHANGELOG": "that the changelog was updated",
+          "DOC-CLAIM-DOCS-ONLY": "that only documentation or comments change"}
 PY_PUBLIC_DEF = re.compile(r"^(\s*)(async\s+)?def\s+([a-zA-Z]\w*)\s*\(|^(\s*)class\s+([A-Z]\w*)")
 
 
@@ -51,6 +53,11 @@ class DocumentationPillar(Pillar):
             # to later trouble (benchmark/REPORT.md, "Do the small pillars carry signal?")
             F.append(self.finding("DOC-NO-WHY", Severity.INFO,
                                   "Description doesn't explain *why* (no motivation or linked issue)."))
+
+        for rule, sentence, shown in claims.contradicted(pr):       # v7.8, decision 0022
+            F.append(self.finding(rule, Severity.LOW, f"The text says {CLAIMS[rule]}, but {shown}.", evidence=sentence[:200]))
+        for what, path in claims.unmentioned(pr):
+            F.append(self.finding("DOC-UNMENTIONED", Severity.INFO, f"The description doesn't mention {what}.", file=path))
 
         undocumented = []       # (file, line)
         for f in pr.files:

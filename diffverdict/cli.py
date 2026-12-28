@@ -7,7 +7,7 @@
     diffverdict review  --worktree --format agent                           # the same review, written for a coding agent
     diffverdict explain QUAL-SWALLOW                                        # what a rule means (`diffverdict rules` lists them)
     diffverdict review  --diff pr.diff --title "..." --description "..."   # or pipe a diff on stdin
-    diffverdict review  --git main..HEAD                                    # review a local branch
+    diffverdict review  --git main...HEAD                                   # review a local branch
     diffverdict serve   --port 8080                                         # web UI + JSON API
     diffverdict benchmark                                                   # score the mock PR corpus
     diffverdict review  --staged --fail-on fail                             # pre-commit hook (staged changes)
@@ -16,7 +16,7 @@
     diffverdict backtest --owner <user> --save benchmark/backtest/me.json   # replay real PR history
     diffverdict mcp                                                         # MCP server on stdio (Claude etc.)
     diffverdict platform --db diffverdict.db                                 # multi-tenant SaaS: dashboard + API
-    DIFFVERDICT_SERVER=https://... DIFFVERDICT_API_KEY=dvk_... diffverdict review --git main..HEAD   # hosted gate
+    DIFFVERDICT_SERVER=https://... DIFFVERDICT_API_KEY=dvk_... diffverdict review --git main...HEAD   # hosted gate
 
 Exit codes for `review`: 0 = pass (or nothing to review), 1 = fail, 2 = needs human review, 3 = could not run.
 """
@@ -38,14 +38,16 @@ NOT_RUN = 3             # nothing was judged: bad input, no repository, unreadab
 
 
 def cmd_review(a: argparse.Namespace) -> int:
-    from . import lastrun, rulebook, scope as scopes
+    from . import gitutil, lastrun, path_rules, rulebook, scope as scopes
+    from .diff_parser import parse_diff
     repo = a.repo or "."
     if a.brief and a.format != "text":
         _note(f"note: --brief only shortens the text report, not --format {a.format}")
     cfg = load_config(a.config, search_dir=a.repo or os.getcwd())
     settings = lastrun.config_id(cfg)
     server = a.server or os.environ.get("DIFFVERDICT_SERVER")
-    for problem in [] if server else rulebook.config_problems(cfg):
+    tracked = gitutil.tracked_files(repo) if cfg.get("together") or a.allowed_paths else []
+    for problem in [] if server else rulebook.config_problems(cfg, tracked):
         _note(f"warning: configuration: {problem}")
     try:
         scope = scopes.from_args(a)
@@ -62,6 +64,11 @@ def cmd_review(a: argparse.Namespace) -> int:
     if scope.draft:
         for rule in scopes.DRAFT_RULES:
             cfg.setdefault("rules", {}).setdefault(rule, "off")
+    if a.allowed_paths:
+        try:
+            path_rules.check_allowed(a.allowed_paths, parse_diff(scope.diff), tracked)
+        except ValueError as e:
+            raise ConfigError(str(e)) from None
     title, desc = a.title or scope.title, a.description or scope.description
     if a.description_file:
         with open(a.description_file, encoding="utf-8") as fh:
@@ -74,10 +81,13 @@ def cmd_review(a: argparse.Namespace) -> int:
         cfg.setdefault("pillars", {}).setdefault("security", {})["osv"] = True
     extras = load_agent_eval(cfg, a.repo or os.getcwd(), a.agent_eval, a.agent_baseline)
     if a.sarif:
-        from .diff_parser import parse_diff
         from .sarif_in import load_sarif, read_sarif_files
         extras = dict(extras or {})
         extras["external_findings"] = load_sarif(read_sarif_files(a.sarif), parse_diff(scope.diff))
+    if a.allowed_paths:
+        extras = {**(extras or {}), "outside": path_rules.outside(parse_diff(scope.diff), a.allowed_paths)}
+    if a.coverage:
+        extras = {**(extras or {}), "coverage": _coverage(a, scope, repo)}
     if scope.base:                      # defect-risk history features (jit.py) from the checkout
         from .history import for_diff
         hist = for_diff(repo, scope.diff, scope.base, scope.head)
@@ -97,9 +107,27 @@ def cmd_review(a: argparse.Namespace) -> int:
     if scope.kind not in ("file", "stdin"):
         report.stats["scope"] = scope.line()
     pillars = cfg.get("pillars", {})
-    sources = tuple(name for name, on in (("llm", pillars.get("llm_review", {}).get("enabled")), ("sarif", a.sarif),
+    sources = tuple(name for name, on in (("llm", pillars.get("llm_review", {}).get("enabled")), ("sarif", a.sarif), ("coverage", a.coverage),
+                                          (f"only {' '.join(a.allowed_paths or [])}", a.allowed_paths),
                                           ("osv", pillars.get("security", {}).get("osv")), ("evals", evals)) if on)
     return _finish(a, report, lastrun.record(scope, report, settings, repo, sources))
+
+
+def _coverage(a: argparse.Namespace, scope, repo: str) -> dict:
+    from . import coverage_in, gitutil
+    from .diff_parser import parse_diff
+    top = gitutil.toplevel(repo) if gitutil.is_repo(repo) else repo
+    differ: list[str] = []          # the report is about the files on disk; where the reviewed ones differ, lines don't fit
+    if scope.kind == "staged":
+        differ = gitutil.differs("", top)
+    elif scope.head and (scope.kind == "push" or scope.kind == "range" and scope.commits):
+        differ = gitutil.differs(scope.head, top)
+    found = coverage_in.load(a.coverage, parse_diff(scope.diff), top, gitutil.tracked_files(repo), differ)
+    for note in found["notes"]:
+        _note(f"warning: coverage: {note}")
+    for made in found["made"]:
+        _note(f"note: coverage: {made}")
+    return found
 
 
 def _note(text: str) -> None:
@@ -146,6 +174,10 @@ def _review_remote(a: argparse.Namespace, server: str, scope, title: str, desc: 
     if a.sarif:
         from .sarif_in import read_sarif_files
         body["sarif"] = read_sarif_files(a.sarif)
+    if a.allowed_paths:
+        body["allowed_paths"] = a.allowed_paths
+    if a.coverage:
+        body["coverage"] = _coverage(a, scope, a.repo or ".")
     try:
         out = DiffVerdictClient(server).review(scope.diff, project=a.project, title=title, description=desc,
                                               source="cli", llm=a.llm or None, **body)
@@ -194,7 +226,7 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--base", metavar="BRANCH", help="with --worktree (implied): the branch to compare with "
                                                     "(default: DIFFVERDICT_BASE, then origin's default branch)")
     r.add_argument("--uncommitted", action="store_true", help="review only what isn't committed yet, new files included")
-    r.add_argument("--git", metavar="RANGE", help="git revision range, e.g. main..HEAD")
+    r.add_argument("--git", metavar="RANGE", help="git revision range, e.g. main...HEAD")
     r.add_argument("--repo", help="repository path (default: cwd)")
     r.add_argument("--title", help="PR title")
     r.add_argument("--description", help="PR description text")
@@ -218,6 +250,12 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--agent-baseline", metavar="RESULTS", help="baseline results.json to compare against")
     r.add_argument("--sarif", action="append", metavar="FILE",
                    help="merge findings from another analyzer's SARIF output (repeatable)")
+    r.add_argument("--allowed-paths", action="append", metavar="GLOB",
+                   help="the only paths this change may touch, e.g. 'src/billing/**' (repeatable); anything else asks "
+                        "for a review. For work handed to a coding agent")
+    r.add_argument("--coverage", action="append", metavar="FILE",
+                   help="show the changed lines that no test ran, from the coverage report your tests made "
+                        "(LCOV, Cobertura, JaCoCo or coverage.py JSON; repeatable)")
     r.add_argument("--osv", action="store_true",
                    help="check every dependency the diff adds against OSV.dev (malware fails, known "
                         "vulnerabilities need a human); network, same as [pillars.security] osv = true")

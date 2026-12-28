@@ -11,7 +11,7 @@ Python 3.11 or newer. Nothing to install: DiffVerdict and agent-eval-kit use onl
 
 ```bash
 make test                                   # all tests, includes the benchmark regression gate
-python3 -m diffverdict review --git main..HEAD
+python3 -m diffverdict review --git main...HEAD
 python3 -m diffverdict serve --port 8080    # web UI
 ```
 

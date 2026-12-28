@@ -17,7 +17,7 @@ import textwrap
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from .models import Severity
 
@@ -149,17 +149,25 @@ def closest(rule: str) -> str | None:
     return near[0] if near else None
 
 
+RETIRED = frozenset({"RISK-NO-CONTEXT"})     # rules that older configurations may still name
+
+
+def unknown_problem(rule: str, patterns: bool = False) -> str | None:
+    """Why `rule` can't have any effect, or None when it can. `patterns`: `QUAL-*` counts if it matches a rule."""
+    if rule in RETIRED or is_known(rule) or patterns and (rule.startswith(("EXT", "*", "?", "[")) or fnmatch.filter(catalogue(), rule)):
+        return None
+    near = closest(rule)
+    return f"{rule!r}, which is not a rule, so it has no effect" + \
+        (f"; did you mean {near}?" if near else " (`diffverdict rules` lists them)")
+
+
 # -- checking a configuration -----------------------------------------------------------------
-def config_problems(config: dict[str, Any]) -> list[str]:
+def config_problems(config: dict[str, Any], tracked: Iterable[str] = ()) -> list[str]:
     """What `[rules]` and `[[suppress]]` say that can't have any effect. A misspelt id used to do nothing,
     silently, so the reader believed a rule was off (or blocking) when it wasn't."""
     from .engine import RULE_MODES, RULE_SEVERITIES
-    out = []
-
-    def unknown(where: str, rule: str) -> str:
-        near = closest(rule)
-        return f"{where} names {rule!r}, which is not a rule, so it has no effect" + \
-            (f"; did you mean {near}?" if near else " (`diffverdict rules` lists them)")
+    from .path_rules import CALLER_RULES, pair_problems
+    out = pair_problems(config.get("together"), tracked)
 
     rules = config.get("rules")
     for rule, value in (rules if isinstance(rules, dict) else {}).items():
@@ -168,15 +176,16 @@ def config_problems(config: dict[str, Any]) -> list[str]:
                        f"{', '.join(s.value for s in Severity)})")
         if re.search(r"[*?\[]", rule):
             out.append(f"[rules] takes exact rule ids, so {rule!r} has no effect; [[suppress]] accepts patterns")
-        elif not is_known(rule):
-            out.append(unknown("[rules]", rule))
+        elif problem := unknown_problem(rule):
+            out.append(f"[rules] names {problem}")
+        elif rule in CALLER_RULES:
+            out.append(f"[rules] can't change {rule}: it comes from `--allowed-paths`, not from this file")
     for s in config.get("suppress") or []:
         rule = str(s.get("rule") or "") if isinstance(s, dict) else ""
         if not rule:
             out.append("a [[suppress]] entry has no `rule`, so it has no effect")
-        elif not (is_known(rule) or rule.startswith(("EXT", "*", "?", "["))
-                  or fnmatch.filter(catalogue(), rule)):
-            out.append(unknown("[[suppress]]", rule))
+        elif problem := unknown_problem(rule, patterns=True):
+            out.append(f"[[suppress]] names {problem}")
     return out
 
 

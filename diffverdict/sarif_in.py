@@ -8,7 +8,7 @@ not this PR's fault). Mapping:
     level warning -> medium      everything else                         -> Code Quality pillar
     level note    -> low
 
-    diffverdict review --git main..HEAD --sarif semgrep.sarif --sarif codeql.sarif
+    diffverdict review --git main...HEAD --sarif semgrep.sarif --sarif codeql.sarif
 """
 from __future__ import annotations
 

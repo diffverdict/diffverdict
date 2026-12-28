@@ -13,7 +13,7 @@ for every major CI and for Claude Code / MCP. Human-facing docs: `README.md`, `d
 | One test file | `python3 -m unittest tests.test_rules_v6 -v` | |
 | Benchmark | `python3 -m diffverdict benchmark` (`-v` per case) | 112 labelled mock PRs |
 | Regenerate corpus | `make corpus` | after editing `benchmark/build_*.py` |
-| Review a diff | `python3 -m diffverdict review --git main..HEAD` / `--diff f.diff` | exit 0 pass, 1 fail, 2 review |
+| Review a diff | `python3 -m diffverdict review --git main...HEAD` / `--diff f.diff` | exit 0 pass, 1 fail, 2 review |
 | Backtest | `python3 -m diffverdict backtest --repo pallets/flask --limit 100 --save /tmp/x.json` | needs `gh auth login` |
 | Compare backtests | `python3 scripts/backtest_diff.py OLD.json NEW.json` | flips between two reports, worst first |
 | Web UI | `python3 -m diffverdict serve --port 8080` | |

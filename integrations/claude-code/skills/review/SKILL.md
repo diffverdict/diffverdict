@@ -23,6 +23,10 @@ If the MCP tool isn't available, run the CLI instead (add `--base <branch>` when
 PYTHONPATH="${CLAUDE_PLUGIN_ROOT}" python3 -P -m diffverdict review --worktree --format agent --no-fail
 ```
 
+If the user said which files or folders the task may touch, pass them: `allowed_paths` for the MCP tool, or
+`--allowed-paths 'src/billing/**'` for the CLI (repeatable, quoted). Never guess this limit and never widen it. When
+`RISK-OUT-OF-SCOPE` appears, undo those edits or ask the user to allow the paths. No limit given: leave it out.
+
 It covers the same scope, uncommitted work and new files included, separates what you can fix from what a
 person must decide, and from the second run on says what is fixed, left and new.
 To learn more about a rule, run the same command with `explain <RULE>` instead of `review`.

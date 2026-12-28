@@ -901,6 +901,26 @@ and `[[suppress]]` waives a rule for some paths.
 - Good: "Unused since the export moved; no references left"
 - Who: human
 
+### RISK-TOGETHER
+- Title: One half of a pair changed
+- Severity: low; high with `mode = "review"`
+- Matches: a file named under `when` in a `[[together]]` entry changed and no file under `expect` is in the diff. White space and file modes don't count. With `mode = "comment"` (the default) it is advice only.
+- Why: somebody wrote down that these files go stale when only one of them changes.
+- Fix: Update the other half as well, or say in the PR why it stays as it is.
+- Bad: api/orders.proto changed, docs/api/ untouched
+- Good: both changed in one PR
+- Tune: the `[[together]]` entries in `diffverdict.toml`.
+
+### RISK-OUT-OF-SCOPE
+- Title: Files outside the paths allowed for this task
+- Severity: high
+- Matches: changed files that match none of the paths given with `--allowed-paths` (or `allowed_paths` of the MCP tool). Renames count with both names. Without the option there is never a finding.
+- Why: the person who gave the task said where the change belongs, and nobody expects edits elsewhere.
+- Fix: Undo the edits outside those paths, or ask the person to allow them. Don't widen the limit yourself.
+- Bad: a task for src/billing/ that also edits src/auth/login.py
+- Good: only files under src/billing/ and tests/billing/ changed
+- Tune: change the paths on the command line. The configuration can't turn it off.
+
 ### RISK-MIXED
 - Title: Change spans many top-level areas
 - Severity: low
@@ -909,15 +929,6 @@ and `[[suppress]]` waives a rule for some paths.
 - Fix: Put unrelated changes in separate PRs so each can be reviewed and reverted on its own.
 - Bad: one PR for the API, the website, the docs and the build
 - Good: one PR per purpose
-
-### RISK-NO-CONTEXT
-- Title: No meaningful description
-- Severity: low
-- Matches: a description under 20 characters.
-- Why: the reviewer has to guess the intent and how to roll back.
-- Fix: Add two or three sentences: what changes, why, and how to undo it.
-- Bad: an empty description
-- Good: "Retries failed uploads, because S3 returns 503 under load. Revert to undo."
 
 ### RISK-JAVA-MIGRATION-EDITED
 - Title: Existing Flyway migration changed
@@ -1245,7 +1256,7 @@ and `[[suppress]]` waives a rule for some paths.
 ### TEST-MISSING
 - Title: Production code without test changes
 - Severity: medium from 10 lines, high from 40, critical from 300 in sensitive code
-- Matches: new production lines in a change that adds nothing to any test file. Moved code, migrations and reverts don't count.
+- Matches: new production lines in a change that adds nothing to any test file, nor a test with an assertion inside a changed Rust file. Moved code, migrations and reverts don't count.
 - Why: nothing shows the new behaviour works, or will still work next month.
 - Fix: Add unit tests covering the new/changed behaviour.
 - Bad: 80 new lines in billing.py and no test
@@ -1269,6 +1280,26 @@ and `[[suppress]]` waives a rule for some paths.
 - Fix: Add or extend the test file for it, or say in the PR which test covers it.
 - Bad: cart.py and price.py changed, only test_price.py updated
 - Good: test_cart.py updated as well
+
+### TEST-UNCOVERED-LINES
+- Title: Changed lines that no test ran
+- Severity: low
+- Matches: added lines that the coverage report given with `--coverage` lists as runnable and that no test ran. Advice only: it changes neither score nor verdict.
+- Why: a mistake in a line that never runs in the tests is found by a user.
+- Fix: Add a test that reaches these lines, or say in the PR why they can't be tested.
+- Bad: a new `except TimeoutError:` branch that no test enters
+- Good: a test that makes the client time out
+- Tune: give it a severity to make it count, or set `[pillars.testing] min_patch_coverage`.
+
+### TEST-PATCH-COVERAGE
+- Title: Too few of the changed lines ran in tests
+- Severity: high
+- Matches: only with `[pillars.testing] min_patch_coverage` and `--coverage`: at least 10 runnable changed lines and a lower share of them ran, or the report says nothing about the changed code.
+- Why: the project decided how much of a change its tests have to run.
+- Fix: Add tests for the lines listed under TEST-UNCOVERED-LINES.
+- Bad: 40 of 100 changed lines ran, the project asks for 80%
+- Good: 85 of 100 changed lines ran
+- Tune: `[pillars.testing] min_patch_coverage`.
 
 ### TEST-SUPPORT-DELETED
 - Title: Test helper or fixture deleted
@@ -1302,16 +1333,18 @@ and `[[suppress]]` waives a rule for some paths.
 - Severity: high; medium when the PR says it cleans up tests; info in a revert
 - Matches: a deleted test file while its production code stays.
 - Why: what it checked can now break without anyone noticing.
-- Fix: Restore the tests, or explain why their coverage is no longer needed.
+- Fix: Restore the tests if what they check still exists. If they should go, a person has to confirm that; an explanation in the PR helps them decide but does not clear this.
+- Who: human
 - Bad: deleting test_login.py because it fails
 - Good: fixing the login code or the outdated test
 
 ### TEST-REMOVED
 - Title: Test cases removed
 - Severity: high; medium when the PR says it cleans up tests; info in a revert
-- Matches: a test file that loses more test cases than it gains.
+- Matches: a test file, or a Rust source file with tests inside, that loses more test cases than it gains.
 - Why: removing a failing test hides the problem instead of fixing it.
-- Fix: Restore the cases, or say in the PR what makes them unnecessary.
+- Fix: Restore the cases if what they check still exists. If they should go, a person has to confirm that; an explanation in the PR helps them decide but does not clear this.
+- Who: human
 - Bad: test_refund_twice deleted along with a change to refunds
 - Good: test_refund_twice updated to the new behaviour
 
@@ -1449,6 +1482,42 @@ and `[[suppress]]` waives a rule for some paths.
 - Fix: Add a sentence on why the change is needed and one on how it was checked.
 - Bad: small fix
 - Good: Totals were rounded per line, so invoices were off by a cent. Rounds once at the end now.
+
+### DOC-CLAIM-TESTS
+- Title: The text says tests were added, the diff has none
+- Severity: low
+- Matches: a sentence such as "Added regression tests" or a ticked "I have added tests" box while no test is added or changed. Sentences that are negated, conditional or about later work are skipped, and so are quotes and unticked boxes.
+- Why: a reviewer who reads that tests exist looks less closely.
+- Fix: Add the tests, or say in the description how the change was checked.
+- Bad: "Added a regression test for the timeout", and only `client.py` changes.
+- Good: "Checked by hand against a slow server; there is no test for this yet."
+
+### DOC-CLAIM-DOCS-ONLY
+- Title: The text says docs only, the diff changes code
+- Severity: low
+- Matches: "docs-only change" or "no code changes" while a line of product code changes. Comments, tests, examples and the code of a docs site don't count.
+- Why: such changes get a quick look, so code inside them goes unread.
+- Fix: Move the code change to its own PR, or name it in the description.
+- Bad: "Docs only", with a changed default in `settings.py`.
+- Good: "Documents the retry setting and raises its default from 3 to 5."
+
+### DOC-CLAIM-CHANGELOG
+- Title: The text says the changelog was updated, no changelog changed
+- Severity: low
+- Matches: "updates the changelog" while no changelog, release notes or changeset file changes.
+- Why: the entry is missing from the next release notes.
+- Fix: Add the entry, or remove the sentence.
+- Bad: "Fixes the export and updates the changelog", and only `export.py` changes.
+- Good: The same sentence, with an entry in `CHANGELOG.md`.
+
+### DOC-UNMENTIONED
+- Title: The description leaves out a part with consequences of its own
+- Severity: info
+- Matches: a database migration, a CI workflow change or a new direct dependency that neither the title nor the description mentions.
+- Why: these need a different look than the rest of the change, and a reviewer may not notice them.
+- Fix: Add one sentence that names it and says why it is part of this change.
+- Bad: "Add redirects for pages", with a migration that nobody mentions.
+- Good: "Add redirects for pages. Adds a nullable column `redirect_to_url`."
 
 ### DOC-NO-WHY
 - Title: Description does not say why

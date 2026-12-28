@@ -66,6 +66,9 @@ block_untested = "sensitive"
 # Tests removed alongside the code they cover: a review by default; blocking only when a validation
 # guard is removed in the same PR. true = always block (v6 behaviour).
 block_erosion = false
+# Percent of the changed lines that the tests must run, from the report given with `--coverage`. A lower share asks for
+# a review (never a FAIL), from 10 changed lines that can run. 0 = only show the lines that no test ran.
+min_patch_coverage = 0
 
 [pillars.documentation]
 weight = 0.05
@@ -136,6 +139,24 @@ verify = true                # second, independent call re-judges each finding (
 # path = "legacy/*"
 # reason = "scheduled for deletion in Q3"
 # expires = "2027-06-30"
+
+# "If this changes, that must change too." One table for each pair; CODEOWNERS patterns (*, ** and ?). Any one file under
+# `expect` is enough. mode: "comment" (default, advice only) or "review" (asks for a person); never a FAIL. In CI the base
+# branch's version counts. Default: none. Examples:
+# [[together]]
+# when = ["db/schema.sql"]
+# expect = ["db/migrations/**"]
+# message = "Production databases change through migrations"
+# mode = "review"
+#
+# [[together]]
+# when = ["api/**/*.proto"]
+# expect = ["docs/api/**"]
+# message = "The API docs are written by hand"
+#
+# [[together]]
+# when = ["package.json"]
+# expect = ["CHANGELOG.md"]
 
 # What `diffverdict ci` does with the verdict (docs/decisions/0007-verdict-actions.md). All off by default;
 # read from the base branch like the rest of this file, so a PR can't switch on its own approval.

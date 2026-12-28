@@ -17,7 +17,9 @@ Create `.gitea/workflows/diffverdict.yml` (or `.forgejo/workflows/diffverdict.ym
 
 ```yaml
 name: diffverdict
-on: pull_request
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
 
 permissions:
   contents: read

@@ -316,9 +316,8 @@ class GiteaTests(_APITest):
         env = {"GITHUB_ACTIONS": "true", "GITEA_ACTIONS": "true", "GITHUB_EVENT_PATH": event,
                "GITHUB_REPOSITORY": "acme/shop", "GITHUB_API_URL": self.api.url + "/api/v1", "GITHUB_TOKEN": "gt"}
         self.assertEqual(run_ci(["--repo", d, "--no-annotations"], env)[0], 1)
-        get = self.api.requests[0]
-        self.assertEqual(get["headers"]["authorization"], "token gt")
-        self.assertIn("limit=50", get["url"])
+        self.assertEqual({r["headers"]["authorization"] for r in self.api.requests}, {"token gt"})
+        self.assertIn("limit=50", next(r["url"] for r in self.api.requests if "/comments" in r["url"]))
         self.assertIn(("POST", "/api/v1/repos/acme/shop/issues/5/comments"), self.api.calls())
 
 

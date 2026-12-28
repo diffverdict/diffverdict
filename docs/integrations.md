@@ -33,7 +33,7 @@ which the repository can't change.
 In the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.7.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.0"
 diffverdict init
 ```
 
@@ -76,7 +76,7 @@ at `doctor` too.
 The templates need nothing installed: with no other setting they install the release they were
 written for. To control where DiffVerdict comes from instead:
 
-* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.7.0"`
+* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.0"`
   gives you a `diffverdict` command. Set `DIFFVERDICT_SOURCE` (GitLab, Bitbucket, the generated Azure
   and CircleCI files), `diffverdictSource` (Azure template), `source` (Jenkins, CircleCI orb) to another
   pip spec.
@@ -91,7 +91,9 @@ written for. To control where DiffVerdict comes from instead:
 
 ```yaml
 name: diffverdict
-on: pull_request
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
 permissions:
   contents: read
   pull-requests: write
@@ -102,7 +104,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: diffverdict/action@v7     # or @v7.7.0 to freeze it, or ./tools/diffverdict when vendored
+      - uses: diffverdict/action@v7     # or @v7.8.0 to freeze it, or ./tools/diffverdict when vendored
 ```
 
 Then make the `diffverdict` check **required** (Settings → Rules, or Branch protection). Otherwise a
@@ -111,10 +113,11 @@ red check doesn't stop the merge.
 | Input | Default | |
 |---|---|---|
 | `fail-on` | `fail` | `fail`: red check only on FAIL; REVIEW shows as a warning. `review`: red on REVIEW too. `never`: report only |
-| `comment` | `true` | One PR comment, edited on every push instead of adding new ones |
+| `comment` | `true` | One PR comment, edited on every push. It leads with what decides and how to fix it, and says what changed since the last push |
 | `annotations` | `true` | Findings shown on the changed lines in "Files changed" |
 | `config` | | Path to a `diffverdict.toml` that isn't at the repository root (read as it is on the base branch, like the default one) |
 | `sarif` | `false` | Upload to code scanning (needs `security-events: write`, and code scanning must be available for the repo) |
+| `coverage` | | Coverage reports of this job's tests, one path per line (see [Coverage of changed lines](#coverage-of-changed-lines)) |
 | `approve` | `false` | Approve qualifying PASS PRs, withdraw when a push stops qualifying (see [Verdict actions](#verdict-actions-approve-route-label)) |
 | `request-reviewers` | `false` | On REVIEW, request the CODEOWNERS of the changed files |
 | `labels` | `false` | Label the PR `diffverdict/<decision>`, `diffverdict/risk-<level>`, `diffverdict/size-<size>` |
@@ -140,7 +143,7 @@ Include the template. Nothing else is required (full example: [examples/gitlab-c
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.7.0/integrations/gitlab/diffverdict.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.8.0/integrations/gitlab/diffverdict.gitlab-ci.yml
   # vendored copy instead: - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
 ```
 
@@ -236,19 +239,19 @@ pipeline {
   reads the full description from there and posts one comment.
 * Other options: `path`/`source` (where DiffVerdict comes from; by default the library's release is
   pip-installed), `base` (outside PR builds), `args`. Pin the library's default version to a tag, e.g.
-  `v7.7.0`, so the step and the DiffVerdict it installs match.
+  `v7.8.0`, so the step and the DiffVerdict it installs match.
 
 ## CircleCI
 
 `diffverdict init` writes a plain job, no orb needed. To use the orb
 [integrations/circleci/orb.yml](../integrations/circleci/orb.yml) instead, publish it under your
-namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.7.0`) or inline it,
+namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.8.0`) or inline it,
 then:
 
 ```yaml
 version: 2.1
 orbs:
-  diffverdict: <ns>/diffverdict@7.7.0
+  diffverdict: <ns>/diffverdict@7.8.0
 workflows:
   pr:
     jobs:
@@ -315,7 +318,7 @@ This repository is a [pre-commit](https://pre-commit.com) hook repository:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.7.0
+    rev: v7.8.0
     hooks:
       - id: diffverdict          # on commit: the staged changes
       - id: diffverdict-push     # on push: every commit being pushed
@@ -375,6 +378,9 @@ The plugin adds three things:
    * **REVIEW**: you're asked to confirm, with the findings shown. Set
      `DIFFVERDICT_HOOK_ON_REVIEW=allow` or `deny` to change that.
    * **PASS**: nothing happens.
+
+   When the command also commits (`git commit … && git push`), the working tree is reviewed, because the
+   commit doesn't exist yet. A push the hook can't follow, such as `git push origin "$BRANCH"`, gets a note.
 
    `DIFFVERDICT_BASE=origin/develop` changes the base branch; `DIFFVERDICT_HOOK_DISABLE=1` turns the
    hook off. Without the plugin, point a `PreToolUse` hook in your own settings at
@@ -505,6 +511,56 @@ in its own PR. DiffVerdict flags a PR that changes both the agent and its baseli
 
 Running agent evals on pull requests executes the PR's agent code, often with API keys. GitHub
 doesn't pass secrets to workflows triggered by fork PRs, and that is the behaviour you want here.
+
+## Coverage of changed lines
+
+Give the review the coverage report that your tests already make, and it names the changed lines that no test ran. It reads LCOV,
+Cobertura XML, JaCoCo XML and coverage.py JSON; the format is recognised by itself, and several reports are merged.
+
+Run the tests and the review **in the same job**, so the report belongs to this commit. On GitHub, check out the pull request itself:
+by default GitHub tests a trial merge with the base branch, and files that differ from the pull request then have no data.
+
+```yaml
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - run: npx c8 -r lcovonly npm test        # writes coverage/lcov.info
+        # Python: pytest --cov --cov-report=xml                     → coverage.xml
+        # Java:   mvn verify, with the jacoco-maven-plugin report   → target/site/jacoco/jacoco.xml
+        # .NET:   dotnet test --collect:"XPlat Code Coverage"       → TestResults/<id>/coverage.cobertura.xml
+        continue-on-error: true
+      - uses: diffverdict/action@v7
+        with:
+          coverage: coverage/lcov.info
+```
+
+Everywhere else: `diffverdict ci --coverage FILE`, or `diffverdict review --coverage FILE` on your machine.
+
+It is advice and changes no verdict. To ask for a review below a share of the changed lines, set this in `diffverdict.toml`:
+
+```toml
+[pillars.testing]
+min_patch_coverage = 80
+```
+
+Files that the report doesn't mention are listed as "no data", never counted as 0%. A covered line doesn't replace a test: `TEST-MISSING` stays.
+
+## Files that change together, and the limits of a task
+
+```toml
+[[together]]
+when = ["api/**/*.proto"]
+expect = ["docs/api/**"]          # any one match is enough
+message = "The API docs are written by hand"
+mode = "comment"                  # or "review"
+```
+
+A pull request that changes a `when` file and no `expect` file gets that message. In CI the base branch's version counts, so a pair starts to work once it is merged.
+
+When you hand a task to a coding agent, say which paths it may touch: `diffverdict review --allowed-paths 'src/billing/**' --allowed-paths
+'tests/billing/**'`, or `allowed_paths` in the MCP tool `review_git`. Any other changed file asks for a review and is listed. Quote the
+patterns, or the shell expands them. The configuration can't switch this off.
 
 ## Anything else
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+from functools import lru_cache
 
 LANG_BY_EXT = {
     ".py": "python", ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript",
@@ -23,6 +24,7 @@ LANG_BY_EXT = {
     ".ex": "elixir", ".exs": "elixir", ".erl": "erlang", ".hrl": "erlang", ".clj": "clojure", ".cljs": "clojure",
     ".cljc": "clojure", ".ml": "ocaml", ".mli": "ocaml", ".fs": "fsharp", ".fsx": "fsharp",
     ".pl": "perl", ".pm": "perl", ".t": "perl", ".r": "r", ".jl": "julia", ".nim": "nim", ".cr": "crystal", ".gd": "gdscript",
+    ".phpt": "php", ".bats": "shell",      # test formats of PHP itself and of shell scripts
     ".zsh": "shell", ".fish": "shell", ".ksh": "shell",
     # v7.5: the rest of the Terraform / OpenTofu family (variable files, Terragrunt, native tests, Packer)
     ".tfvars": "terraform", ".tofu": "terraform", ".hcl": "terraform",
@@ -58,6 +60,34 @@ def language(path: str) -> str:
     return LANG_BY_EXT.get(os.path.splitext(path)[1].lower(), "other")
 
 
+# v7.8: where other languages keep their tests (decision 0021). Googletest's foo_test.cc and foo_unittest.cc, FooTest.cpp,
+# Rust's tests.rs and foo_tests.rs, Kotlin Multiplatform's src/jvmTest/kotlin/, Flutter's integration_test/, Cypress,
+# PHP's .phpt and Bats
+MORE_TESTS = re.compile(r"(?:(?:^|[_./-])(?:browser_?|unit_?)?tests?|(?<=[a-z0-9])Tests?|_gtest)\.(?:cc|cpp|cxx|c|h|hpp|mm|rs)$|"
+                        r"(?:^|/)[a-z]\w*Test(?:Debug|Release)?/(?:kotlin|java|resources)/|\.cy\.[jt]sx?$|"
+                        r"(?:^|/)(?:e2e|integration_test|unittests?|cypress)/|\.(?:phpt|bats)$")
+# a file in a test folder that is a test script in a language we have no name for: Tcl (Redis), Composer's .test,
+# nvm's scripts without an extension. Not the data, pages and build files next to them.
+TEST_SCRIPT = re.compile(r"\.(?:tcl|test|exp|tst)$")
+TEST_DATA_DIR = re.compile(r"(?i)(^|/)(resources|fixtures?|testdata|data|assets|snapshots?|expected|goldens?)/")
+NOT_A_SCRIPT = re.compile(r"(?i)^(?:makefile|dockerfile|build|readme|license|notice|owners|codeowners|authors|changelog|"
+                          r"procfile|gemfile|rakefile|vagrantfile|jenkinsfile|cname|version)$|^\.")
+
+
+def is_test_code(path: str) -> bool:
+    """A test file that holds tests, not a fixture, a page or a build file next to them."""
+    if not is_test(path):
+        return False
+    base = os.path.basename(path)
+    if is_code(path) or path.endswith(".test"):     # Composer keeps its installer tests in Fixtures/installer/*.test
+        return True
+    if TEST_DATA_DIR.search(path):
+        return False
+    return TEST_SCRIPT.search(base) is not None or \
+        "." not in base and NOT_A_SCRIPT.search(base) is None and re.search(r"(^|/)tests?/", path) is not None
+
+
+@lru_cache(maxsize=8192)
 def is_test(path: str) -> bool:
     p = path.lower()
     base = os.path.basename(p)
@@ -86,6 +116,7 @@ def is_test(path: str) -> bool:
         or base.endswith(".tests.ps1") or re.search(r"(^|/)t/.*\.t$", p) is not None
         # v7.5: Terraform / OpenTofu native tests (`terraform test`)
         or base.endswith((".tftest.hcl", ".tofutest.hcl"))
+        or MORE_TESTS.search(path) is not None
     )
 
 
@@ -150,11 +181,36 @@ def is_infra(path: str) -> bool:
             "infra/", "terraform/", "charts/")) or "docker-compose" in p)
 
 
+# v7.8: a folder of migrations, or a file named as one. "migration" anywhere in the path also matched a module that
+# lists migrations and test results that mention them.
+MIGRATION_DIR = re.compile(r"(^|/)(?:[\w.]*[_.-])?(?:migrations?|migrate)(?:[_.-][\w.]*)?/|(^|/)alembic/versions/|"
+                           r"(^|/)\w+migrations/")
+MIGRATION_FILE = re.compile(r"^(?:\d[\d_]{2,}|v\d[\d_.]*__).*migrat|migration\.(?:cs|java|kt|php|rb)$")
+
+
 def is_migration(path: str) -> bool:
     p = path.lower()
     if DOTNET_GENERATED.search(p):      # EF writes a .Designer.cs and a snapshot next to every migration
         return False
-    return "migration" in p or "/migrate/" in p or re.search(r"(^|/)alembic/versions/", p) is not None
+    if not (is_code(path) or p.endswith((".sql", ".sqm", ".xml", ".yml", ".yaml"))):
+        return False                    # a migration guide, a JSON file of results
+    return MIGRATION_DIR.search(p) is not None or MIGRATION_FILE.search(os.path.basename(p)) is not None \
+        or p.endswith(".sql") and "migration" in p
+
+
+# a file that only its name says may be one (`migrations.go`, `org_migration.py`), and what a schema change looks like
+MAYBE_MIGRATION = re.compile(r"(^|[_.-])migrations?\.\w+$|migrations\.(?:php|cs|java|kt|swift|scala)$")
+SCHEMA_CHANGE = re.compile(r"(?i)\b(?:create|alter|drop|rename|truncate)\s+(?:unique\s+|virtual\s+|temp(?:orary)?\s+)?"
+                           r"(?:table|index|column|view)\b|\b(?:add|drop|rename|alter|remove|modify)_?(?:column|table|index)"
+                           r"\b|\bcreate_?table\b|\bAutoMigrate\(|\bMigrator\(\)")
+
+
+def changes_schema(f) -> bool:
+    """`is_migration`, or a changed file that is named like one and holds a schema change."""
+    if is_migration(f.path):
+        return True
+    return is_code(f.path) and not is_test(f.path) and MAYBE_MIGRATION.search(os.path.basename(f.path).lower()) is not None \
+        and any(SCHEMA_CHANGE.search(l.text) for l in f.added + f.removed)
 
 
 SENSITIVE_PATTERNS = [
@@ -168,9 +224,13 @@ SENSITIVE_PATTERNS = [
 ]
 
 
+# v7.8: a page, picture or text about security is not a security control
+PAGE = re.compile(r"\.(html?|css|scss|less|svg|png|jpe?g|gif|webp|ico|txt|mdx?|rst|adoc|json|po|xlf|resx)$", re.I)
+
+
 def sensitive_area(path: str) -> str | None:
     for rx, label in SENSITIVE_PATTERNS:
-        if rx.search(path):
+        if rx.search(path) and not (label == "security controls" and PAGE.search(path)):
             return label
     return None
 
@@ -201,6 +261,11 @@ _OTHER_LINE_COMMENT = {"lua": ("--",), "haskell": ("--",), "erlang": ("%",), "cl
 _BLOCK_COMMENT = {"lua": ("--[[", "]]"), "haskell": ("{-", "-}"), "powershell": ("<#", "#>"),
                   "ocaml": ("(*", "*)"), "fsharp": ("(*", "*)"), "vue": ("<!--", "-->"),
                   "svelte": ("<!--", "-->"), "julia": ("#=", "=#")}
+
+
+def hash_comments(lang: str) -> bool:
+    """Whether `#` starts a comment. Elsewhere it is code: Swift's `#expect(...)`, C's `#import`, C#'s `#if`."""
+    return lang in _HASH_COMMENT or lang in ("php", "other")
 
 
 def _strip_inline_comment(text: str, markers: tuple[str, ...]) -> str:

@@ -19,6 +19,11 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0017](0017-language-packs.md) | Rules for one language live in a language pack | Accepted |
 | [0018](0018-public-api-changes.md) | Breaking a public API asks for a review, unless the author says so | Accepted |
 | [0019](0019-several-likely-defects.md) | Several likely defects ask for a review | Accepted |
+| [0021](0021-tests-each-language-keeps.md) | Tests count where each language keeps them; `#` is a comment only where the language says so | Accepted |
+| [0022](0022-claims-and-the-comment.md) | Claims are checked against the diff; the comment leads with the answer | Accepted |
+| [0023](0023-backtest-labels-and-fresh-panels.md) | Backtests give every commit 60 days to go wrong; fresh repositories are named before they are read | Accepted |
+| [0024](0024-coverage-of-changed-lines.md) | The user's coverage report shows which changed lines no test ran; it never loosens the gate | Accepted |
+| [0025](0025-rules-written-as-paths.md) | "If this changes, that must too", and the paths a task may touch | Accepted |
 
 ## Writing a new record
 

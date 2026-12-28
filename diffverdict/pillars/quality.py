@@ -112,6 +112,27 @@ EF_MIGRATION = re.compile(r"(^|/)\d{14}_[^/]+\.cs$")
 HEAD_GOES_ON = re.compile(r"=>|->|:|where\b|throws\b|=|requires\b|noexcept\b|const\s*(?:\{|$)")
 
 
+def _printed_by_main(view: langs.FileView) -> set[int]:
+    """Lines that print from `main()` or under `if __name__ == "__main__":`. That is a command's output, not a
+    debug statement somebody forgot. Known only where the diff shows the header."""
+    out: set[int] = set()
+    for hunk in view.new_hunks:
+        inside: int | None = None           # the indentation of the header we are below
+        for l in hunk:
+            if not l.raw.strip():
+                continue
+            indent = len(l.raw) - len(l.raw.lstrip())
+            if re.match(r"\s*(async\s+)?def\s+main\s*\(|if\s+__name__\s*==", l.raw):
+                inside = indent
+            elif inside is not None and re.match(r"\s*(async\s+)?def\s|class\s", l.raw):
+                inside = None
+            elif inside is not None and indent <= inside and not re.match(r"\s*[)\]}]", l.raw):
+                inside = None
+            elif inside is not None and re.match(r"\s*print\(", l.raw):
+                out.add(l.number)
+    return out
+
+
 def _until_dedent(body: list[langs.CodeLine]) -> list[langs.CodeLine]:
     """Cut a function at the first line back at its own indentation (braces and signature closers aside)."""
     base = _indent(body[0].text)
@@ -150,6 +171,8 @@ class QualityPillar(Pillar):
             added_code_lines += f.additions
             long_lines = 0
             dbg_rx = DEBUG_STMT.get(lang)
+            cli_output = _printed_by_main(langs.FileView(f, lang, False, pr)) if lang == "python" else set()
+            hash_is_code = lambda t, on=not ctx.hash_comments(lang): on and t.lstrip().startswith("#")  # noqa: E731
             prev = ""
             in_dead_block, last_no = False, 0
             ef_migration = EF_MIGRATION.search(f.path) is not None
@@ -163,7 +186,8 @@ class QualityPillar(Pillar):
                     continue
                 if len(t) > max_line:
                     long_lines += 1
-                if dbg_rx and dbg_rx.search(t) and not ctx.is_test(f.path):
+                if dbg_rx and dbg_rx.search(t) and not ctx.is_test(f.path) and \
+                        not (lang == "python" and ln.number in cli_output):
                     F.append(self.finding("QUAL-DEBUG", Severity.LOW, "Debug statement left in code.",
                                           file=f.path, line=ln.number, evidence=t.strip()[:120],
                                           suggestion="Use the project logger or remove it."))
@@ -183,7 +207,7 @@ class QualityPillar(Pillar):
                 if TODO.search(t):
                     F.append(self.finding("QUAL-TODO", Severity.LOW, "TODO/FIXME added.", file=f.path,
                                           line=ln.number, evidence=t.strip()[:120]))
-                if not in_dead_block and (COMMENTED_CODE.search(t) or lang == "csharp" and CS_COMMENTED.search(t)):
+                if not in_dead_block and (COMMENTED_CODE.search(t) and not hash_is_code(t) or lang == "csharp" and CS_COMMENTED.search(t)):
                     in_dead_block = True      # one finding per commented-out block, not one per line
                     F.append(self.finding("QUAL-COMMENTED-CODE", Severity.LOW, "Commented-out code.",
                                           file=f.path, line=ln.number, evidence=t.strip()[:120]))

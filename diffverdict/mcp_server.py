@@ -13,16 +13,19 @@ Tools
 from __future__ import annotations
 
 import json
+import re
 import sys
 from typing import Any, TextIO
 
-from . import __version__, gitutil, related
+from . import __version__, gitutil, path_rules, related
 from .config import load_config
+from .diff_parser import parse_diff
 from .engine import ReviewEngine
 from .models import ReviewReport
 from .pillars.agent_eval import load_agent_eval
 from .reporters import to_agent, to_json, to_markdown
 
+FORMATS = ("markdown", "json", "summary", "agent")
 PROTOCOL_VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 LATEST = PROTOCOL_VERSIONS[0]
 MAX_BATCH = 16          # JSON-RPC batches (dropped from MCP in 2025-06-18, still accepted from older clients)
@@ -34,7 +37,7 @@ INSTRUCTIONS = (
     "tests to make it pass; ask the user before changing diffverdict.toml."
 )
 
-_FORMAT = {"type": "string", "enum": ["markdown", "json", "summary", "agent"], "default": "markdown",
+_FORMAT = {"type": "string", "enum": list(FORMATS), "default": "markdown",
            "description": "markdown: full report; json: machine-readable report; summary: decision and findings only; "
                           "agent: what to fix, how, and what only a person can decide"}
 _TITLE = {"type": "string", "description": "Pull request title (affects the documentation pillar)."}
@@ -73,6 +76,10 @@ TOOL_REVIEW_GIT = {
             "base": {"type": "string", "description": "Base branch or commit, e.g. origin/main (default: auto-detected)."},
             "include_uncommitted": {"type": "boolean", "default": True,
                                     "description": "Also review staged, unstaged and untracked changes, not just commits."},
+            "allowed_paths": {"type": "array", "items": {"type": "string"},
+                              "description": "The only paths the user allowed for this task, e.g. ['src/billing/**']. Any "
+                                             "other changed file asks for a review. Pass what the user said; don't guess "
+                                             "it and don't widen it."},
             "title": _TITLE, "description": _DESC, "format": _FORMAT,
             "agent_eval_results": {"type": "string", "description": "Path (relative to the repo) of an agent-eval-kit "
                                    "results.json. Default: [pillars.agent_eval] results in diffverdict.toml."},
@@ -85,6 +92,21 @@ TOOL_REVIEW_GIT = {
 
 class ToolError(Exception):
     pass
+
+
+def parse_json(raw: str | bytes) -> Any:
+    """json.loads for input from strangers: anything that can't be handled later is a ValueError here.
+
+    Very deep nesting raises RecursionError, and a lone surrogate ("\\ud800") is accepted by json but can't be
+    encoded, so it would only fail when it is stored or sent back."""
+    try:
+        obj = json.loads(raw)
+        text = raw if isinstance(raw, str) else raw.decode("utf-8", "surrogatepass")
+        if re.search(r"\\u[dD][89a-fA-F]|[\ud800-\udfff]", text):
+            json.dumps(obj, ensure_ascii=False).encode()
+    except RecursionError:
+        raise ValueError("nested too deeply") from None
+    return obj
 
 
 def summarize(r: ReviewReport) -> str:
@@ -125,7 +147,7 @@ class MCPServer:
 
     def call_tool(self, name: str, args: dict[str, Any]) -> str:
         fmt = args.get("format") or "markdown"
-        if fmt not in ("markdown", "json", "summary", "agent"):
+        if fmt not in FORMATS:
             raise ToolError(f"unknown format {fmt!r}")
         if name == "review_diff":
             diff = args.get("diff")
@@ -168,6 +190,13 @@ class MCPServer:
         cfg = self.config if self.config_is_explicit else load_config(search_dir=root)
         extras = load_agent_eval(cfg, root, args.get("agent_eval_results"), args.get("agent_eval_baseline"),
                                  missing_ok=not args.get("agent_eval_results"))
+        if (allowed := args.get("allowed_paths")) is not None:
+            files = parse_diff(diff)
+            try:
+                path_rules.check_allowed(allowed, files, gitutil.tracked_files(root))
+            except ValueError as e:
+                raise ToolError(str(e)) from None
+            extras = {**(extras or {}), "outside": path_rules.outside(files, allowed)}
         head = related.WORKTREE if args.get("include_uncommitted", True) else "HEAD"
         extras["checkout"] = lambda: related.checkout(root, base, head, cfg, merge_base=True)     # for the LLM reviewer
         report = ReviewEngine(cfg).review_diff(diff, title=args.get("title") or title,
@@ -237,7 +266,7 @@ class MCPServer:
 
     def handle_raw(self, raw: str | bytes) -> str | None:
         try:
-            msg = json.loads(raw)
+            msg = parse_json(raw)
         except ValueError:
             return json.dumps(self._error(None, -32700, "parse error"))
         resp = self.handle(msg)

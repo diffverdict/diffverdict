@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from .. import context as ctx
-from .. import langs
+from .. import langs, path_rules
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
 
@@ -193,7 +193,7 @@ class RiskPillar(Pillar):
         all_infra_light = all(infra_light(f) for f in pr.files
                               if ctx.is_infra(f.path) and not ctx.is_ci(f.path) and not ctx.is_generated(f.path))
         for f in files:
-            if ctx.is_migration(f.path):
+            if ctx.changes_schema(f):
                 F.append(self.finding("RISK-MIGRATION", Severity.MEDIUM, "Database migration included.",
                                       file=f.path, suggestion="Confirm it is backward compatible and reversible."))
                 in_down = False
@@ -268,11 +268,8 @@ class RiskPillar(Pillar):
                                   f"Spans {len(tops)} top-level areas ({', '.join(sorted(tops))}); "
                                   "possibly mixed concerns."))
 
-        if len(pr.description.strip()) < 20:
-            F.append(self.finding("RISK-NO-CONTEXT", Severity.LOW,
-                                  "No meaningful PR description; reviewers lack intent/rollback context."))
-
         F.extend(langs.findings(self, pr))
+        F.extend(self._paths(pr))
         res = self.result(F, "", churn=churn, files=nfiles, sensitive_areas=list(areas),
                           generated_churn=generated_churn)
         res.metrics["risk_level"] = risk_level(res.score)
@@ -455,6 +452,26 @@ class RiskPillar(Pillar):
                     f"Removes module {what}: callers that set or read it will fail to plan.",
                     file=next(v[0] for k, v in gone.items() if (k[1], k[2]) == names[0]),
                     suggestion="Keep it (deprecated) for a release, or mark the PR as a breaking change (`feat!:`)."))
+        return out
+
+    def _paths(self, pr):
+        """v7.8: what a person wrote down as paths (path_rules.py): pairs that change together, and the limits of a task."""
+        out = []
+        for pair, hits in path_rules.missing_partners(pr.extras.get("together"), pr):
+            review = pair.get("mode") == "review"
+            names, expect = ", ".join(hits[:3]), " or ".join(pair["expect"][:3])
+            note = " ".join(pair.get("message", "").split()).rstrip(".")
+            out.append(self.finding(
+                "RISK-TOGETHER", Severity.HIGH if review else Severity.LOW,
+                f"{names}{f' and {len(hits) - 3} more' if len(hits) > 3 else ''} changed, but nothing in {expect} did."
+                + (f" {note}." if note else ""), file=hits[0], mode="enforce" if review else "advisory",
+                suggestion=f"Update {expect} as well, or say in the PR why it stays as it is. The pair is a [[together]] "
+                           "entry of the configuration."))
+        if away := pr.extras.get("outside"):
+            out.append(self.finding(
+                "RISK-OUT-OF-SCOPE", Severity.HIGH,
+                f"{len(away)} changed file{'s are' if len(away) > 1 else ' is'} outside the paths allowed for this task: "
+                + ", ".join(away[:10]) + (f" and {len(away) - 10} more" if len(away) > 10 else "") + "."))
         return out
 
     def _intent(self, pr):

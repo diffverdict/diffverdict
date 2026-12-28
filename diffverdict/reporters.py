@@ -8,6 +8,7 @@ import re
 
 from . import rulebook
 from .models import ReviewReport, Severity
+from .path_rules import CALLER_RULES
 
 ICON = {"pass": "✅", "review": "🟡", "fail": "⛔"}
 SEV_ICON = {"critical": "🔴", "high": "🟠", "medium": "🟡", "low": "🔵", "info": "⚪"}
@@ -58,6 +59,8 @@ def _gates(f, r: ReviewReport) -> bool:
         return False
     if f.blocking or f.severity.rank >= fail_on.rank:
         return True
+    if f.rule in CALLER_RULES:
+        return True
     return f.severity.rank >= review_on.rank and not (f.confidence == "low" and f.pillar != "security")
 
 
@@ -79,6 +82,17 @@ def _ignored(r: ReviewReport) -> list[dict]:
     return r.stats.get("ignored") or []
 
 
+def _not_reviewed(r: ReviewReport) -> str:
+    """"3 binary, 1 generated": what a pass says nothing about."""
+    return ", ".join(f"{g['count']} {g['why']}" for g in r.stats.get("not_reviewed") or [])
+
+
+def _coverage(r: ReviewReport) -> str:
+    """"41 of 52 changed lines ran in tests; 2 files have no data", and what was wrong with the report."""
+    c = next((p.metrics.get("coverage") for p in r.pillars if p.name == "testing"), None)
+    return " ".join([c["text"], *(f"Note: {n}." for n in c["notes"])]) if c else ""
+
+
 CI_IGNORES = "CI does not honour these unless the base branch sets [gates] inline_ignores = true."
 
 
@@ -95,6 +109,10 @@ def to_text(r: ReviewReport, max_findings: int = 25, brief: bool = False, since=
     ]
     if r.stats.get("scope"):
         out.append(f"Scope    : {r.stats['scope']}")
+    if _not_reviewed(r):
+        out.append(f"Not read : {_not_reviewed(r)}")
+    if _coverage(r):
+        out.append(f"Coverage : {_coverage(r)}")
     if since:
         out.append(f"Last run : {since.line()}")
         if since.warning():
@@ -144,6 +162,10 @@ def to_agent(r: ReviewReport, since=None) -> str:
            f"risk: {r.risk_level}" + ("   observe mode: not enforced" if _observe(r) else "")]
     if r.stats.get("scope"):
         out.append(f"scope: {r.stats['scope']}")
+    if _not_reviewed(r):
+        out.append(f"files not reviewed: {_not_reviewed(r)}")
+    if _coverage(r):
+        out.append(f"coverage: {flat(_coverage(r), 500)}")
     if since:
         out.append(f"since last run: {since.line()}")
         for name, items in (("fixed", since.fixed), ("new", since.new)):
@@ -227,22 +249,49 @@ def _adv(f) -> str:
     return " (advisory)" if getattr(f, "mode", "enforce") != "enforce" else ""
 
 
-def to_markdown(r: ReviewReport, max_findings: int = 30) -> str:
+def _decisive(r: ReviewReport) -> list[str]:
+    """The findings that decide, worst first, each with its place and fix. A pass has none."""
+    out: list[str] = []
+    hits, heading = _brief_findings(r)
+    if not hits:
+        return []
+    if not any(_gates(f, r) for f in hits):
+        out.append(f"{heading}:")
+    seen: dict[tuple, list] = {}
+    for f in hits:
+        seen.setdefault((f.rule, f.message), []).append(f)
+    for (rule, message), same in list(seen.items())[:3]:
+        places = [f"`{_where(f)}`" for f in same if f.file]
+        where = f" in {', '.join(places[:3])}" + (f" and {len(places) - 3} more" if len(places) > 3 else "") if places else ""
+        fix = f"<br>Fix: {same[0].suggestion}" if same[0].suggestion else ""
+        out.append(f"- **{message.rstrip('.')}**{where} (`{rule}`){fix}")
+    if len(seen) > 3:
+        out.append(f"- and {len(seen) - 3} more below")
+    return out
+
+
+def to_markdown(r: ReviewReport, max_findings: int = 30, since: str = "") -> str:
+    """The pull request comment: the verdict, what decides it and how to fix that, then why. The rest is folded."""
     d = r.decision.value
     lines = [
         f"## {ICON[d]} DiffVerdict: **{d.upper()}** ({r.score:.1f}/100)"
         + (" · observe mode, not enforced" if _observe(r) else ""),
         "",
-        f"Risk level **{r.risk_level}** · {r.stats['files']} files · +{r.stats['additions']} / "
-        f"−{r.stats['deletions']} · pass ≥ {r.threshold_pass:.0f}, review ≥ {r.threshold_review:.0f}"
-        + (f" · {_jit(r)}" if _jit(r) else "") + (f" · {_ai(r)}" if _ai(r) else ""),
-        "",
-        "| Pillar | Score | Weight | Summary |",
-        "|---|---:|---:|---|",
     ]
-    for p in r.pillars:
-        lines.append(f"| {TITLES.get(p.name, p.name)} | {p.score:.0f} | {p.weight:.2f} | {p.summary} |")
-    lines += ["", "**Why:** " + " ".join(r.reasons), ""]
+    if decisive := _decisive(r):
+        if not decisive[0].startswith("-"):
+            decisive.insert(1, "")
+        lines += [*decisive, ""]
+    lines += ["**Why:** " + " ".join(r.reasons), ""]
+    if since:
+        lines += [f"**{since}**", ""]
+    if _not_reviewed(r):
+        names = [f"`{n}`" for g in r.stats["not_reviewed"] for n in g["files"]]
+        more = sum(g["count"] for g in r.stats["not_reviewed"]) - 20
+        lines += [f"<details><summary>Files not reviewed: {_not_reviewed(r)}</summary>", "",
+                  ", ".join(names[:20]) + (f" and {more} more" if more > 0 else ""), "", "</details>", ""]
+    if _coverage(r):
+        lines += [f"**Coverage:** {_coverage(r)}", ""]
     findings = sorted(r.findings, key=lambda f: -f.severity.rank)
     if findings:
         lines += ["<details><summary>Findings (%d)</summary>" % len(findings), "",
@@ -254,7 +303,14 @@ def to_markdown(r: ReviewReport, max_findings: int = 30) -> str:
             if f.suggestion:
                 msg += f"<br>_{f.suggestion}_"
             lines.append(f"| {SEV_ICON[f.severity.value]} {f.severity.value} | `{f.rule}` | {loc} | {msg} |")
-        lines += ["", "</details>"]
+        lines += ["", "</details>", ""]
+    lines += [f"<details><summary>Scores · risk {r.risk_level} · {r.stats['files']} files, +{r.stats['additions']} / "
+              f"−{r.stats['deletions']}</summary>", "",
+              f"Pass ≥ {r.threshold_pass:.0f}, review ≥ {r.threshold_review:.0f}"
+              + (f" · {_jit(r)}" if _jit(r) else "") + (f" · {_ai(r)}" if _ai(r) else ""), "",
+              "| Pillar | Score | Weight | Summary |", "|---|---:|---:|---|"]
+    lines += [f"| {TITLES.get(p.name, p.name)} | {p.score:.0f} | {p.weight:.2f} | {p.summary} |" for p in r.pillars]
+    lines += ["", "</details>"]
     if _ignored(r):
         lines += ["", f"**Ignored by a comment ({len(_ignored(r))}):** " + "; ".join(
             f"`{i['rule']}` at `{i['file']}:{i['line']}` ({i['reason']})" for i in _ignored(r))]

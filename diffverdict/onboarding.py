@@ -125,7 +125,9 @@ def _github_workflow(hosted: bool, gitea: bool) -> str:
 # Gates every pull request: one PR comment kept up to date, annotations on the changed lines,
 # and a red check on FAIL. Options: {REPO_URL}/blob/main/docs/integrations.md#github-actions
 name: diffverdict
-on: pull_request          # not pull_request_target: that would run fork code with a write token
+on:
+  pull_request:   # not pull_request_target: that would run fork code with a write token
+    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
 
 permissions:
   contents: read
@@ -512,7 +514,7 @@ def _config_checks(root: Path, explicit: str | None) -> list[Check]:
     for key in sorted(set(pillars) - set(DEFAULTS["pillars"])):
         out.append(Check(WARN, f"{path.name}: unknown pillar [pillars.{key}] is ignored",
                          "pillars: " + ", ".join(DEFAULTS["pillars"])))
-    for problem in rulebook.config_problems(data):
+    for problem in rulebook.config_problems(data, gitutil.tracked_files(str(root))):
         out.append(Check(WARN, f"{path.name}: {problem}", "`diffverdict rules` lists the ids, `diffverdict explain "
                                                           "RULE` shows the settings one accepts"))
     return out

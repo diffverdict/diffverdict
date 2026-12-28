@@ -36,7 +36,9 @@ DEFAULTS: dict[str, Any] = {
         "risk": {"weight": 0.20, "size_medium": 400, "size_high": 1000, "files_medium": 15, "files_high": 40,
                  "mechanical_lines_per_file": 5, "ci_small_lines": 6, "public_api": []},
         "quality": {"weight": 0.15, "max_line_length": 120, "max_function_lines": 60, "max_nesting": 4},
-        "testing": {"weight": 0.20, "min_source_lines": 10, "block_untested": "sensitive", "block_erosion": False},
+        "testing": {"weight": 0.20, "min_source_lines": 10, "block_untested": "sensitive", "block_erosion": False,
+                    # percent of the changed lines that tests must run (`--coverage`); below it a human looks. 0 = off
+                    "min_patch_coverage": 0},
         "documentation": {"weight": 0.05},
         "ai_hygiene": {"weight": 0.10},
         # only takes part when agent-eval results are given or agent/eval files change
@@ -59,6 +61,8 @@ DEFAULTS: dict[str, Any] = {
     "ignore": {"paths": []},
     # waivers: [{rule = "QUAL-*", path = "legacy/**", reason = "...", expires = "2027-06-30"}]
     "suppress": [],
+    # pairs of paths: [{when = ["api/*.proto"], expect = ["docs/api/"], message = "...", mode = "comment"}] (path_rules.py)
+    "together": [],
     # what `diffverdict ci` does with the verdict (actions.py); all off by default. Never changes the decision.
     "actions": {
         "approve": False,                 # approve PASS pull requests that qualify (below)

@@ -4,41 +4,54 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
+<meta name="description" content="Paste a diff and get PASS, REVIEW or FAIL in about a second, with every finding explained. Includes sample pull requests and the labelled benchmark.">
 <title>DiffVerdict: PR review gate</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%233fb984' d='M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' d='m8.5 12 2.5 2.5 4.5-5'/%3E%3C/svg%3E">
+<script>
+// before the first paint: the chosen theme, kept under one key for the whole site ("light" or "dark"; absent = follow the system)
+try {
+  const ls = localStorage, old = ls.getItem("diffverdict.theme");
+  if (old !== null) {   // this page's own key until v7.7, stored as JSON: move it over once
+    if (ls.getItem("dv-theme") === null && /^"(light|dark)"$/.test(old)) ls.setItem("dv-theme", old.slice(1, -1));
+    ls.removeItem("diffverdict.theme");
+  }
+  const t = ls.getItem("dv-theme");
+  if (t === "light" || t === "dark") document.documentElement.dataset.theme = t;
+} catch { /* storage disabled: follow the system */ }
+</script>
 <style>
 /* ---------- theme tokens (light default, dark via prefers-color-scheme or the toggle) ---------- */
 :root {
-  --bg: #f4f6f9; --panel: #ffffff; --panel-2: #f0f2f6; --line: #d9dee7; --line-strong: #c3cad6;
-  --text: #161b24; --muted: #566072; --accent: #2b59c3; --accent-text: #ffffff; --focus: #2b59c3;
+  --bg: #f4f6f9; --panel: #ffffff; --panel-2: #f0f2f6; --line: #dfe3ea; --line-strong: #c3cad6;
+  --text: #10141c; --muted: #576173; --accent: #2456c9; --accent-text: #ffffff; --focus: #2456c9;
   --pass: #137a4b; --pass-bg: #e3f4ec; --review: #8a5a00; --review-bg: #fbf0d6; --fail: #c0292a; --fail-bg: #fbe4e3;
   --high: #b04a12; --high-bg: #fbe9dd; --low: #2b59c3; --low-bg: #e3ebfb; --info: #566072; --info-bg: #eceff4;
   --bar-pass: #23a36a; --bar-review: #d99a10; --bar-fail: #dd4643;
   --on-status: #ffffff; --input-line: #8a93a3;
-  --code-bg: #f3f5f8; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --code-bg: #f3f5f8; --shadow: 0 1px 2px rgba(16,24,40,.04), 0 6px 20px -8px rgba(16,24,40,.10); --shadow-hero: 0 18px 44px -18px rgba(16,24,40,.22);
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0e1015; --panel: #161a22; --panel-2: #1d222c; --line: #2a303c; --line-strong: #3a4250;
-    --text: #e7e9ef; --muted: #9ea7b8; --accent: #82a7ff; --accent-text: #0b0d12; --focus: #9bb8ff;
+    --bg: #0b0e14; --panel: #151a23; --panel-2: #1d222c; --line: #262d3a; --line-strong: #3a4250;
+    --text: #e8ebf1; --muted: #9aa4b6; --accent: #7da2ff; --accent-text: #0b0e14; --focus: #7da2ff;
     --pass: #4cc792; --pass-bg: #13281f; --review: #e8bb4f; --review-bg: #2b2414; --fail: #ff7a76; --fail-bg: #331a1a;
     --high: #f59a62; --high-bg: #2f1f14; --low: #8fb0ff; --low-bg: #182139; --info: #a3abbb; --info-bg: #232833;
     --bar-pass: #3fb984; --bar-review: #e3b341; --bar-fail: #f0605d;
     --on-status: #0b0d12; --input-line: #6b7487;
-    --code-bg: #0b0d12; --shadow: none; color-scheme: dark;
+    --code-bg: #0b0d12; --shadow: none; --shadow-hero: none; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0e1015; --panel: #161a22; --panel-2: #1d222c; --line: #2a303c; --line-strong: #3a4250;
-  --text: #e7e9ef; --muted: #9ea7b8; --accent: #82a7ff; --accent-text: #0b0d12; --focus: #9bb8ff;
+  --bg: #0b0e14; --panel: #151a23; --panel-2: #1d222c; --line: #262d3a; --line-strong: #3a4250;
+  --text: #e8ebf1; --muted: #9aa4b6; --accent: #7da2ff; --accent-text: #0b0e14; --focus: #7da2ff;
   --pass: #4cc792; --pass-bg: #13281f; --review: #e8bb4f; --review-bg: #2b2414; --fail: #ff7a76; --fail-bg: #331a1a;
   --high: #f59a62; --high-bg: #2f1f14; --low: #8fb0ff; --low-bg: #182139; --info: #a3abbb; --info-bg: #232833;
   --bar-pass: #3fb984; --bar-review: #e3b341; --bar-fail: #f0605d;
   --on-status: #0b0d12; --input-line: #6b7487;
-  --code-bg: #0b0d12; --shadow: none; color-scheme: dark;
+  --code-bg: #0b0d12; --shadow: none; --shadow-hero: none; color-scheme: dark;
 }
 
 /* ---------- base ---------- */
@@ -51,7 +64,7 @@ h2 { font-size: 17px; margin: 0 0 4px; }
 h3 { font-size: 15px; margin: 0 0 6px; }
 p { margin: 6px 0; }
 code, kbd, pre, .mono { font-family: var(--mono); font-size: 12.5px; }
-code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+code { background: var(--code-bg); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
 kbd { border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 11.5px; background: var(--panel); }
 pre { margin: 0; }
 .muted { color: var(--muted); }
@@ -63,46 +76,51 @@ pre { margin: 0; }
 
 /* ---------- header & tabs ---------- */
 header.top { background: var(--panel); border-bottom: 1px solid var(--line); }
-.top-inner { max-width: 1440px; margin: 0 auto; padding: 12px 24px 0; }
-.brand { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.top-inner { max-width: 1440px; margin: 0 auto; padding: 9px 24px; display: flex; align-items: center; gap: 12px 22px; }
+.brand { display: flex; align-items: center; gap: 10px; }
 .brand svg { flex: none; }
-.brand h1 { font-size: 19px; margin: 0; }
-.brand .tagline { color: var(--muted); font-size: 13.5px; }
-.brand .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.brand h1 { font-size: 19px; letter-spacing: -.2px; margin: 0; }
+.top-inner .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
 .pill { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); border: 1px solid var(--line);
         border-radius: 999px; padding: 2px 9px; background: var(--panel-2); white-space: nowrap; }
-[role="tablist"].tabs { display: flex; gap: 2px; margin-top: 10px; overflow-x: auto; scrollbar-width: thin; }
-.tabs [role="tab"] { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: 9px 14px 10px;
-                     font: inherit; font-weight: 500; cursor: pointer; white-space: nowrap; border-radius: 0; }
+.tabs { display: flex; gap: 2px; padding: 3px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 999px; overflow-x: auto; scrollbar-width: none; }
+.tabs [role="tab"] { background: none; border: 1px solid transparent; color: var(--muted); padding: 6px 14px; font: inherit; font-weight: 550; line-height: 1.35;
+                     cursor: pointer; white-space: nowrap; border-radius: 999px; transition: color .16s ease, background-color .16s ease; }
 .tabs [role="tab"]:hover { color: var(--text); }
-.tabs [role="tab"][aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
-main { max-width: 1440px; margin: 0 auto; padding: 20px 24px 48px; }
-[role="tabpanel"][hidden] { display: none !important; }
+.tabs [role="tab"]:focus-visible { outline-offset: -2px; border-radius: 999px; }
+.tabs [role="tab"][aria-selected="true"] { color: var(--text); font-weight: 600; background: var(--panel); border-color: var(--input-line); }
+main { max-width: 1440px; margin: 0 auto; padding: 16px 24px 48px; }
+[hidden] { display: none !important; }
 
 /* ---------- generic UI ---------- */
-.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; min-width: 0; box-shadow: var(--shadow); }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; min-width: 0; box-shadow: var(--shadow); }
 .panel + .panel { margin-top: 16px; }
+.review-grid .panel { margin-top: 0; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-weight: 500; cursor: pointer;
-       border: 1px solid var(--line-strong); background: var(--panel); color: var(--text); padding: 7px 12px; border-radius: 8px; line-height: 1.2; text-decoration: none; }
+       border: 1px solid var(--input-line); background: var(--panel); color: var(--text); padding: 7px 14px; border-radius: 999px; line-height: 1.2; text-decoration: none;
+       transition: color .16s ease, background-color .16s ease, border-color .16s ease, box-shadow .16s ease; }
 .btn:hover { background: var(--panel-2); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; padding: 9px 18px; }
+.btn:focus-visible { border-radius: 999px; }
+.iconbtn { width: 36px; height: 36px; padding: 0; flex: none; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; padding: 10px 20px; }
 .btn.primary:hover { filter: brightness(1.08); }
 .btn:disabled { opacity: .55; cursor: default; }
-.btn.small { padding: 4px 9px; font-size: 12.5px; }
+.btn.small { padding: 5px 12px; font-size: 12.5px; }
 .btn.ghost { border-color: transparent; background: none; color: var(--muted); }
 .btn.ghost:hover { color: var(--text); background: var(--panel-2); }
 .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .spacer { flex: 1; }
-label, .label { display: block; font-weight: 600; font-size: 13px; margin: 14px 0 5px; }
+label, .label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 5px; }
 .hint { font-weight: 400; color: var(--muted); font-size: 12.5px; }
 input[type="text"], input[type="search"], textarea, select {
   width: 100%; background: var(--panel); color: var(--text); border: 1px solid var(--input-line);
-  border-radius: 8px; padding: 8px 10px; font: inherit; }
+  border-radius: 10px; padding: 7px 11px; font: inherit; }
+textarea { display: block; }
 select { width: auto; max-width: 100%; }
 input::placeholder, textarea::placeholder { color: var(--muted); opacity: .8; }
 textarea { resize: vertical; }
 details > summary { cursor: pointer; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.table-wrap { position: relative; overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
 table { width: 100%; border-collapse: collapse; font-size: 13px; }
 th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
 tr:last-child td { border-bottom: 0; }
@@ -127,45 +145,52 @@ tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpare
 .chip.plain { text-transform: none; letter-spacing: 0; font-weight: 600; }
 .ok { color: var(--pass); } .bad { color: var(--fail); } .warn { color: var(--review); }
 .empty { text-align: center; padding: 28px 16px; color: var(--muted); }
-.notice { border: 1px solid var(--line); background: var(--panel-2); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+.notice { border: 1px solid var(--line); background: var(--panel-2); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
 .notice.error { border-color: var(--fail); background: var(--fail-bg); color: var(--text); }
 .notice.warn { border-color: var(--review); background: var(--review-bg); }
 .codeblock { position: relative; margin: 8px 0 4px; }
-.codeblock pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; padding-right: 72px;
+.codeblock pre { background: var(--code-bg); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; padding-right: 76px;
                  overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
 .codeblock .copy { position: absolute; top: 7px; right: 7px; }
 .spinner { width: 16px; height: 16px; border: 2px solid var(--line-strong); border-top-color: var(--accent); border-radius: 50%;
            animation: spin .8s linear infinite; display: inline-block; vertical-align: -3px; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } * { scroll-behavior: auto !important; } #result-body { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } * { scroll-behavior: auto !important; } *:not(.spinner) { transition: none !important; } }
 
 /* ---------- how it works ---------- */
-.how { margin-bottom: 16px; }
-.how > summary { list-style: none; display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.how > summary { list-style: none; display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
 .how > summary::-webkit-details-marker { display: none; }
-.how > summary .chev { transition: transform .15s; display: inline-block; }
+.how > summary .chev { transition: transform .16s ease; display: inline-block; }
 .how[open] > summary .chev { transform: rotate(90deg); }
-.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 12px; counter-reset: step; }
-.step { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; position: relative; }
+.steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; counter-reset: step; }
+.step { background: var(--panel-2); border-radius: 12px; padding: 10px 14px 12px; position: relative; }
 .step h3 { font-size: 14px; display: flex; gap: 8px; align-items: center; }
 .step h3::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px;
                    border-radius: 50%; background: var(--accent); color: var(--accent-text); font-size: 12px; flex: none; }
+.step code { white-space: nowrap; }
 .step p { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 .step .verdicts { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
 
 /* ---------- review layout ---------- */
 .review-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
-.examples { display: flex; gap: 8px; flex-wrap: wrap; }
-.example { text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 12px; flex: 1 1 150px; }
+.review-grid:has(.legend) { align-items: stretch; }   /* before a review the two columns end together */
+.side { display: grid; gap: 16px; min-width: 0; }
+.examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.example { position: relative; text-align: left; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 2px; padding: 8px 12px; border-radius: 12px; font-weight: 600; }
+.example:focus-visible { border-radius: 12px; }
+.example > span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 7px; vertical-align: 1px; background: var(--ex); }
+.example[data-example="pass"] { --ex: var(--pass); } .example[data-example="review"] { --ex: var(--bar-review); } .example[data-example="fail"] { --ex: var(--fail); }
+.example[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 .example small { color: var(--muted); font-weight: 400; font-size: 12px; }
 .dropzone { position: relative; }
-.dropzone textarea { font-family: var(--mono); font-size: 12px; min-height: 320px; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 4; }
-.dropzone .overlay { display: none; position: absolute; inset: 0; border: 2px dashed var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--panel) 88%, transparent);
+.dropzone textarea { font-family: var(--mono); font-size: 12px; min-height: 300px; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 4; }
+.dropzone textarea:placeholder-shown { min-height: 132px; }   /* tall only once there is a diff to read */
+.dropzone .overlay { display: none; position: absolute; inset: 0; border: 2px dashed var(--accent); border-radius: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent);
                      place-items: center; font-weight: 600; color: var(--accent); pointer-events: none; text-align: center; padding: 12px; }
 .dropzone.dragging .overlay { display: grid; }
 .diffmeta { font-size: 12.5px; margin-top: 6px; min-height: 1.5em; }
-.actions-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
-.helper { margin-top: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; }
+.actions-bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.helper { margin-top: 14px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; }
 .helper > summary { padding: 10px 0; font-weight: 600; font-size: 13px; }
 .helper[open] { padding-bottom: 10px; }
 .helper dl { margin: 0; }
@@ -175,11 +200,13 @@ tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpare
 
 /* ---------- result ---------- */
 #result:focus { outline: none; }
-.legend { display: grid; gap: 10px; margin-top: 12px; }
-.legend .item { display: grid; grid-template-columns: 82px 1fr; gap: 12px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); }
+#result { border-radius: 22px; box-shadow: var(--shadow-hero); }
+#result-h { margin-bottom: 12px; }
+.legend { display: grid; gap: 8px; margin-top: 12px; }
+.legend .item { display: grid; grid-template-columns: 82px 1fr; gap: 14px; align-items: center; padding: 6px 12px; border-radius: 12px; border: 1px solid var(--line); }
 .legend .item .chip { text-align: center; font-size: 12.5px; padding: 4px 8px; }
 .legend .item p { margin: 0; font-size: 13px; }
-.verdict { border-radius: 12px; padding: 16px 18px; border: 1px solid; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
+.verdict { border-radius: 12px; padding: 18px 20px; border: 1px solid; display: grid; grid-template-columns: auto 1fr auto; gap: 16px; align-items: center; }
 .verdict.pass { background: var(--pass-bg); border-color: var(--pass); }
 .verdict.review { background: var(--review-bg); border-color: var(--review); }
 .verdict.fail { background: var(--fail-bg); border-color: var(--fail); }
@@ -187,22 +214,22 @@ tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpare
 .verdict.pass .icon { background: var(--pass); } .verdict.review .icon { background: var(--review); } .verdict.fail .icon { background: var(--fail); }
 .verdict.none { background: var(--info-bg); border-color: var(--info); grid-template-columns: auto 1fr; }
 .verdict.none .icon { background: var(--info); } .verdict.none .word { color: var(--text); font-size: 22px; letter-spacing: 0; }
-.verdict .word { font-size: 26px; font-weight: 800; letter-spacing: .5px; margin: 0; line-height: 1.1; }
+.verdict .word { font-size: 38px; font-weight: 800; letter-spacing: -.01em; margin: 0; line-height: 1.1; }
 .verdict.pass .word { color: var(--pass); } .verdict.review .word { color: var(--review); } .verdict.fail .word { color: var(--fail); }
 .verdict .meaning { font-size: 16px; font-weight: 600; margin: 2px 0 0; }
-.verdict .sub { font-size: 13px; color: var(--text); opacity: .85; margin: 4px 0 0; }
+.verdict .sub { font-size: 13px; color: var(--text); margin: 4px 0 0; }
 .verdict .scorebox { text-align: right; }
-.verdict .scorebox b { font-size: 30px; font-variant-numeric: tabular-nums; display: block; line-height: 1; }
+.verdict .scorebox b { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; display: block; line-height: 1; }
 .verdict .scorebox span { font-size: 12px; color: var(--muted); display: block; }
-.verdict .scorebox.overridden b { font-size: 20px; color: var(--muted); font-weight: 600; }
+.verdict .scorebox.overridden b { font-size: 24px; color: var(--muted); font-weight: 600; }
 .verdict .scorebox.overridden span.why { color: var(--text); font-weight: 600; }
-.gauge { margin: 14px 0 4px; }
+.gauge { margin: 18px 0 4px; }
 .gauge .track { position: relative; height: 10px; border-radius: 5px; overflow: visible; display: flex; }
 .gauge .track > i { display: block; height: 100%; opacity: .55; }
 .gauge.overridden .track > i { opacity: .25; }
 .gauge .track > i:first-child { border-radius: 5px 0 0 5px; } .gauge .track > i:last-of-type { border-radius: 0 5px 5px 0; }
 .gauge .marker { position: absolute; top: -5px; width: 4px; height: 20px; background: var(--text); border-radius: 2px; transform: translateX(-2px); }
-.gauge .zones { display: flex; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+.gauge .zones { display: flex; font-size: 11.5px; color: var(--muted); margin: 6px 0 8px; }
 .gauge .zones span { text-align: center; padding: 0 2px; overflow-wrap: anywhere; border-left: 1px solid var(--line-strong); line-height: 1.3; }
 .gauge .zones span:first-child { border-left: 0; }
 .gauge .scale { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--muted); margin-top: 6px; gap: 8px; flex-wrap: wrap; }
@@ -210,11 +237,12 @@ tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpare
 .statline b { color: var(--text); }
 .reasons { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 6px; }
 .reasons li { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; }
-.reasons li .chip { margin-top: 2px; }
-.blockers { margin-top: 12px; border: 1px solid var(--fail); border-radius: 10px; padding: 8px 12px; }
-.blockers h4 { font-size: 13px; margin: 0 0 4px; }
+.reasons li .chip { margin-top: 2px; min-width: 64px; text-align: center; }
+.blockers { margin-top: 16px; border: 1px solid var(--fail); border-radius: 12px; padding: 12px 16px; }
+.blockers h3 { font-size: 15px; margin: 0 0 4px; }
 .blockers ul { list-style: none; padding: 0; margin: 0; }
-.blockers li { padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.blockers li { padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.blockers li:last-child { padding-bottom: 0; }
 .blockers li:first-child { border-top: 0; }
 .blockers .loc { font-family: var(--mono); font-size: 12px; color: var(--muted); word-break: break-all; }
 .blockers .fix b { color: var(--pass); }
@@ -227,9 +255,10 @@ tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpare
 .section-title { display: flex; align-items: baseline; gap: 8px; margin: 22px 0 10px; flex-wrap: wrap; }
 .section-title h3 { margin: 0; }
 .pillars { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.pcard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
+.pcard { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
 .pcard.low-score { border-color: var(--fail); }
 .pcard .head { display: flex; align-items: center; gap: 6px; }
+.pcard .tip { margin: 0 -3px; }
 .pcard .name { font-weight: 600; font-size: 13.5px; }
 .pcard .score { margin-left: auto; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
 .pcard .weight { font-size: 11.5px; color: var(--muted); }
@@ -257,13 +286,13 @@ tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpare
 .toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .toggle .n { opacity: .7; font-weight: 400; margin-left: 3px; }
 .sevgroup h4 { font-size: 13px; margin: 16px 0 8px; display: flex; gap: 8px; align-items: center; }
-.finding { border: 1px solid var(--line); border-left-width: 4px; border-radius: 8px; padding: 10px 12px; margin-bottom: 8px; background: var(--panel); }
+.finding { border: 1px solid var(--line); border-left-width: 4px; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--panel); }
 .finding.critical { border-left-color: var(--fail); } .finding.high { border-left-color: var(--high); }
 .finding.medium { border-left-color: var(--bar-review); } .finding.low { border-left-color: var(--low); } .finding.info { border-left-color: var(--line-strong); }
 .finding .msg { font-weight: 600; font-size: 13.5px; }
 .finding .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--muted); margin-top: 3px; }
 .finding .loc { font-family: var(--mono); color: var(--text); word-break: break-all; }
-.finding .ev { margin-top: 6px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font-family: var(--mono);
+.finding .ev { margin-top: 6px; background: var(--code-bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-family: var(--mono);
                font-size: 12px; white-space: pre-wrap; word-break: break-word; }
 .finding .fix { margin-top: 6px; font-size: 13px; }
 .finding .fix b { color: var(--pass); }
@@ -272,20 +301,21 @@ tbody tr:hover td { background: color-mix(in srgb, var(--panel-2) 60%, transpare
 /* ---------- integrations ---------- */
 .ci-grid { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 16px; align-items: start; }
 .subtabs { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 12px; }
-.subtabs [role="tab"] { all: unset; cursor: pointer; padding: 8px 12px; border-radius: 8px; color: var(--muted); font-weight: 500; }
-.subtabs [role="tab"]:hover { background: var(--panel-2); color: var(--text); }
-.subtabs [role="tab"][aria-selected="true"] { background: var(--panel); color: var(--text); box-shadow: inset 3px 0 0 var(--accent); border: 1px solid var(--line); }
-.subtabs [role="tab"]:focus-visible { outline: 2px solid var(--focus); }
+.subtabs [role="tab"] { all: unset; box-sizing: border-box; cursor: pointer; padding: 8px 14px; border-radius: 999px; border: 1px solid transparent; color: var(--muted); font-weight: 550; transition: color .16s ease, background-color .16s ease; }
+.subtabs [role="tab"]:hover { color: var(--text); background: color-mix(in srgb, var(--panel) 60%, transparent); }
+.subtabs [role="tab"][aria-selected="true"] { background: var(--panel); color: var(--text); font-weight: 600; border-color: var(--input-line); }
+.subtabs [role="tab"]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .exitcodes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 4px; }
-.exitcodes > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--panel); }
+.exitcodes > div { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel); }
 .exitcodes b.code { font-family: var(--mono); font-size: 20px; display: block; }
-.ci-panel h3 { margin-top: 18px; } .ci-panel h3:first-child { margin-top: 0; }
+.ci-panel h3 { margin-top: 18px; } .ci-panel > :first-child { margin-top: 0; }
 .ci-panel ul { padding-left: 20px; } .ci-panel li { margin: 3px 0; }
 
 /* ---------- benchmark / backtest ---------- */
-.metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; margin: 12px 0; }
-.metric { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-.metric b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.metric { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.metric b { display: block; font-size: 26px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.metric b.long { font-size: 14px; letter-spacing: 0; line-height: 1.45; overflow-wrap: anywhere; }
 .metric .name { font-weight: 600; font-size: 12.5px; }
 .metric p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
 .bench-head { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start; }
@@ -321,10 +351,10 @@ tr.tolerated td:first-child { box-shadow: inset 3px 0 0 var(--bar-review); }
 .distlegend { display: flex; gap: 12px; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: 0; }
 .more { margin-top: 8px; }
-.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px;
-         border-radius: 8px; font-size: 13px; z-index: 100; opacity: 0; transition: opacity .15s; pointer-events: none; }
+.toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 16px;
+         border-radius: 999px; font-size: 13px; z-index: 100; opacity: 0; transition: opacity .15s; pointer-events: none; }
 .toast.show { opacity: 1; }
-dialog { border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); color: var(--text); width: min(720px, 94vw); padding: 18px; }
+dialog { border: 1px solid var(--line-strong); border-radius: 18px; background: var(--panel); color: var(--text); width: min(720px, 94vw); padding: 18px; }
 dialog::backdrop { background: rgba(0,0,0,.45); }
 dialog textarea { font-family: var(--mono); font-size: 12px; white-space: pre; }
 footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; color: var(--muted); font-size: 12.5px; }
@@ -332,38 +362,39 @@ footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; color: var(--m
 /* ---------- responsive ---------- */
 @media (max-width: 1080px) {
   .review-grid { grid-template-columns: 1fr; }
-  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .top-inner, main, footer { padding-left: 14px; padding-right: 14px; }
-  .brand .tagline { flex-basis: 100%; order: 3; font-size: 13px; }
-  .brand #ver { display: none; }
-  .tabs [role="tab"] { padding: 9px 9px 10px; font-size: 13.5px; }
-  [role="tablist"].tabs { scrollbar-width: none; }
+  .top-inner { flex-wrap: wrap; padding-top: 10px; padding-bottom: 10px; }
+  .tabs { order: 3; flex: 1 1 100%; }
+  .tabs [role="tab"] { flex: 1 0 auto; min-height: 40px; padding: 6px; font-size: 13px; }
+  #ver { display: none; }
   .steps { grid-template-columns: 1fr; }
   .ci-grid { grid-template-columns: 1fr; }
   .subtabs { flex-direction: row; overflow-x: auto; position: static; }
-  .subtabs [role="tab"] { white-space: nowrap; }
+  .subtabs { scrollbar-width: none; } .subtabs [role="tab"] { white-space: nowrap; min-height: 40px; }
+  .iconbtn { width: 40px; height: 40px; }
+  .btn.primary { min-height: 44px; }
   .exitcodes { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #desc { min-height: 84px; }
   .verdict { grid-template-columns: auto 1fr; }
   .verdict .scorebox { grid-column: 1 / -1; text-align: left; display: flex; gap: 8px; align-items: baseline; }
   .panel { padding: 14px; }
+  .example { padding: 9px 8px; font-size: 13px; } .example > span::before { display: block; margin: 0 0 5px; }
   .dropzone textarea { min-height: 240px; }
+  .verdict { gap: 12px 14px; padding: 16px; } .verdict .word { font-size: 32px; }
 }
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
+<!--HOSTED-->
 <header class="top">
   <div class="top-inner">
     <div class="brand">
       <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--pass)" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="m8.5 12 2.5 2.5 4.5-5"/></svg>
       <h1>DiffVerdict</h1>
-      <span class="tagline">Pull-request review gate: paste a diff, get <b>PASS</b>, <b>REVIEW</b> or <b>FAIL</b> with every reason explained.</span>
-      <div class="right">
-        <span class="pill" id="ver" title="Review engine version" hidden></span>
-        <button class="btn small ghost" id="theme" type="button" aria-label="Theme: Auto (follows system). Click to change.">Theme: Auto</button>
-      </div>
     </div>
     <div class="tabs" role="tablist" aria-label="Sections">
       <button role="tab" id="tab-review" aria-controls="view-review" aria-selected="true" data-view="review">Review a PR</button>
@@ -371,36 +402,24 @@ footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; color: var(--m
       <button role="tab" id="tab-benchmark" aria-controls="view-benchmark" aria-selected="false" tabindex="-1" data-view="benchmark">Benchmark</button>
       <button role="tab" id="tab-backtest" aria-controls="view-backtest" aria-selected="false" tabindex="-1" data-view="backtest">Backtest</button>
     </div>
+    <div class="right">
+      <span class="pill" id="ver" title="Review engine version" hidden></span>
+      <button class="btn iconbtn" id="theme" type="button" aria-label="Theme: Auto (follows system). Click to change."></button>
+    </div>
   </div>
 </header>
 
 <main id="main">
 <!-- ============================== REVIEW ============================== -->
 <section role="tabpanel" id="view-review" aria-labelledby="tab-review">
-  <details class="panel how" id="how" open>
-    <summary><span class="chev" aria-hidden="true">&#9656;</span> How DiffVerdict works <span class="muted small" style="font-weight:400">(30-second read)</span></summary>
-    <div class="steps">
-      <div class="step"><h3>Give it a change</h3>
-        <p>Paste a unified diff (the output of <code>git diff</code>) plus the PR title and description, drop a <code>.diff</code> file, or load an example.</p></div>
-      <div class="step"><h3>Six pillars score it</h3>
-        <p>Security, Risk, Code Quality, Testing, Documentation and AI Hygiene each start at 100 and lose points per finding. The overall score is their weighted average.</p></div>
-      <div class="step"><h3>Gates decide</h3>
-        <p>A blocking or critical finding fails the PR. A high finding, a weak pillar (&lt; 60) or a score under the risk-adjusted bar needs a human. Gates only ever make the decision stricter.</p></div>
-      <div class="step"><h3>You get a verdict</h3>
-        <p>Every finding comes with file:line, evidence and a suggested fix.</p>
-        <div class="verdicts"><span class="chip pass">Pass</span><span class="chip review">Review</span><span class="chip fail">Fail</span></div></div>
-    </div>
-    <p class="muted small" style="margin-top:10px">Your diff is analysed by this DiffVerdict server. Nothing is sent anywhere else, unless the LLM Review pillar is turned on for this server: then the diff also goes to its model provider.</p>
-  </details>
-
   <div class="review-grid">
     <form class="panel" id="review-form" novalidate>
       <h2>1. The change to review</h2>
       <div class="label" id="ex-label">Try an example <span class="hint">(one click: loads and reviews it)</span></div>
       <div class="examples" role="group" aria-labelledby="ex-label">
-        <button type="button" class="btn example" data-example="pass"><span>Clean PR</span><small>tested async client</small></button>
-        <button type="button" class="btn example" data-example="review"><span>Needs a human</span><small>untested new feature</small></button>
-        <button type="button" class="btn example" data-example="fail"><span>Dangerous PR</span><small>SQL injection</small></button>
+        <button type="button" class="btn example" aria-pressed="false" data-example="pass"><span>Clean PR</span><small>tested async client</small></button>
+        <button type="button" class="btn example" aria-pressed="false" data-example="review"><span>Needs a human</span><small>untested new feature</small></button>
+        <button type="button" class="btn example" aria-pressed="false" data-example="fail"><span>Dangerous PR</span><small>SQL injection</small></button>
       </div>
       <label for="sample">Or pick one of the labelled mock PRs <span class="hint" id="sample-count"></span></label>
       <select id="sample" style="width:100%"><option value="">Choose a sample…</option></select>
@@ -408,7 +427,7 @@ footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; color: var(--m
       <label for="title">PR title <span class="hint">(optional, but vague or WIP titles are flagged)</span></label>
       <input type="text" id="title" autocomplete="off" placeholder="feat(api): add search endpoint">
       <label for="desc">PR description <span class="hint">(say what changed and <i>why</i>)</span></label>
-      <textarea id="desc" rows="3" placeholder="Adds ?q= search to the users list because support asked for it (#123). Covered by tests in tests/test_users.py."></textarea>
+      <textarea id="desc" rows="2" placeholder="Adds ?q= search to the users list because support asked for it (#123). Covered by tests in tests/test_users.py."></textarea>
 
       <label for="diff">Unified diff <span class="hint">(paste, or drop a .diff / .patch file onto the box)</span></label>
       <div class="dropzone" id="dropzone">
@@ -453,11 +472,29 @@ footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; color: var(--m
       </details>
     </form>
 
+    <div class="side">
     <section class="panel" id="result" aria-labelledby="result-h" tabindex="-1">
       <h2 id="result-h" tabindex="-1">2. The verdict</h2>
       <div id="result-live" aria-live="polite" aria-atomic="false"></div>
       <div id="result-body"></div>
     </section>
+
+  <details class="panel how" id="how" open>
+    <summary><span class="chev" aria-hidden="true">&#9656;</span> How DiffVerdict works <span class="muted small" style="font-weight:400">(30-second read)</span></summary>
+    <div class="steps">
+      <div class="step"><h3>Give it a change</h3>
+        <p>Paste a unified diff (the output of <code>git diff</code>) plus the PR title and description, drop a <code>.diff</code> file, or load an example.</p></div>
+      <div class="step"><h3>Six pillars score it</h3>
+        <p>Security, Risk, Code Quality, Testing, Documentation and AI Hygiene each start at 100 and lose points per finding. The overall score is their weighted average.</p></div>
+      <div class="step"><h3>Gates decide</h3>
+        <p>A blocking or critical finding fails the PR. A high finding, a weak pillar (&lt; 60) or a score under the risk-adjusted bar needs a human. Gates only ever make the decision stricter.</p></div>
+      <div class="step"><h3>You get a verdict</h3>
+        <p>Every finding comes with file:line, evidence and a suggested fix.</p>
+        <div class="verdicts"><span class="chip pass">Pass</span><span class="chip review">Review</span><span class="chip fail">Fail</span></div></div>
+    </div>
+    <p id="data-note" class="muted small" style="margin:10px 0 0">Your diff is analysed by this DiffVerdict server. Nothing is sent anywhere else, unless the LLM Review pillar is turned on for this server: then the diff also goes to its model provider.</p>
+  </details>
+    </div>
   </div>
 </section>
 
@@ -465,13 +502,13 @@ footer { max-width: 1440px; margin: 0 auto; padding: 0 24px 28px; color: var(--m
 <section role="tabpanel" id="view-ci" aria-labelledby="tab-ci" hidden>
   <div class="panel">
     <h2>Use DiffVerdict where your PRs live</h2>
-    <p class="muted">The browser is for trying it out. In day-to-day use DiffVerdict runs as a required check on every pull request, as a CLI, or as tools for Claude and other AI agents. Every option below uses the same engine and reads <code>diffverdict.toml</code> from your repository root, so you tune the gate in one place.</p>
+    <p class="muted">The browser is for trying it out. In day-to-day use DiffVerdict runs as a required check on every pull request, as a CLI, or as tools for Claude and other AI agents. <span id="ci-config">Every option below uses the same engine and reads <code>diffverdict.toml</code> from your repository root, so you tune the gate in one place.</span></p>
     <div class="exitcodes" aria-label="Exit codes">
-      <div><b class="code ok">0</b><span class="chip pass">Pass</span> <span class="small">safe to merge on green CI</span></div>
-      <div><b class="code warn">2</b><span class="chip review">Review</span> <span class="small">a human must sign off</span></div>
+      <div><b class="code ok">0</b><span class="chip pass">Pass</span> <span class="small">nothing it checks for stood out</span></div>
+      <div><b class="code warn">2</b><span class="chip review">Review</span> <span class="small">a person should look before merging</span></div>
       <div><b class="code bad">1</b><span class="chip fail">Fail</span> <span class="small">must not merge</span></div>
     </div>
-    <p class="muted small">Exit codes of <code>diffverdict review</code>, so any CI system can gate on them. Replace <code>&lt;your-org&gt;</code> below with where you host DiffVerdict.</p>
+    <p class="muted small">These are the exit codes of <code>diffverdict review</code>. The CI integrations (<code>diffverdict ci</code> and the GitHub Action) turn the check red on FAIL only: REVIEW stays green with a warning, exit 0, until you set <code>fail-on: review</code> (<code>--fail-on review</code>).</p>
   </div>
   <div class="ci-grid" style="margin-top:16px">
     <div class="subtabs" role="tablist" aria-label="Integrations" aria-orientation="vertical" id="ci-tabs"></div>
@@ -546,12 +583,15 @@ const PILLARS = {
   agent_eval: {title: "Agent Reliability", what: "Only when a PR changes an AI agent or eval results are supplied: agent-eval-kit pass rate, pass^k, safety failures, regressions against a baseline and weakened eval suites."},
 };
 const VERDICT = {
-  pass: {word: "PASS", meaning: "Safe to merge on green CI",
-         sub: "No gate tripped and the score clears the bar for this risk level. Merge once your normal CI is green.", exit: 0},
+  pass: {word: "PASS", meaning: "Nothing it checks for stood out",
+         sub: "No gate tripped and the score clears the bar for this risk level. That isn't proof that the code is right: your tests and your own judgement still count.",
+         ci: "The CI check is green."},
   review: {word: "REVIEW", meaning: "A human must sign off",
-           sub: "Nothing here is clearly dangerous, but something needs a person's judgement before merging. Start with the reasons below.", exit: 2},
+           sub: "Nothing here is clearly dangerous, but something needs a person's judgement before merging. Start with the reasons below.",
+           ci: "The CI check stays green with a warning, or turns red if you set fail-on: review."},
   fail: {word: "FAIL", meaning: "Must not merge",
-         sub: "DiffVerdict found a problem that has to be fixed first. Fix the findings below and review again.", exit: 1},
+         sub: "DiffVerdict found a problem that has to be fixed first. Fix the findings below and review again.",
+         ci: "The CI check turns red."},
 };
 const ICONS = {
   pass: '<svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg>',
@@ -624,10 +664,19 @@ function wireCodeblocks(root) {
     cb.appendChild(b);
   });
 }
+// an error body is {"error": "text"} or {"error": {"code", "message", "retry_after"}}
+function errorText(body, r) {
+  const e = body && body.error, msg = e && typeof e === "object" ? e.message : e;
+  if (msg) return String(msg);
+  if (r.status === 413) return "This diff is too large to review here.";
+  if (r.status === 429) return "Too many reviews in a short time. Wait a minute and try again.";
+  if (r.status === 503) return "The server is busy. Try again in a moment.";
+  return `The review failed (${r.status} ${r.statusText}).`;
+}
 async function getJSON(url) {
   const r = await fetch(url, {headers: {"Accept": "application/json"}});
   let body = null; try { body = await r.json(); } catch { /* non-JSON */ }
-  if (!r.ok) throw new Error((body && body.error) || `${r.status} ${r.statusText}`);
+  if (!r.ok) throw new Error(errorText(body, r));
   return body;
 }
 
@@ -665,22 +714,34 @@ function bindSort(container, state, rerender) {
 }
 
 /* ============================== theme ============================== */
-const THEMES = ["auto", "light", "dark"];
+const THEMES = ["auto", "light", "dark"], THEME_NAMES = {auto: "Auto", light: "Light", dark: "Dark"};
+const THEME_ICONS = {
+  auto: '<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path fill="currentColor" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/>',
+  light: '<circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>',
+  dark: '<path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/>',
+};
+const themeBtn = $("#theme");
 function applyTheme(t) {
   if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
-  const label = {auto: "Auto", light: "Light", dark: "Dark"}[t];
-  $("#theme").textContent = "Theme: " + label;
-  $("#theme").setAttribute("aria-label", "Theme: " + label + (t === "auto" ? " (follows system)" : "") + ". Click to change.");
+  themeBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">${THEME_ICONS[t]}</svg>`;
+  const label = "Theme: " + THEME_NAMES[t] + (t === "auto" ? " (follows system)" : "");
+  themeBtn.title = label;
+  themeBtn.setAttribute("aria-label", label + ". Click to change.");
 }
-let theme = store.get("theme", "auto"); if (!THEMES.includes(theme)) theme = "auto";
+let theme = document.documentElement.getAttribute("data-theme") || "auto";
 applyTheme(theme);
-$("#theme").onclick = () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]; store.set("theme", theme); applyTheme(theme); };
+themeBtn.onclick = () => {
+  theme = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+  try { if (theme === "auto") localStorage.removeItem("dv-theme"); else localStorage.setItem("dv-theme", theme); } catch { /* storage disabled */ }
+  applyTheme(theme);
+  toast("Theme: " + THEME_NAMES[theme]);
+};
 
 /* ============================== tabs ============================== */
 const VIEWS = ["review", "ci", "benchmark", "backtest"];
 const tabs = $$('.tabs [role="tab"]');
 function showView(view, focus = false) {
-  if (!VIEWS.includes(view)) view = "review";
+  if (!VIEWS.includes(view) || $("#tab-" + view).hidden) view = "review";
   tabs.forEach(t => {
     const on = t.dataset.view === view;
     t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
@@ -692,13 +753,13 @@ function showView(view, focus = false) {
   if (view === "backtest") loadBacktest();
   if (view === "ci") renderCI();
 }
-tabs.forEach((t, i) => {
+tabs.forEach((t) => {
   t.addEventListener("click", () => showView(t.dataset.view));
   t.addEventListener("keydown", (e) => {
-    const n = {ArrowRight: 1, ArrowLeft: -1}[e.key];
-    if (n) { e.preventDefault(); showView(tabs[(i + n + tabs.length) % tabs.length].dataset.view, true); }
-    else if (e.key === "Home") { e.preventDefault(); showView(tabs[0].dataset.view, true); }
-    else if (e.key === "End") { e.preventDefault(); showView(tabs[tabs.length - 1].dataset.view, true); }
+    const n = {ArrowRight: 1, ArrowLeft: -1}[e.key], shown = tabs.filter(x => !x.hidden), at = shown.indexOf(t);
+    if (n) { e.preventDefault(); showView(shown[(at + n + shown.length) % shown.length].dataset.view, true); }
+    else if (e.key === "Home") { e.preventDefault(); showView(shown[0].dataset.view, true); }
+    else if (e.key === "End") { e.preventDefault(); showView(shown[shown.length - 1].dataset.view, true); }
   });
 });
 window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
@@ -717,15 +778,6 @@ $$("kbd.mod").forEach(k => k.textContent = isMac ? "⌘" : "Ctrl");
 const how = $("#how");
 if (store.get("howClosed", false)) how.open = false;
 how.addEventListener("toggle", () => store.set("howClosed", !how.open));
-// a click on the summary (mouse, Enter or Space) is the user's own choice: never auto-close after that
-$("summary", how).addEventListener("click", () => store.set("howTouched", true));
-// close "How it works" once, after the first successful review, unless the user opened or closed it themselves
-function autoCloseHow() {
-  if (store.get("howTouched", false) || store.get("howAutoClosed", false)) return;
-  store.set("howAutoClosed", true);
-  how.open = false;
-}
-
 function diffStats(text) {
   if (!text.trim()) return null;
   let files = 0, add = 0, del = 0, hunks = 0;
@@ -776,6 +828,7 @@ function checkStale() {
 }
 function showSampleNote(rep) {
   const n = $("#sample-note");
+  $$("[data-example]").forEach(b => b.setAttribute("aria-pressed", String(!!currentSample && EXAMPLES[b.dataset.example] === currentSample.id)));
   if (!currentSample) { n.hidden = true; n.innerHTML = ""; return; }
   n.hidden = false;
   const c = currentSample;
@@ -904,19 +957,21 @@ async function run(force = false) {
     const r = await fetch("/api/review", {method: "POST", headers: {"Content-Type": "application/json"},
       body: JSON.stringify({diff, title: $("#title").value, description: $("#desc").value})});
     let rep = null; try { rep = await r.json(); } catch { /* ignore */ }
-    if (!r.ok) { renderMessage("The review failed: " + ((rep && rep.error) || r.status + " " + r.statusText), "error"); return; }
+    if (!r.ok) {
+      const hint = (window.DV_ERROR_HINTS || {})[r.status] || "";   // trusted markup from the page's own server
+      renderMessage(errorText(rep, r), r.status === 429 || r.status === 503 ? "warn" : "error", hint); return;
+    }
     lastReport = rep; lastInputKey = key;
     renderReport(rep);
     showSampleNote(rep);
     checkStale();   // the input may have been edited while the review ran
-    autoCloseHow();
     if (window.matchMedia("(max-width: 1080px)").matches) {
       $("#result").scrollIntoView({behavior: "smooth", block: "start"});
       // keyboard and screen-reader users land on the result instead of the form far above it
       if (fromForm) $("#result-h").focus({preventScroll: true});
     }
   } catch (err) {
-    renderMessage("Could not reach the DiffVerdict server (" + err.message + "). Is it still running?", "error");
+    renderMessage("Could not reach the DiffVerdict server (" + err.message + "). Check your connection and try again.", "error");
   } finally {
     running = false; btn.disabled = false; btn.textContent = "Review this change";
     $("#result").removeAttribute("aria-busy");
@@ -931,12 +986,12 @@ function renderEmpty() {
   stale = false; $("#result-body").classList.remove("stale");
   $("#result-live").innerHTML = "";
   $("#result-body").innerHTML = `
-    <p class="muted">Paste a diff and press <b>Review this change</b>, or click an example on the left. Here's how to read the result:</p>
+    <p class="muted">Paste a diff and press <b>Review this change</b>, or click an example. You get one of three answers, with every reason explained:</p>
     <div class="legend">
       ${DECISIONS.map(d => `<div class="item"><span class="chip ${d}">${VERDICT[d].word}</span>
-        <p><b>${VERDICT[d].meaning}.</b> <span class="muted">${esc(VERDICT[d].sub)} In CI it exits with code ${VERDICT[d].exit}.</span></p></div>`).join("")}
+        <p><b>${VERDICT[d].meaning}.</b> <span class="muted">${esc(VERDICT[d].ci)}</span></p></div>`).join("")}
     </div>
-    <p class="muted small" style="margin-top:12px">The <b>score</b> (0 to 100) is the weighted average of the pillar scores. It is a guide, not the decision: a single blocking finding fails a PR even when the score is high.</p>`;
+    <p class="muted small" style="margin:12px 0 0">The <b>score</b> (0 to 100) is the weighted average of the pillar scores. It is a guide, not the decision: a single blocking finding fails a PR even when the score is high.</p>`;
 }
 
 const findingState = {pillar: "all", sevs: new Set(SEVERITIES), q: ""};
@@ -986,7 +1041,7 @@ function renderReport(rep) {
       </div>
       <div class="zones" aria-hidden="true">
         <span style="width:${zoneR}%">fail &lt; ${tReview}</span>
-        <span style="width:${zoneP - zoneR}%">review${passUnreachable ? " (no unattended pass at critical risk)" : ` ${tReview}–${tPass}`}</span>
+        <span style="width:${zoneP - zoneR}%">review${passUnreachable ? " (no unattended pass at critical risk)" : ` ${tReview}\u2060–\u2060${tPass}`}</span>
         ${passUnreachable ? "" : `<span style="width:${100 - zoneP}%">pass ≥ ${tPass}</span>`}
       </div>
       <div class="muted small">The pass bar depends on the risk level (this change: <b>${esc(rep.risk_level)}</b>).</div>
@@ -1007,7 +1062,7 @@ function renderReport(rep) {
     </div>`;
   }).join("");
 
-  const blockersHTML = blockerList.length ? `<div class="blockers"><h4>Blocking finding${blockerList.length === 1 ? "" : "s"}</h4><ul>${blockerList.map(f =>
+  const blockersHTML = blockerList.length ? `<div class="blockers"><h3>Blocking finding${blockerList.length === 1 ? "" : "s"}</h3><ul>${blockerList.map(f =>
     `<li><div class="loc">${esc(f.file ? f.file + (f.line ? ":" + f.line : "") : "whole PR")}</div><div><b>${esc(f.message)}</b></div>${
       f.suggestion ? `<div class="fix"><b>Fix:</b> ${esc(f.suggestion)}</div>` : ""}</li>`).join("")}</ul></div>` : "";
 
@@ -1016,7 +1071,7 @@ function renderReport(rep) {
     <div class="verdict none">
       <div class="icon"><svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" d="M6 12h12"/></svg></div>
       <div><p class="word">Nothing to review</p><p class="meaning">No file changes were found in the input, so no code was checked.</p>
-        <p class="sub">The engine answers ${V.word} for an input without file changes (CI exit code ${V.exit}), but that says nothing about your code. Paste the output of <code>git diff</code> to review a change.</p></div>
+        <p class="sub">The engine answers ${V.word} for an input without file changes, but that says nothing about your code. Paste the output of <code>git diff</code> to review a change.</p></div>
     </div>` : `
     <div class="verdict ${d}">
       <div class="icon">${ICONS[d]}</div>
@@ -1043,19 +1098,19 @@ function renderReport(rep) {
       <span><b>${findings.length}</b> finding${findings.length === 1 ? "" : "s"}${blockerList.length ? `, <b class="bad">${blockerList.length} blocking</b>` : ""}</span>
       ${st.suppressed ? `<span title="Findings waived by suppressions in diffverdict.toml or inline comments"><b>${st.suppressed}</b> waived</span>` : ""}
       ${jit !== null ? `<span title="Estimated chance that this change causes a defect (the just-in-time defect-risk model, from size, spread and history)">Defect risk <b>${Math.round(jit * 100)}%</b> (${jitBand(jit)})</span>` : ""}
-      <span>CI exit code <b>${V.exit}</b></span>
+      <span>${esc(V.ci)}</span>
     </div>
+    ${blockersHTML}
     <div class="section-title"><h3>Why this verdict</h3></div>
     <ul class="reasons">${reasons}</ul>
-    ${blockersHTML}
     <div class="result-actions">
       <button type="button" class="btn" id="copy-md">Copy as PR comment (Markdown)</button>
       <button type="button" class="btn" id="dl-json">Download JSON</button>
     </div>
-    <div class="section-title"><h3>Pillar scores</h3><span class="muted small">Each starts at 100 and loses points per finding (critical 45, high 20, medium 8, low 3). Select <b>?</b> for what a pillar checks.</span></div>
-    <div class="pillars">${pillarCards}</div>
     <div class="section-title" id="findings-title"><h3>Findings</h3><span class="muted small" id="findings-count" aria-live="polite"></span></div>
-    <div id="findings-area"></div>`;
+    <div id="findings-area"></div>
+    <div class="section-title"><h3>Pillar scores</h3><span class="muted small">Each starts at 100 and loses points per finding (critical 45, high 20, medium 8, low 3). Select <b>?</b> for what a pillar checks.</span></div>
+    <div class="pillars">${pillarCards}</div>`;
 
   $("#copy-md").onclick = () => copyText(rep.markdown || "", "PR comment copied");
   $("#dl-json").onclick = () => {
@@ -1142,7 +1197,9 @@ const CI = [
     <h3>GitHub Actions</h3>
     <p>A required check, one PR comment kept up to date, inline annotations on the changed lines and a job summary. Add <code>.github/workflows/diffverdict.yml</code> to the repository you want to gate:</p>
     <div class="codeblock"><pre>name: diffverdict
-on: pull_request
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
 permissions:
   contents: read
   pull-requests: write
@@ -1153,7 +1210,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: &lt;your-org&gt;/diffverdict@v1     # or ./tools/diffverdict when vendored</pre></div>
+      - uses: diffverdict/action@v7</pre></div>
     <p>Then make the <code>diffverdict</code> check <b>required</b> (Settings → Rules, or Branch protection). Otherwise a red check doesn't stop the merge.</p>
     <h3>Useful inputs</h3>
     <ul>
@@ -1165,14 +1222,10 @@ jobs:
     <p class="muted small">Outputs: <code>decision</code> and <code>score</code>. Fork PRs get a read-only token, so the comment is skipped but the check still works. Don't switch to <code>pull_request_target</code> to get around that.</p>`},
   {id: "gitlab", name: "GitLab CI", html: `
     <h3>GitLab CI</h3>
-    <p>A pipeline gate (FAIL red, REVIEW orange), one merge request note and the Code Quality widget. Include the template in <code>.gitlab-ci.yml</code> and say where DiffVerdict lives:</p>
+    <p>A pipeline gate (FAIL red, REVIEW orange), one merge request note and the Code Quality widget. Include the template in <code>.gitlab-ci.yml</code>, with the release you want as <code>&lt;tag&gt;</code>:</p>
     <div class="codeblock"><pre>include:
-  - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
-  # or: - remote: https://raw.githubusercontent.com/&lt;your-org&gt;/diffverdict/&lt;tag&gt;/integrations/gitlab/diffverdict.gitlab-ci.yml
-
-variables:
-  DIFFVERDICT_PATH: tools/diffverdict
-  # DIFFVERDICT_SOURCE: "git+https://github.com/&lt;your-org&gt;/diffverdict.git@&lt;tag&gt;"   # pip install instead</pre></div>
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/&lt;tag&gt;/integrations/gitlab/diffverdict.gitlab-ci.yml</pre></div>
+    <p class="muted small">Keeping a copy in your repository instead? Use <code>local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml</code> and set the variable <code>DIFFVERDICT_PATH: tools/diffverdict</code>.</p>
     <ul>
       <li>For the MR note, add a project access token (Reporter or higher, scope <code>api</code>) as a masked CI/CD variable <code>DIFFVERDICT_GITLAB_TOKEN</code>. Without it the job still gates.</li>
       <li>Turn on <b>Pipelines must succeed</b> (Settings → Merge requests) so FAIL blocks the merge.</li>
@@ -1180,8 +1233,8 @@ variables:
     </ul>`},
   {id: "cli", name: "Command line", html: `
     <h3>Command line</h3>
-    <p>Pure Python 3.11+ standard library: no dependencies. From a checkout (or <code>pip install "git+https://github.com/&lt;your-org&gt;/diffverdict.git@&lt;tag&gt;"</code> for a <code>diffverdict</code> command):</p>
-    <div class="codeblock"><pre>python3 -m diffverdict review --git main..HEAD          # review the current branch
+    <p>Pure Python 3.11+ standard library: no dependencies. From a checkout (or <code>pip install "git+https://github.com/diffverdict/diffverdict.git@&lt;tag&gt;"</code> for a <code>diffverdict</code> command):</p>
+    <div class="codeblock"><pre>python3 -m diffverdict review --git main...HEAD          # review the current branch
 python3 -m diffverdict review --diff pr.diff --format json
 python3 -m diffverdict serve --port 8080                # this web UI
 python3 -m diffverdict benchmark -v</pre></div>
@@ -1203,8 +1256,8 @@ docker run --rm -i diffverdict:latest review --format markdown &lt; pr.diff     
   {id: "claude", name: "Claude Code plugin", html: `
     <h3>Claude Code plugin</h3>
     <p>Gives Claude a <code>/diffverdict:review</code> skill, the DiffVerdict MCP tools, and a push gate that stops <code>git push</code>, <code>gh pr create</code> and <code>glab mr create</code> when DiffVerdict would fail the branch.</p>
-    <div class="codeblock"><pre>/plugin install diffverdict --marketplace &lt;your-org&gt;/diffverdict</pre></div>
-    <p class="muted small">Older Claude Code versions: <code>/plugin marketplace add &lt;your-org&gt;/diffverdict</code>, then <code>/plugin install diffverdict@diffverdict</code>.</p>
+    <div class="codeblock"><pre>/plugin install diffverdict --marketplace diffverdict/diffverdict</pre></div>
+    <p class="muted small">Older Claude Code versions: <code>/plugin marketplace add diffverdict/diffverdict</code>, then <code>/plugin install diffverdict@diffverdict</code>.</p>
     <ul>
       <li><b>FAIL</b>: the push is blocked and Claude gets the findings to fix.</li>
       <li><b>REVIEW</b>: you're asked to confirm (<code>DIFFVERDICT_HOOK_ON_REVIEW=allow|deny</code> changes that).</li>
@@ -1236,11 +1289,14 @@ docker run --rm -i diffverdict:latest review --format markdown &lt; pr.diff     
     <p>Other endpoints: <code>GET /healthz</code>, <code>GET /api/samples</code>, <code>GET /api/samples/&lt;id&gt;</code>, <code>GET /api/benchmark</code>, <code>GET /api/backtest</code>.</p>
     <p class="muted small">Slack or Teams: post the <code>markdown</code> field to an incoming webhook when <code>decision != "pass"</code>.</p>`},
 ];
-let ciActive = "github";
+// a server that embeds this page can offer its own set of integrations, built from the list above
+const CI_TABS = typeof window.DV_CI === "function" ? window.DV_CI(CI) : CI;
+if (window.DV_HOSTED) $("#ci-config").remove();   // each tab says there which policy applies
+let ciActive = CI_TABS[0].id;
 function renderCI() {
   const tl = $("#ci-tabs");
   if (!tl.children.length) {
-    tl.innerHTML = CI.map(c => `<button role="tab" id="ci-tab-${c.id}" aria-controls="ci-panel" data-ci="${c.id}">${esc(c.name)}</button>`).join("");
+    tl.innerHTML = CI_TABS.map(c => `<button role="tab" id="ci-tab-${c.id}" aria-controls="ci-panel" data-ci="${c.id}">${esc(c.name)}</button>`).join("");
     const btns = $$("[data-ci]", tl);
     btns.forEach((b, i) => {
       b.onclick = () => { ciActive = b.dataset.ci; renderCI(); };
@@ -1251,9 +1307,9 @@ function renderCI() {
     });
   }
   $$("[data-ci]", tl).forEach(b => { const on = b.dataset.ci === ciActive; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
-  const c = CI.find(x => x.id === ciActive);
+  const c = CI_TABS.find(x => x.id === ciActive);
   const panel = $("#ci-panel"); panel.setAttribute("aria-labelledby", "ci-tab-" + c.id);
-  panel.innerHTML = c.html + `<p class="muted small" style="margin-top:16px">Full setup notes for every integration: <code>docs/integrations.md</code> in the DiffVerdict repository.</p>`;
+  panel.innerHTML = c.html + `<p class="muted small" style="margin-top:16px">Full setup notes for every integration: <a href="https://github.com/diffverdict/diffverdict/blob/main/docs/integrations.md" target="_blank" rel="noopener noreferrer">docs/integrations.md</a>.</p>`;
   wireCodeblocks(panel);
 }
 
@@ -1433,7 +1489,7 @@ function buildBtRun(det, r, i) {
       ${r.description ? `<p class="muted">${esc(r.description)}</p>` : ""}
       <div class="metrics">
         <div class="metric"><b>${esc(s.prs ?? (r.prs || []).length)}</b><div class="name">Pull requests</div><p>Real PRs replayed through DiffVerdict.</p></div>
-        ${metrics.map(([k, v]) => `<div class="metric"><b>${esc(fmtMetric(k, v))}</b><div class="name">${esc(humanKey(k))}</div></div>`).join("")}
+        ${metrics.map(([k, v]) => `<div class="metric"><b${String(fmtMetric(k, v)).length > 12 ? ' class="long"' : ""}>${esc(fmtMetric(k, v))}</b><div class="name">${esc(humanKey(k))}</div></div>`).join("")}
       </div>
       ${total ? `<div aria-label="Decision distribution">
         <div class="distbar" role="img" aria-label="${DECISIONS.map(d => `${dec[d] || 0} ${d}`).join(", ")}">${DECISIONS.map(d => `<i style="width:${(Number(dec[d]) || 0) / total * 100}%;background:var(--bar-${d})"></i>`).join("")}</div>
@@ -1498,8 +1554,17 @@ function renderBtTable(r, i) {
   renderEmpty();
   wireCodeblocks(document);
   loadSamples();
-  fetch("/healthz").catch(() => {});
-  showView(location.hash.slice(1) || "review");
+  // for visitors an empty Backtest tab only looks unfinished; someone running their own server gets the how-to in it
+  const asked = location.hash.slice(1) || "review";
+  if (window.DV_HOSTED) {
+    $("#tab-backtest").hidden = true;
+    fetch("/api/backtest", {method: "HEAD"}).then(r => {
+      if (!r.ok || !(Number(r.headers.get("Content-Length")) > 2)) return;   // "[]": no runs
+      $("#tab-backtest").hidden = false;
+      if (asked === "backtest" && location.hash === "#review") showView("backtest");
+    }).catch(() => {});
+  }
+  showView(asked);
 })();
 </script>
 </body>

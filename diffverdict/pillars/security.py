@@ -487,9 +487,20 @@ class SecurityPillar(Pillar):
             args = STR_LITERAL.sub("", text)
             if not re.search(r"(?i)\b(password|passwd|secret|token|api_?key|ssn|card_?number|cvv)\b", args):
                 return None
+        if rule.id == "SEC-EVAL" and (is_test or REGEX_TEXT.search(text)) and \
+                all(_in_plain_string(text, x.start()) for x in rule.pattern.finditer(text)):
+            # `re.compile(r"exec(?:ute)?")`: text about eval, not a call. Not every string: a program handed to
+            # `python -c` as text does run it
+            return None
         if rule.id == "SEC-XSS" and m.group(1):
-            # v6.1: look at the whole assigned value, which often starts on the next line
-            kind = _html_value_kind(_statement_after(masked, idx, m.end()))
+            # v6.1: look at the whole assigned value, which often starts on the next line. The first assignment
+            # on the line whose value isn't fixed text decides (`a.innerHTML = ""; b.innerHTML = name`)
+            kinds = [(_html_value_kind(_first_statement(_statement_after(masked, idx, x.end()))), x)
+                     for x in rule.pattern.finditer(text) if x.group(1)]
+            other = any(not x.group(1) for x in rule.pattern.finditer(text))
+            kind = next((k for want in ("dynamic", "escaped", "static") for k, _ in kinds if k == want), "dynamic")
+            if other:
+                kind = "dynamic"
             if kind == "static":
                 return None
             if kind == "escaped":
@@ -573,6 +584,8 @@ class SecurityPillar(Pillar):
             return None
         if is_test:
             return Severity.LOW, False, "SQL assembled by string interpolation (in test code)"
+        if _pragma_number(t):
+            return None     # v7.8: SQLite binds no parameters in a PRAGMA, and a number can't carry SQL
         tainted = TAINT_SOURCE.search(" ".join(masked[max(0, idx - 3): idx + 1]))
         if tainted:
             return Severity.CRITICAL, True, "SQL built by string interpolation (SQL injection), reachable from user input"
@@ -776,6 +789,59 @@ def _statement_after(lines: list[str], idx: int, start: int, max_lines: int = 12
         j += 1
         out += "\n" + lines[j]
     return out
+
+
+def _first_statement(text: str) -> str:
+    """`text` up to the `;` or the closing bracket that ends the statement it starts with."""
+    depth, i = 0, 0
+    while i < len(text):
+        c = text[i]
+        if c in "'\"`":
+            m = re.compile(r"(?:\\.|[^\\%s])*%s" % (c, c), re.S).match(text, i + 1)
+            if not m:
+                return text                 # an open literal: keep everything, nothing is known to end here
+            i = m.end()
+            continue
+        if c in "([{":
+            depth += 1
+        elif c in ")]}":
+            depth -= 1
+            if depth < 0:
+                return text[:i]
+        elif c == ";" and depth == 0:
+            return text[:i]
+        i += 1
+    return text
+
+
+REGEX_TEXT = re.compile(r"""\bre\.\w+\(|\bRegExp\(|(?<!\w)[rR](?=['"])""")
+
+
+def _in_plain_string(text: str, pos: int) -> bool:
+    """Whether `pos` is inside a string literal on this line, and not in code that the string interpolates."""
+    for m in STR_LITERAL.finditer(text):
+        if m.start() < pos < m.end():
+            fstring = re.search(r"(?i)\b(f|rf|fr)$", text[max(0, m.start() - 3):m.start()])
+            return not ((m.group(1) == "`" and "${" in m.group(0)) or (fstring and "{" in m.group(0)))
+    return False
+
+
+PRAGMA_VALUE = re.compile(r"""(?i)\bPRAGMA\s+\w+(?:\.\w+)?\s*=\s*(?:\$?\{([^{}]+)\}|(%d)|(["'])\s*\+\s*([^"']+?)\s*\)*\s*;?\s*$)""")
+# an int() or len() call, a constant, or arithmetic with a number: `int(v)`, `SCHEMA_VERSION`, `version + 1`
+NUMBER = re.compile(r"(?:int|len|Number|parseInt)\([^()]*\)|[\w.]+:d|(?:[\w]+\.)*[A-Z][A-Z0-9_]+|\d+|"
+                    r"[\w.]+\s*[-+*]\s*\d+|\d+\s*[-+*]\s*[\w.]+")
+
+
+def _pragma_number(text: str) -> bool:
+    """`PRAGMA user_version = {version + 1}`, where the only thing spliced in is a number."""
+    m = PRAGMA_VALUE.search(text)
+    if not m:
+        return False
+    rest = text[:m.start()] + text[m.end():]
+    if re.search(r"\$?\{[^}]|%s|\.format\(", rest):
+        return False
+    value = m.group(1) or m.group(4)
+    return bool(m.group(2)) or NUMBER.fullmatch(value.strip()) is not None
 
 
 def _html_value_kind(value: str) -> str:

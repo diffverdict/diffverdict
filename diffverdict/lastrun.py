@@ -26,7 +26,7 @@ from .scope import Scope
 COMPARED = ("worktree", "uncommitted", "range")      # not hooks: what is staged says nothing about progress
 KEEP = 20                                            # scopes remembered (branch and base), newest last
 STRICTNESS = {"pass": 0, "review": 1, "fail": 2}
-CONFIG_KEYS = ("rules", "suppress", "ignore", "gates", "thresholds", "pillars")
+CONFIG_KEYS = ("rules", "suppress", "ignore", "gates", "thresholds", "pillars", "together")
 
 
 @dataclass
@@ -70,7 +70,7 @@ def _signals(diff: str, report: ReviewReport, config: str) -> dict[str, Any]:
             "ignored": len(report.stats.get("ignored") or [])}
 
 
-def _snapshot(scope: Scope, report: ReviewReport, signals: dict[str, Any]) -> dict[str, Any]:
+def _snapshot(start: str, report: ReviewReport, signals: dict[str, Any]) -> dict[str, Any]:
     found = []
     for f in report.findings:
         if f.rule.startswith("LLM-"):       # a model words and finds things differently each time
@@ -80,7 +80,7 @@ def _snapshot(scope: Scope, report: ReviewReport, signals: dict[str, Any]) -> di
         where = f"{f.file}:{f.line}" if f.file and f.line else (f.file or "PR")
         found.append({"id": hashlib.sha256(f"{f.rule}|{f.file}|{what}".encode()).hexdigest()[:16],
                       "at": f"{f.rule} {where}"})
-    return {"start": scope.start, "decision": report.decision.value, "score": round(report.score, 1),
+    return {"start": start, "decision": report.decision.value, "score": round(report.score, 1),
             "findings": found, "signals": signals}
 
 
@@ -124,7 +124,7 @@ def record(scope: Scope, report: ReviewReport, config: str, repo: str, sources: 
     except gitutil.GitError:
         return None
     runs = _load(path)
-    now = _snapshot(scope, report, _signals(scope.diff, report, config))
+    now = _snapshot(scope.start, report, _signals(scope.diff, report, config))
     old = runs.pop(key, None)
     runs[key] = now
     _save(path, dict(list(runs.items())[-KEEP:]))
@@ -133,6 +133,51 @@ def record(scope: Scope, report: ReviewReport, config: str, repo: str, sources: 
         return compare(old, now) if old and old.get("start") == now["start"] else None
     except (KeyError, TypeError, AttributeError):        # written by another version
         return None
+
+
+# -- between two pushes to a pull request ------------------------------------------------------
+# CI keeps nothing, so the state sits in a hidden comment inside the comment DiffVerdict posts. Whoever can edit that
+# comment can edit the state: it is read as untrusted text, shown as information, and never reaches the verdict.
+STATE = re.compile(r"<!-- diffverdict-state: (\{[^<>]{1,40000}\}) -->")
+KEEP_FINDINGS = 300
+
+
+def pack_state(report: ReviewReport, diff: str, config: str, head: str) -> str:
+    """The hidden comment that lets the next run say what changed. Rule ids, hashes and counts, no text."""
+    snap = _snapshot("", report, _signals(diff, report, config))
+    found = [f"{re.sub(r'[^A-Za-z0-9_./-]', '_', f['at'].split(' ')[0])}:{f['id']}" for f in snap["findings"][:KEEP_FINDINGS]]
+    state = {"v": 1, "head": head, "decision": snap["decision"], "score": snap["score"], "found": found,
+             "signals": snap["signals"]}
+    return f"<!-- diffverdict-state: {json.dumps(state, separators=(',', ':'))} -->"
+
+
+def _read_state(body: str) -> dict[str, Any] | None:
+    m = STATE.search(body)
+    try:
+        s = json.loads(m.group(1)) if m else None
+        if not s or s["v"] != 1 or s["decision"] not in STRICTNESS or not re.fullmatch(r"[0-9a-f]{7,64}", s["head"]):
+            return None
+        found = [f.split(":") for f in s["found"][:KEEP_FINDINGS] if re.fullmatch(r"[\w./-]{3,100}:[0-9a-f]{16}", f)]
+        signals = {k: int(s["signals"][k]) for k in ("tests", "skips", "silenced", "ignored")}
+        signals["config"] = str(s["signals"]["config"])
+        return {"decision": s["decision"], "score": float(s["score"]), "head": s["head"], "signals": signals,
+                "findings": [{"id": i, "at": rule} for rule, i in found]}
+    except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError):
+        return None
+
+
+def since_push(body: str, report: ReviewReport, diff: str, config: str, head: str) -> str:
+    """One line on what changed since the run that wrote `body`. "No longer reported" rather than "fixed": the code
+    may have been deleted, or the rule switched off."""
+    old = _read_state(body)
+    if not old or old["head"] == head:                  # the same commit again: nothing was pushed
+        return ""
+    new = _snapshot("", report, _signals(diff, report, config))
+    new["findings"] = new["findings"][:KEEP_FINDINGS]
+    s = compare(old, new)
+    text = f"Since {old['head'][:7]} ({old['decision'].upper()} {old['score']:.1f}): {len(s.fixed)} no longer reported, " \
+           f"{s.left} still there, {len(s.new)} new."
+    return text + (f" Careful: {s.warning()}" if s.warning() else "")
 
 
 def _load(path: str) -> dict[str, Any]:

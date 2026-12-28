@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import base64
+import http.client
 import json
 import os
 import re
@@ -42,7 +43,7 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, Mapping
 
-from . import gitutil
+from . import gitutil, lastrun
 from .config import CONFIG_NAMES, DEFAULTS, _merge, load_config
 from .engine import ReviewEngine
 from .models import Decision, ReviewReport
@@ -86,6 +87,7 @@ class CIContext:
     base_branch: str = ""  # target branch; used when the base commit isn't known or isn't fetched
     user: str = ""         # Bitbucket: username for app-password (basic) auth
     author_association: str = ""   # GitHub: OWNER / MEMBER / CONTRIBUTOR / FIRST_TIME_CONTRIBUTOR ... (defect-risk model)
+    earlier: tuple[Any, str] | None = None     # DiffVerdict's comment from an earlier run: how to find it, its text
     author: str = ""       # the PR author's login, where the CI says (never asked to review their own PR)
 
     @property
@@ -160,7 +162,7 @@ def github_context(env: Mapping[str, str]) -> CIContext:
         raise CIError(f"event '{env.get('GITHUB_EVENT_NAME', '?')}' has no pull_request; "
                       "trigger the workflow with `on: pull_request`")
     forge = "gitea" if "true" in (env.get("GITEA_ACTIONS"), env.get("FORGEJO_ACTIONS")) else "github"
-    return CIContext(
+    ctx = CIContext(
         platform="github", forge=forge, base=pr["base"]["sha"], head=pr["head"]["sha"],
         title=pr.get("title") or "", description=pr.get("body") or "", number=str(pr["number"]),
         project=env.get("GITHUB_REPOSITORY", ""), api_url=env.get("GITHUB_API_URL", "https://api.github.com"),
@@ -168,6 +170,8 @@ def github_context(env: Mapping[str, str]) -> CIContext:
         author_association=("BOT" if (pr.get("user") or {}).get("type") == "Bot" else pr.get("author_association") or ""),
         author=(pr.get("user") or {}).get("login") or "",
     )
+    load_pr_meta(ctx)   # a re-run replays the saved event, with the title and description of that time
+    return ctx
 
 
 def gitlab_context(env: Mapping[str, str]) -> CIContext:
@@ -294,7 +298,12 @@ def _api(ctx: CIContext, method: str, path: str, body: Any = None, proxy: str = 
         raise CIError(f"{method} {shown} -> HTTP {e.code}") from e
     except urllib.error.URLError as e:
         raise CIError(f"{method} {shown} -> {e.reason}") from e
-    return json.loads(raw) if raw else None
+    except (OSError, http.client.HTTPException) as e:       # a dropped connection or a timeout while reading
+        raise CIError(f"{method} {shown} -> {e or type(e).__name__}") from e
+    try:
+        return json.loads(raw) if raw else None
+    except ValueError as e:
+        raise CIError(f"{method} {shown} -> the answer is not JSON") from e
 
 
 def _gl_project(ctx: CIContext) -> str:
@@ -328,7 +337,8 @@ def load_pr_meta(ctx: CIContext) -> None:
         _warn(ctx.platform, f"could not read the {ctx.pr_word} from the API: {e}")
         return
     ctx.title = title or ctx.title
-    ctx.description = desc or ctx.description
+    if title:                       # a real answer: an empty description there is empty now, whatever the event said
+        ctx.description = desc or ""
     ctx.base = ctx.base or base_sha or ""
     ctx.base_branch = ctx.base_branch or branch or ""
 
@@ -344,6 +354,10 @@ def resolve_base(ctx: CIContext, repo: str) -> str:
                 return rev
         except gitutil.GitError:
             continue
+    if not candidates and ctx.number:
+        raise CIError(f"found {ctx.pr_word} {ctx.number}, but {ctx.platform} doesn't say which branch it "
+                      "targets; pass --base-branch (e.g. --base-branch main), or give the job a token for the forge so "
+                      "it can look it up")
     if not candidates:
         raise CIError(f"no pull request found in the {ctx.platform} environment; pass --base "
                       "(e.g. --base origin/main) to review against a branch")
@@ -361,14 +375,15 @@ def _comments_path(ctx: CIContext) -> str:
     raise CIError(f"comments are not supported for forge {ctx.forge!r}")
 
 
-def _find_comment(ctx: CIContext, base: str) -> Any:
+def _find_comment(ctx: CIContext, base: str) -> tuple[Any, str] | None:
+    """(id, text) of the comment from an earlier run."""
     if ctx.forge == "bitbucket":
         url = f"{base}?pagelen=100"
         for _ in range(20):
             page = _api(ctx, "GET", url) or {}
             for c in page.get("values") or []:
                 if MARKER in ((c.get("content") or {}).get("raw") or "") and not c.get("deleted"):
-                    return c["id"]
+                    return c["id"], c["content"]["raw"]
             url = page.get("next") or ""
             if not url.startswith(ctx.api_url.rstrip("/")):
                 return None
@@ -378,22 +393,37 @@ def _find_comment(ctx: CIContext, base: str) -> Any:
         items = _api(ctx, "GET", f"{base}?{param}={size}&page={page}") or []
         hit = next((c for c in items if MARKER in (c.get("body") or "")), None)
         if hit:
-            return hit["id"]
+            return hit["id"], hit["body"]
         if len(items) < size:
             break
     return None
 
 
-def _upsert_azure_thread(ctx: CIContext, body: str, resolved: bool) -> str:
-    status = 2 if resolved else 1    # 1 = active, 2 = fixed (resolved)
+def _find_azure_thread(ctx: CIContext) -> tuple[Any, str] | None:
     threads = (_api(ctx, "GET", f"/pullRequests/{ctx.number}/threads") or {}).get("value") or []
     for t in threads:
         comments = t.get("comments") or []
         if comments and MARKER in (comments[0].get("content") or "") and not t.get("isDeleted"):
-            base = f"/pullRequests/{ctx.number}/threads/{t['id']}"
-            _api(ctx, "PATCH", f"{base}/comments/{comments[0]['id']}", {"content": body})
-            _api(ctx, "PATCH", base, {"status": status})
-            return "updated"
+            return (t["id"], comments[0]["id"]), comments[0]["content"]
+    return None
+
+
+def earlier_comment(ctx: CIContext) -> str:
+    """The text of DiffVerdict's comment from an earlier run, or "". Looked up once per run."""
+    if ctx.earlier is None:
+        ctx.earlier = (_find_azure_thread(ctx) if ctx.forge == "azure" else _find_comment(ctx, _comments_path(ctx))) \
+            or (None, "")
+    return ctx.earlier[1]
+
+
+def _upsert_azure_thread(ctx: CIContext, body: str, resolved: bool) -> str:
+    status = 2 if resolved else 1    # 1 = active, 2 = fixed (resolved)
+    if ctx.earlier[0]:
+        thread, comment = ctx.earlier[0]
+        base = f"/pullRequests/{ctx.number}/threads/{thread}"
+        _api(ctx, "PATCH", f"{base}/comments/{comment}", {"content": body})
+        _api(ctx, "PATCH", base, {"status": status})
+        return "updated"
     _api(ctx, "POST", f"/pullRequests/{ctx.number}/threads",
          {"comments": [{"parentCommentId": 0, "content": body, "commentType": 1}], "status": status})
     return "created"
@@ -402,11 +432,12 @@ def _upsert_azure_thread(ctx: CIContext, body: str, resolved: bool) -> str:
 def upsert_comment(ctx: CIContext, body: str, resolved: bool = False) -> str:
     """Create the DiffVerdict comment, or edit the one from an earlier run. Returns 'created'/'updated'."""
     body = f"{MARKER}\n{body}"
+    earlier_comment(ctx)
     if ctx.forge == "azure":
         return _upsert_azure_thread(ctx, body, resolved)
     base = _comments_path(ctx)
     payload = {"content": {"raw": body}} if ctx.forge == "bitbucket" else {"body": body}
-    existing = _find_comment(ctx, base)
+    existing = ctx.earlier[0]
     if existing is None:
         _api(ctx, "POST", base, payload)
         return "created"
@@ -764,6 +795,18 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
         from .sarif_in import load_sarif, read_sarif_files
         extras = dict(extras or {})
         extras["external_findings"] = load_sarif(read_sarif_files(a.import_sarif), parse_diff(diff))
+    if getattr(a, "coverage", None):
+        from . import coverage_in
+        from .diff_parser import parse_diff
+        top = gitutil.toplevel(repo)
+        # GitHub checks out a trial merge by default: where that differs from the reviewed commit, lines don't fit
+        found = coverage_in.load(a.coverage, parse_diff(diff), top, gitutil.tracked_files(repo),
+                                 gitutil.differs(ctx.head, top))
+        for note in found["notes"]:
+            _warn(platform, f"coverage: {note}")
+        for made in found["made"]:
+            print(f"DiffVerdict: coverage: {made}")
+        extras = {**(extras or {}), "coverage": found}
     extras = dict(extras or {})
     from .history import for_diff
     hist = for_diff(repo, diff, merge_base or base, ctx.head)      # defect-risk history features (jit.py)
@@ -841,6 +884,11 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
             _warn(platform, f"no API token ({hint}); skipping the {ctx.pr_word} comment")
         else:
             try:
+                settings = lastrun.config_id(cfg)
+                since = lastrun.since_push(earlier_comment(ctx), report, diff, settings, ctx.head)
+                md = to_markdown(report, since=since)
+                if ctx.forge != "bitbucket":          # Bitbucket prints HTML comments instead of hiding them
+                    md += "\n\n" + lastrun.pack_state(report, diff, settings, ctx.head)
                 print(f"DiffVerdict: comment {upsert_comment(ctx, md, resolved=report.decision == Decision.PASS)}")
             except CIError as e:
                 _warn(platform, f"could not post the report comment ({e}). On fork PRs the token is read-only; "
@@ -891,6 +939,8 @@ def _remote_review(ctx: CIContext, diff: str, extras: dict):
                   or os.environ.get("BITBUCKET_BRANCH") or os.environ.get("CHANGE_BRANCH")
                   or os.environ.get("CIRCLE_BRANCH")
                   or os.environ.get("SYSTEM_PULLREQUEST_SOURCEBRANCH", "").removeprefix("refs/heads/")}
+    if extras.get("coverage"):
+        body["coverage"] = extras["coverage"]
     if extras.get("external_findings"):
         print("diffverdict ci: note: --import-sarif findings are not sent to the server; pass SARIF via the API",
               file=sys.stderr)
@@ -974,6 +1024,9 @@ def add_parser(sub: argparse._SubParsersAction) -> None:
                                          "(GitLab default: gl-code-quality-report.json)")
     c.add_argument("--import-sarif", action="append", metavar="FILE",
                    help="merge findings from another analyzer's SARIF output, e.g. Semgrep or CodeQL (repeatable)")
+    c.add_argument("--coverage", action="append", metavar="FILE",
+                   help="show the changed lines that no test ran, from the coverage report of this job's tests "
+                        "(LCOV, Cobertura, JaCoCo or coverage.py JSON; repeatable)")
     c.add_argument("--approve", action="store_true",
                    help="approve PASS pull requests that are low risk and touch no protected path, and withdraw the "
                         "approval when a later push stops qualifying ([actions] approve; GitHub, Gitea, GitLab, "

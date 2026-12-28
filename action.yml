@@ -42,6 +42,9 @@ inputs:
   import-sarif:
     description: "SARIF files from other analyzers (Semgrep, CodeQL, ...) to merge into the review, one path per line. Only results on lines the PR adds count."
     default: ""
+  coverage:
+    description: "Coverage reports that this job's tests made (LCOV, Cobertura, JaCoCo or coverage.py JSON), one path per line. Shows the changed lines that no test ran."
+    default: ""
   llm:
     description: "Add the LLM Review pillar (semantic review by Claude). Needs ANTHROPIC_API_KEY in the job's env. It can ask for a human but never fails a PR on its own."
     default: "false"
@@ -102,6 +105,7 @@ runs:
         MG_EVAL_RESULTS: ${{ steps.agent-eval.outputs.results || inputs.agent-eval-results }}
         MG_EVAL_BASELINE: ${{ inputs.agent-eval-baseline }}
         MG_IMPORT_SARIF: ${{ inputs.import-sarif }}
+        MG_COVERAGE: ${{ inputs.coverage }}
         MG_LLM: ${{ inputs.llm }}
         MG_APPROVE: ${{ inputs.approve }}
         MG_REVIEWERS: ${{ inputs.request-reviewers }}
@@ -119,6 +123,7 @@ runs:
         [ "$MG_REVIEWERS" != "true" ] || args+=(--request-reviewers)
         [ "$MG_LABELS" != "true" ] || args+=(--labels)
         while IFS= read -r f; do [ -z "$f" ] || args+=(--import-sarif "$f"); done <<< "$MG_IMPORT_SARIF"
+        while IFS= read -r f; do [ -z "$f" ] || args+=(--coverage "$f"); done <<< "$MG_COVERAGE"
         if [ "$MG_LLM" = "true" ]; then
           "$py" -m pip install --quiet anthropic && args+=(--llm)
         fi

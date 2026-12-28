@@ -15,6 +15,7 @@ point the server at an internal address.
 """
 from __future__ import annotations
 
+import functools
 import http.client
 import json
 import os
@@ -260,14 +261,23 @@ def _one_edit_apart(a: str, b: str) -> bool:
     return short[i:] == long_[i + 1:]
 
 
+@functools.lru_cache(maxsize=None)
+def _popular(eco: str) -> tuple[frozenset[str], tuple[tuple[str, str], ...]]:
+    """(normalized names that are fine, (popular name, normalized) pairs to compare with). Built once per ecosystem:
+    normalizing the list again for every added package made a 5 MB requirements.txt take minutes."""
+    popular = POPULAR.get(eco) or frozenset()
+    return (frozenset(_norm(eco, p) for p in popular | NEIGHBOURS.get(eco, frozenset())),
+            tuple((p, _norm(eco, p)) for p in sorted(popular) if len(p) >= 5))
+
+
 def typosquat_of(eco: str, name: str) -> str | None:
-    popular = POPULAR.get(eco)
-    if not popular or name.startswith("@"):
+    if not POPULAR.get(eco) or name.startswith("@"):
         return None
     n = _norm(eco, name)
-    if len(n) < 5 or n in {_norm(eco, p) for p in popular | NEIGHBOURS.get(eco, frozenset())}:
+    known, candidates = _popular(eco)
+    if len(n) < 5 or n in known:
         return None
-    return next((p for p in sorted(popular) if len(p) >= 5 and _one_edit_apart(n, _norm(eco, p))), None)
+    return next((p for p, norm in candidates if _one_edit_apart(n, norm)), None)
 
 
 def _previous(files: list[FileChange]) -> dict[str, set[str]]:

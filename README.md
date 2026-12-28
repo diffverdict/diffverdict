@@ -54,7 +54,9 @@ docker run --rm -i diffverdict:latest review --format markdown < pr.diff        
 ```yaml
 # .github/workflows/diffverdict.yml
 name: diffverdict
-on: pull_request
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
 permissions:
   contents: read
   pull-requests: write
@@ -107,7 +109,7 @@ integration below at it with `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY`; see
 Set it up in two commands, from the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.7.0"
+pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.0"
 diffverdict init      # detects your CI, writes the pipeline file, lists what's left (e.g. make the check required)
 diffverdict doctor    # checks the setup here or inside a CI job, with a fix for each problem
 ```
@@ -127,16 +129,20 @@ passes its eval suite: `diffverdict review --agent-eval runs/pr/results.json --a
 ## Quick start (local)
 
 ```bash
-python3 -m diffverdict review --git main..HEAD          # review the current branch
+python3 -m diffverdict review --git main...HEAD         # review the current branch
 python3 -m diffverdict review --diff pr.diff --format json
 python3 -m diffverdict serve --port 8080
 python3 -m diffverdict mcp                              # MCP server on stdio
 python3 -m diffverdict benchmark -v
-python3 -m diffverdict review --git main..HEAD --sarif semgrep.sarif   # merge another scanner's findings
-python3 -m diffverdict review --git main..HEAD --llm   # + Claude review pillar (ant auth login / ANTHROPIC_API_KEY)
+python3 -m diffverdict review --git main...HEAD --sarif semgrep.sarif   # merge another scanner's findings
+python3 -m diffverdict review --coverage coverage.xml    # which changed lines no test ran (LCOV, Cobertura, JaCoCo, coverage.py)
+python3 -m diffverdict review --allowed-paths 'src/billing/**'   # what a coding agent may touch; anything else asks for a review
+python3 -m diffverdict review --git main...HEAD --llm   # + Claude review pillar (ant auth login / ANTHROPIC_API_KEY)
 python3 -m diffverdict backtest --repo owner/name      # replay a repo's merged PRs (needs gh auth login)
 python3 -m diffverdict backtest --repos-file repos.txt --conversation --workers 6   # + what reviewers said on each PR
-python3 -m diffverdict backtest --clone owner/name --save me.json   # replay git history with SZZ labels (no API limit)
+python3 -m diffverdict backtest --path . --save me.json   # what it would have done on your own history: offline, any host
+python3 -m diffverdict backtest --path . --compare-config new.toml   # the same history with other settings: every changed verdict
+python3 -m diffverdict backtest --clone owner/name --save me.json   # the same for a repository on GitHub (no API limit)
 python3 -m diffverdict backtest --sample-github 300 --save gh.json   # merged PRs sampled from all of public GitHub + reviews
 python3 -m diffverdict calibrate me.json               # fit the defect-risk model to your own history
 make test
@@ -152,9 +158,9 @@ Output formats: `text`, `markdown` (PR comment), `json`, `sarif` (GitHub code sc
 | Pillar | Weight | Looks for |
 |---|---:|---|
 | **Security** | 0.30 | ~75 rules. Secrets (provider tokens, private keys, URL creds, entropy-checked literals, webhooks), SQL / command injection (language-agnostic, aware of bound parameters and identifier positions), unsafe deserialization (Python, JVM, Ruby, PHP, .NET, Node), XSS, SSRF, path traversal, zip slip, XXE, SSTI, NoSQL injection, prototype pollution, open redirects, ReDoS, weak crypto (ECB, static IVs, hard-coded keys), JWT/TLS/CSRF switched off, GitHub Actions script injection and unpinned actions, IAM / RBAC wildcards, CORS with credentials, Android/iOS manifest and ATS weaknesses, public cloud resources, admin ports open to the internet (Terraform/YAML egress rules and default routes told apart from ingress; `examples/` configurations reviewed but never blocked), privileged containers. **Dependency changes** in manifests and lockfiles (npm, PyPI, Go, crates.io, RubyGems, Packagist): new install scripts, git/URL sources, `--extra-index-url` (dependency confusion), typosquats of popular packages, and opt-in (`--osv`) known malware and vulnerabilities from OSV.dev |
-| **Risk & Blast Radius** | 0.20 | Size (lockfiles/generated/moved code excluded, tests count half), spread and change entropy, sensitive areas (auth, payments, crypto), migrations (destructive vs. rollback-aware), CI/infra/dependency changes, **Terraform resource address changes without a `moved` block and removed module inputs/outputs**, **EF Core migrations that drop data, removed HTTP routes, shifted enum values, `package.json` contract changes**, **removed validation/authorisation guards and security controls**, re-landed reverts, missing context |
+| **Risk & Blast Radius** | 0.20 | Size (lockfiles/generated/moved code excluded, tests count half), spread and change entropy, sensitive areas (auth, payments, crypto), migrations (destructive vs. rollback-aware), CI/infra/dependency changes, **Terraform resource address changes without a `moved` block and removed module inputs/outputs**, **EF Core migrations that drop data, removed HTTP routes, shifted enum values, `package.json` contract changes**, **removed validation/authorisation guards and security controls**, re-landed reverts, missing context, **your own pairs of files that change together** (`[[together]]`), files outside the paths allowed for a task (`--allowed-paths`) |
 | **Code Quality** | 0.15 | Long or complex functions, deep nesting, broad or silent exception handling, debug leftovers, linter suppressions, commented-out code, copy-paste duplication. **C#**: unawaited tasks, `async void`, sync-over-async, dropped cancellation tokens, undisposed resources. **JavaScript / TypeScript / React**: effects without cleanup, state mutation, conditional hooks, responses used without checking `ok` |
-| **Testing** | 0.20 | Untested code (severity scales with size; blocks only for sensitive code by default, `block_untested`), removed/skipped/assertion-less/tautological tests, **coverage erosion** (tests removed alongside the code they guard; feature removal exempt), **a forgotten `.only`**, assertions that are never awaited or always pass, fixed waits |
+| **Testing** | 0.20 | Untested code (severity scales with size; blocks only for sensitive code by default, `block_untested`), removed/skipped/assertion-less/tautological tests, **coverage erosion** (tests removed alongside the code they guard; feature removal exempt), **a forgotten `.only`**, assertions that are never awaited or always pass, fixed waits, **changed lines that no test ran** (from your coverage report, `--coverage`) |
 | **Documentation & Intent** | 0.05 | WIP titles (blocking), vague titles, missing description or *why*, undocumented public symbols, C# XML comments and JSDoc that disagree with the signature |
 | **AI Hygiene** | 0.10 | Chat transcripts / markdown fences in source (blocking), stubs and placeholders, placeholder credentials, narrating comments, over-commenting, unused imports |
 | **LLM Review** *(optional, `--llm`)* | 0.20 | Claude reads the diff, the static findings and, in a git checkout, the code around the change (callers, definitions, tests, your review rules). It reports what rules can't see: logic errors, broken callers, tests that don't test the change, misleading docs, missing checks. Opt-in, cached, capped at `high` (never blocks on its own), low-confidence items dropped |
@@ -213,7 +219,8 @@ See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
   and the research notes in [docs/review-research.md](docs/review-research.md).
 * **v7.1, review conversations** (`diffverdict backtest --conversation`): 3,387 recent PRs from the
   10 most-starred repositories in each of 20 languages, compared with what their reviewers actually
-  said. The gate ranks defect-prone PRs well (outcome AUC 0.80, flagged PRs 3.8× likelier to need a fix)
+  said. The gate ranked defect-prone PRs well (outcome AUC 0.80, flagged PRs 3.8× likelier to need a fix; labels
+  corrected in v7.6 give a smaller effect, see [the correction](benchmark/REPORT.md#correction-earlier-top-200-precision-was-too-high-v76-measurement))
   but does not predict which PRs draw reviewer pushback (AUC 0.50); 38% of those repositories already
   run an AI reviewer. v7.1 sends 19 benign PRs (test consolidations, a revert, UI deletions) back to
   PASS with no stricter decision anywhere. See [REPORT.md#v71](benchmark/REPORT.md#v71-what-reviewers-said-on-3387-pull-requests-in-20-languages).

@@ -18,11 +18,13 @@ title is the PR title from the merge message. Blamed commits that live inside a 
 mapped to the merge that brought them in.
 
 Timeline per repository (all relative to the newest commit):
-    [ warm-up: history only ][ scored commits ........................ ][ censored ]
-     `--warmup-days` (180)                                               `--censor-days` (30)
+    [ warm-up: history only ][ scored commits ........................ ][ not scored ]
+     `--warmup-days` (180)                                               `--follow-up-days` (60)
 
-Commits in the warm-up only feed the history features; commits in the last `--censor-days` are not
-scored because a bug they introduced has had little time to be fixed. Known SZZ limits (fixes that
+Commits in the warm-up only feed the history features. Every scored commit gets the same time to go wrong: a fix or
+revert counts when it lands within `--follow-up-days`, and commits younger than that are not scored. (Until 7.7 the last
+30 days were left out and older commits had no limit, so old commits looked worse than new ones; reports carry
+`label_version` 2 since then, and rates from the two must not be compared.) Known SZZ limits (fixes that
 only add lines, cross-file bugs, refactorings blamed as causes) make labels noisy but unbiased
 between engine versions, which is what a backtest needs.
 
@@ -32,10 +34,12 @@ reads them, no repository code runs (no hooks, external diff drivers or textconv
 from __future__ import annotations
 
 import datetime as dt
+import json
 import os
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -46,9 +50,13 @@ from .engine import ReviewEngine
 from .history import Tracker
 
 GIT_CACHE = Path(os.environ.get("DIFFVERDICT_CACHE", Path.home() / ".cache" / "diffverdict")) / "git"
-MERGE_PR = re.compile(r"^Merge (?:pull request|PR) #(\d+)")
+MERGE_PR = re.compile(r"^(?:Merge|Backport) (?:pull request|PR) #(\d+)")
 SQUASH_PR = re.compile(r"\(#(\d+)\)\s*$")
 REVERTS = re.compile(r"This reverts commit ([0-9a-f]{7,40})")
+# what GitHub's Revert button writes when the PR was squashed: `Revert "Add x (#12)" (#15)`, `Reverts owner/name#12`
+REVERT_TITLE = re.compile(r'(?i)^revert\s*:?\s*["\u201c](.+?)["\u201d]?\s*(?:\(#\d+\))?\s*$')
+REVERTS_PR = re.compile(r"(?i)\breverts\s+(?:[\w.-]+/[\w.-]+)?#(\d+)")
+LABEL_VERSION = 2
 SAFE_REPO = re.compile(r"^[\w.\-]+/[\w.\-]+$")
 SEP_C, SEP_F = "\x1e", "\x1f"
 
@@ -96,13 +104,13 @@ def _covers(repo: Path, since: str) -> bool:
     return last[0][:10] <= since or (len(last) == 1 and not (repo / "shallow").exists())
 
 
-def mainline(repo: Path) -> list[dict[str, Any]]:
+def mainline(repo: Path, since: str = "") -> list[dict[str, Any]]:
     """First-parent commits, oldest first, without the shallow boundary (its parent is missing)."""
     shallow = set()
-    sf = repo / "shallow"
+    sf = repo / _git(repo, ["rev-parse", "--git-path", "shallow"]).strip()
     if sf.exists():
         shallow = set(sf.read_text().split())
-    out = _git(repo, ["log", "--first-parent", "--reverse",
+    out = _git(repo, ["log", "--first-parent", "--reverse", *([f"--since={since}"] if since else []),
                       f"--format={SEP_C}%H{SEP_F}%P{SEP_F}%an{SEP_F}%ae{SEP_F}%cI{SEP_F}%B", "HEAD"])
     commits = []
     for rec in out.split(SEP_C):
@@ -117,7 +125,10 @@ def mainline(repo: Path) -> list[dict[str, Any]]:
         rest = "\n".join(lines[1:]).strip()
         pr = None
         m = MERGE_PR.match(subject)
-        if m and len(ps) > 1:                                  # merge workflow: title is in the body
+        said = subject[m.end():].strip(" :-") if m else ""            # "Backport PR #12: Fix the crash"
+        if m and subject.startswith("Backport") and said and not said.startswith(("to ", "from ")):
+            pr, title = int(m.group(1)), said
+        elif m and (len(ps) > 1 or subject.startswith("Backport")):                                       # merge workflow: the title is in the body
             pr = int(m.group(1))
             title = next((ln.strip() for ln in lines[1:] if ln.strip()), subject)
         else:
@@ -149,7 +160,7 @@ def commit_diff(repo: Path, c: dict[str, Any]) -> str:
 
 def _blame(repo: Path, fix: dict[str, Any], path: str, ranges: list[tuple[int, int]]) -> list[tuple[str, str]]:
     """(blamed sha, line text) for each line in `ranges` of `path` at the fix's parent."""
-    args = ["blame", "--porcelain", "-w"]
+    args = ["blame", "--porcelain", "-w", "--no-textconv"]
     for a, b in ranges[:50]:
         args += ["-L", f"{a},{b}"]
     try:
@@ -189,18 +200,47 @@ def _owner_map(repo: Path, commits: list[dict[str, Any]]) -> dict[str, str]:
     return owner
 
 
+def _plain(title: str) -> str:
+    return re.sub(r"\W+", " ", SQUASH_PR.sub("", title)).strip().lower()
+
+
+def _revert_target(c: dict[str, Any], at: int, by_pr: dict[int, list], by_title: dict[str, list]) -> str | None:
+    """The commit that a revert without "This reverts commit <hash>" takes back, by PR number or by title."""
+    m = REVERT_TITLE.match(c["title"])
+    refs = []
+    if m or c["title"].lower().startswith("revert"):
+        refs = [int(n) for n in REVERTS_PR.findall(c["body"] or "")]
+    if m and (own := SQUASH_PR.search(m.group(1).rstrip(' "\u201d'))):       # its own number, not one it mentions
+        refs.append(int(own.group(1)))
+    # the latest one before the revert: a title or a number comes back when a change is landed again
+    for found in [by_pr.get(n, []) for n in refs] + ([by_title.get(_plain(m.group(1)), [])] if m else []):
+        if earlier := [sha for i, sha in found if i < at]:
+            return earlier[-1]
+    return None
+
+
 def szz(repo: Path, commits: list[dict[str, Any]], diffs: dict[str, list], log=print) -> tuple[dict, dict]:
     """B-SZZ over the sample. Returns (inducing sha -> fix shas, reverted sha -> reverting sha)."""
     index = {c["sha"]: c for c in commits}
     owner = _owner_map(repo, commits) if any(len(c["parents"]) > 1 for c in commits) else {}
     induced: dict[str, list[str]] = {}
     reverted: dict[str, str] = {}
+    # positions, not dates: `when` keeps each committer's time zone, so as text 10:00+02:00 looks later than 09:00+00:00
+    order = {c["sha"]: i for i, c in enumerate(commits)}
+    by_pr: dict[int, list[tuple[int, str]]] = {}
+    by_title: dict[str, list[tuple[int, str]]] = {}
+    for i, c in enumerate(commits):
+        by_title.setdefault(_plain(c["title"]), []).append((i, c["sha"]))
+        if c["pr"]:
+            by_pr.setdefault(c["pr"], []).append((i, c["sha"]))
     fixes = 0
     for c in commits:
         for m in REVERTS.finditer(c["body"] or ""):
             tgt = next((s for s in index if s.startswith(m.group(1))), None) or owner.get(m.group(1))
             if tgt:
                 reverted.setdefault(tgt, c["sha"])
+        if tgt := _revert_target(c, order[c["sha"]], by_pr, by_title):
+            reverted.setdefault(tgt, c["sha"])
         if not FIX_TITLE.search(c["title"]) or c["title"].lower().startswith("revert"):
             continue
         files = diffs.get(c["sha"]) or []
@@ -219,7 +259,7 @@ def szz(repo: Path, commits: list[dict[str, Any]], diffs: dict[str, list], log=p
                 if not _significant(text):
                     continue
                 sha = sha if sha in index else owner.get(sha, sha)
-                if sha in index and sha != c["sha"] and index[sha]["when"] < c["when"]:
+                if sha in index and sha != c["sha"] and order[sha] < order[c["sha"]]:
                     hit.add(sha)
         for s in hit:
             induced.setdefault(s, []).append(c["sha"])
@@ -227,69 +267,124 @@ def szz(repo: Path, commits: list[dict[str, Any]], diffs: dict[str, list], log=p
     return induced, reverted
 
 
-def backtest_git(names: list[str], engine: ReviewEngine, months: int = 18, warmup_days: int = 180,
-                 censor_days: int = 30, max_commits: int = 1500, refresh: bool = False,
-                 log=print) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for name in names:
+def _row(name: str, c: dict[str, Any], rep, bot: bool, outcome: tuple[str, str, int | None], hosted: bool) -> dict[str, Any]:
+    kind, ev, days = outcome
+    found = sorted(rep.findings, key=lambda f: -f.severity.rank)
+    counts = Counter(f"{f.severity.value}:{f.rule}" for f in found)
+    return {
+        "repo": name, "number": c["pr"] or 0, "sha": c["sha"][:12], "title": c["title"][:200],
+        "url": f"https://github.com/{name}/commit/{c['sha']}" if hosted else "", "merged_at": c["when"],
+        "author_association": "BOT" if bot else "",
+        "decision": rep.decision.value, "score": round(rep.score, 1), "risk": rep.risk_level,
+        "jit_risk": rep.stats.get("jit_risk"), "jit_features": rep.stats.get("jit_features"),
+        "label": "clean" if kind == "clean" else "troubled", "label_file": None, "outcome": kind, "evidence": ev,
+        "days_to_fix": days, "additions": rep.stats["additions"], "deletions": rep.stats["deletions"],
+        "reasons": [r[:200] for r in rep.reasons],
+        "top_findings": [f"{f.severity.value}:{f.rule}" + (f" ({f.file})" if f.file else "") for f in found[:5]],
+        "findings": dict(counts),                      # every rule with its severity, to study thresholds afterwards
+        "rules": sorted({f.rule for f in found if f.severity.rank >= 2}),
+        "ai_agents": (rep.stats.get("provenance") or {}).get("agents") or [],
+    }
+
+
+def backtest_git(names: list[str], engines: list[ReviewEngine], months: int = 18, warmup_days: int = 180,
+                 follow_up_days: int = 60, max_commits: int = 1500, refresh: bool = False, log=print,
+                 paths: list[str] | None = None, failed: list[str] | None = None) -> list[list[dict[str, Any]]]:
+    """Rows per engine, over the same commits. `names` are cloned from GitHub, `paths` are local repositories.
+    The repositories that could not be read are added to `failed`."""
+    results: list[list[dict[str, Any]]] = [[] for _ in engines]
+    since = (dt.date.today() - dt.timedelta(days=int(months * 30.5))).isoformat()
+    for name, local in [(n, False) for n in names] + [(p, True) for p in paths or []]:
         try:
-            repo = clone(name, months, refresh, log)
-            commits = mainline(repo)
-        except (RuntimeError, ValueError, subprocess.SubprocessError) as e:
-            log(f"  {name}: skipped ({str(e)[:200]})")
+            if local:
+                repo = Path(_git(Path(name), ["rev-parse", "--show-toplevel"]).strip())
+                name, commits = repo.name, mainline(repo, since)
+                if not commits:
+                    raise ValueError(f"no commits since {since}; raise --months")
+            else:
+                repo = clone(name, months, refresh, log)
+                commits = mainline(repo)
+        except (RuntimeError, ValueError, OSError, subprocess.SubprocessError) as e:
+            why = getattr(e, "stderr", None) or str(e)
+            log(f"  {name}: skipped ({(why.decode(errors='replace') if isinstance(why, bytes) else why).strip()[:200]})")
+            if failed is not None:
+                failed.append(name)
             continue
         if not commits:
             continue
-        newest = dt.datetime.fromisoformat(commits[-1]["when"])
-        start = dt.datetime.fromisoformat(commits[0]["when"]) + dt.timedelta(days=warmup_days)
-        end = newest - dt.timedelta(days=censor_days)
-        in_range = [c for c in commits if start <= dt.datetime.fromisoformat(c["when"]) <= end]
+        times = {c["sha"]: dt.datetime.fromisoformat(c["when"]) for c in commits}
+        newest, oldest = times[commits[-1]["sha"]], times[commits[0]["sha"]]
+        # a young repository still gets scored: the warm-up takes at most a third of its history
+        start = oldest + min(dt.timedelta(days=warmup_days), (newest - oldest) / 3)
+        end = newest - dt.timedelta(days=follow_up_days)
+        in_range = [c for c in commits if start <= times[c["sha"]] <= end]
+        if not in_range:
+            log(f"  {name}: too little history: no commit has {follow_up_days} days of follow-up; "
+                "see --follow-up-days and --months")
+            if failed is not None:
+                failed.append(name)
+            continue
         scored = {c["sha"] for c in in_range[-max_commits:]}
         # diffs are needed for every commit that is scored or might be a fix of a scored commit
         first = next((i for i, c in enumerate(commits) if c["sha"] in scored), len(commits))
         diffs: dict[str, list] = {}
-        raw: dict[str, str] = {}
         for c in commits[first:]:
             try:
-                raw[c["sha"]] = commit_diff(repo, c)
+                diffs[c["sha"]] = parse_diff(commit_diff(repo, c))
             except (RuntimeError, subprocess.TimeoutExpired):
                 continue
-            diffs[c["sha"]] = parse_diff(raw[c["sha"]])
         induced, reverted = szz(repo, commits[first:], diffs, log)
-        names = file_lists(repo)
+
+        def outcome(sha: str) -> tuple[str, str, int | None]:
+            age = lambda later: (times[later] - times[sha]).total_seconds() / 86400     # noqa: E731
+            if sha in reverted and age(reverted[sha]) <= follow_up_days:
+                return "reverted", f"reverted by {reverted[sha][:10]}", int(age(reverted[sha]))
+            fixes = [s for s in induced.get(sha, []) if age(s) <= follow_up_days]
+            if fixes:
+                return "fix_induced", "lines blamed by fix " + ", ".join(s[:10] for s in fixes[:3]), int(age(fixes[0]))
+            return "clean", "no fix commit blamed its lines", None
+
+        changed = file_lists(repo)
         tracker = Tracker()
-        n = 0
+        n = troubled = 0
         for c in commits:
-            when = dt.datetime.fromisoformat(c["when"])
-            files = names.get(c["sha"], [])
+            when = times[c["sha"]]
+            files = changed.get(c["sha"], [])
             hist = tracker.features(c["email"] or c["author"], when, files)
             if c["sha"] in scored and diffs.get(c["sha"]):
                 bot = bool(re.search(r"(?i)\[bot\]|dependabot|renovate|github-actions", c["author"] + c["email"]))
-                rep = engine.review(_pr(diffs[c["sha"]], c, hist, bot))
-                if c["sha"] in reverted:
-                    outcome, label, ev = "reverted", "troubled", f"reverted by {reverted[c['sha']][:10]}"
-                elif c["sha"] in induced:
-                    outcome, label = "fix_induced", "troubled"
-                    ev = "lines blamed by fix " + ", ".join(s[:10] for s in induced[c["sha"]][:3])
-                else:
-                    outcome, label, ev = "clean", "clean", "no fix commit blamed its lines"
-                top = sorted(rep.findings, key=lambda f: -f.severity.rank)[:5]
-                rows.append({
-                    "repo": name, "number": c["pr"] or 0, "sha": c["sha"][:12], "title": c["title"][:200],
-                    "url": f"https://github.com/{name}/commit/{c['sha']}", "merged_at": c["when"],
-                    "author_association": "BOT" if bot else "",
-                    "decision": rep.decision.value, "score": round(rep.score, 1), "risk": rep.risk_level,
-                    "jit_risk": rep.stats.get("jit_risk"), "jit_features": rep.stats.get("jit_features"),
-                    "label": label, "label_file": None, "outcome": outcome, "evidence": ev,
-                    "additions": rep.stats["additions"], "deletions": rep.stats["deletions"],
-                    "top_findings": [f"{f.severity.value}:{f.rule}" + (f" ({f.file})" if f.file else "") for f in top],
-                    "rules": sorted({f.rule for f in rep.findings if f.severity.rank >= 2}),
-                    "ai_agents": (rep.stats.get("provenance") or {}).get("agents") or [],
-                })
+                out = outcome(c["sha"])
+                for engine, rows in zip(engines, results):
+                    rows.append(_row(name, c, engine.review(_pr(diffs[c["sha"]], c, hist, bot)), bot, out, not local))
                 n += 1
+                troubled += out[0] != "clean"
             tracker.add(c["email"] or c["author"], when, files, c["title"])
-        log(f"  {name}: {n} commits reviewed ({sum(r['repo'] == name and r['label'] == 'troubled' for r in rows)} troubled)")
-    return rows
+        log(f"  {name}: {n} commits reviewed ({troubled} troubled)")
+    return results
+
+
+def plain_summary(rows: list[dict[str, Any]], follow_up_days: int, titles: int = 10) -> str:
+    """The answer to "what would this have done here", before any statistics."""
+    def later(rs: list[dict[str, Any]]) -> str:
+        return f"{sum(r['label'] == 'troubled' for r in rs)} of the {len(rs)}"
+    stopped = [r for r in rows if r["decision"] == "fail"]
+    asked = [r for r in rows if r["decision"] == "review"]
+    passed = [r for r in rows if r["decision"] == "pass"]
+    out = [f"Of the last {len(rows)} changes, DiffVerdict would have passed {len(passed)}, asked for a review of "
+           f"{len(asked)} and stopped {len(stopped)}.",
+           f"Fixed or reverted within {follow_up_days} days: {later(passed)} passed, {later(asked)} sent to review, "
+           f"{later(stopped)} stopped."]
+    caught = [r for r in stopped + asked if r["label"] == "troubled"]
+    for head, rs in ((f"Flagged, and later fixed or reverted ({len(caught)}):", caught),
+                     (f"Stopped, and nothing went wrong later ({sum(r['label'] == 'clean' for r in stopped)}): "
+                      "check whether these are false alarms", [r for r in stopped if r["label"] == "clean"])):
+        if rs:
+            out += ["", head]
+            out += [f"  {r['sha']}  {r['title'][:70]}  [{', '.join(t.split(' ')[0] for t in r['top_findings'][:2])}]"
+                    for r in rs[-titles:][::-1]]
+            if len(rs) > titles:
+                out.append(f"  ... and {len(rs) - titles} more")
+    return "\n".join(out)
 
 
 def provenance_split(rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -323,27 +418,60 @@ def _pr(files, c, hist, bot):
 
 def run(a) -> int:
     from .config import load_config
-    engine = ReviewEngine(load_config(a.config))
     log = (lambda *x: print(*x, file=sys.stderr))
-    rows = backtest_git(a.clone, engine, a.months, a.warmup_days, a.censor_days, a.max_commits, a.refresh, log)
-    rep = build_report(a.name or f"Git backtest: {', '.join(a.clone[:3])}{'…' if len(a.clone) > 3 else ''}",
-                       f"Mainline commits replayed through the gate; labels from B-SZZ (git blame of later fix "
-                       f"commits) and reverts. First {a.warmup_days} days are history-only; the last "
-                       f"{a.censor_days} days are censored.", rows)
-    rep["source"] = "git"
-    rep["provenance"] = provenance_split(rows)
+    paths = a.path or []
+    own = paths[0] if len(paths) == 1 and not a.clone else None      # one local repository: its own diffverdict.toml
+    try:
+        engines = [ReviewEngine(load_config(a.config, own))]
+        if a.compare_config:
+            engines.append(ReviewEngine(load_config(a.compare_config)))
+    except (OSError, ValueError) as e:
+        print(f"can't read the configuration: {e}", file=sys.stderr)
+        return 3
+    names, failed = list(a.clone or []), []
+    results = backtest_git(names, engines, a.months, a.warmup_days, a.follow_up_days, a.max_commits, a.refresh, log,
+                           paths, failed)
+    rows = results[0]
+    if not rows:
+        print("Nothing was reviewed: " + (f"could not read {', '.join(failed)}." if failed else "no commits in range."),
+              file=sys.stderr)
+        return 3
+    shown = names + [r for r in dict.fromkeys(r["repo"] for r in rows) if r not in names]
+
+    def report(rs: list[dict[str, Any]], suffix: str = "") -> dict[str, Any]:
+        rep = build_report((a.name or f"Git backtest: {', '.join(shown[:3])}{'…' if len(shown) > 3 else ''}") + suffix,
+                           f"Mainline commits replayed through the gate; labels from B-SZZ (git blame of later fix "
+                           f"commits) and reverts within {a.follow_up_days} days. First {a.warmup_days} days are "
+                           f"history-only; the last {a.follow_up_days} days are not scored.", rs)
+        rep.update(source="git", label_version=LABEL_VERSION, follow_up_days=a.follow_up_days, provenance=provenance_split(rs))
+        if failed:
+            rep["skipped"] = failed
+        return rep
+
+    rep = report(rows)
     if a.format == "json":
-        import json
-        print(json.dumps(rep, indent=2))
+        print(json.dumps({"report": rep, "compare": report(results[1], f" with {a.compare_config}")} if a.compare_config
+                         else rep, indent=2))
     else:
-        print_report(rep)
-        pv = rep["provenance"]
-        for k in ("ai_assisted", "human"):
-            x = pv[k]
-            print(f"  {k:<14} commits={x['commits']} troubled_rate={x['troubled_rate']} flag_rate={x['flag_rate']}")
+        print("\n" + plain_summary(rows, a.follow_up_days))
+        if a.compare_config:
+            from .backtest_compare import by_key, print_diff
+            print(f"\nWith {a.compare_config} instead (old = {a.config or 'the current configuration'}, new = {a.compare_config}):")
+            print_diff(by_key(rows), by_key(results[1]), show_all=True)
+        else:
+            print_report(rep)
+            pv = rep["provenance"]
+            for k in ("ai_assisted", "human"):
+                x = pv[k]
+                print(f"  {k:<14} commits={x['commits']} troubled_rate={x['troubled_rate']} flag_rate={x['flag_rate']}")
     if a.save:
-        import json
-        Path(a.save).parent.mkdir(parents=True, exist_ok=True)
-        Path(a.save).write_text(json.dumps(rep, indent=2))
-        log(f"saved → {a.save}")
+        out = [(Path(a.save), rep)]
+        if a.compare_config:
+            out.append((Path(a.save).with_suffix(".compare.json"), report(results[1], f" with {a.compare_config}")))
+        for path, r in out:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(r, indent=2))
+            log(f"saved → {path}")
+    if failed:
+        print(f"Not included, because they could not be read: {', '.join(failed)}", file=sys.stderr)
     return 0

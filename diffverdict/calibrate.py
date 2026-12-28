@@ -24,6 +24,8 @@ from typing import Any
 from . import jit
 from .backtest import _auc
 
+MIN_TEST = 10          # troubled changes in the test part
+MIN_GAIN = 0.01        # AUC; less is noise at these sample sizes
 POSITIVE, NEGATIVE = {"troubled"}, {"clean", "needed_review"}
 
 
@@ -74,15 +76,31 @@ def fit(xs: list[list[float]], ys: list[int], l2: float = 1.0, iters: int = 50) 
     w = [0.0] * (d + 1)
     prior = sum(ys) / n
     w[d] = math.log(max(prior, 1e-6) / max(1 - prior, 1e-6))
+
+    def loss(w: list[float]) -> float:
+        total = 0.5 * l2 * sum(v * v for v in w[:d])
+        for row, y in zip(z, ys):
+            e = sum(wi * zi for wi, zi in zip(w, row))
+            total += max(e, 0) + math.log1p(math.exp(-abs(e))) - y * e
+        return total
+
+    current = loss(w)
     for _ in range(iters):
         p = [1 / (1 + math.exp(-max(-50, min(50, sum(wi * zi for wi, zi in zip(w, row)))))) for row in z]
         g = [sum((p[i] - ys[i]) * z[i][j] for i in range(n)) + (l2 * w[j] if j < d else 0.0) for j in range(d + 1)]
         h = [[sum(p[i] * (1 - p[i]) * z[i][j] * z[i][k] for i in range(n)) + (l2 if j == k and j < d else 0.0)
               for k in range(d + 1)] for j in range(d + 1)]
         step = _solve(h, g)
-        w = [wi - si for wi, si in zip(w, step)]
-        if max(abs(s) for s in step) < 1e-7:
+        # A full Newton step can overshoot when the classes are nearly separable, and then runs away (3 of 18
+        # repositories ended at a bias of -7000 and an AUC of 0.5). Halve it until the fit gets better.
+        size = 1.0
+        while size > 1e-4 and loss([wi - size * si for wi, si in zip(w, step)]) > current:
+            size /= 2
+        w = [wi - size * si for wi, si in zip(w, step)]
+        better = loss(w)
+        if current - better < 1e-9:
             break
+        current = better
     raw = [w[j] / sd[j] if sd[j] else 0.0 for j in range(d)]
     bias = w[d] - sum(raw[j] * mu[j] for j in range(d))
     return raw, bias
@@ -121,6 +139,16 @@ def size_auc(rows: list[dict[str, Any]]) -> float | None:
                 [-(r.get("additions") or 0) for r in rows if not r["_y"]])
 
 
+def advice(test: list[dict[str, Any]], fitted: float | None, shipped: float | None) -> str:
+    """Why not to use the fitted model, or "" when it did better on changes it had not seen."""
+    troubled = sum(r["_y"] for r in test)
+    if fitted is None or shipped is None or troubled < MIN_TEST:
+        return f"only {troubled} troubled changes to test on (need {MIN_TEST}+), too few to tell whether the fit helps"
+    if fitted < shipped + MIN_GAIN:
+        return f"it ranks unseen changes no better than the model that ships (AUC {fitted} against {shipped})"
+    return ""
+
+
 def _sd(x: list[list[float]], j: int) -> float:
     mu = sum(r[j] for r in x) / len(x)
     return math.sqrt(sum((r[j] - mu) ** 2 for r in x) / len(x))
@@ -148,15 +176,19 @@ def run(a) -> int:
                      "lines_added_baseline": size_auc(test)},
         "coefficients": coef,
     }
+    res["keep_defaults"] = keep = advice(test, res["test_auc"]["fitted"], res["test_auc"]["current_defaults"])
     if a.format == "json":
         print(json.dumps(res, indent=2))
     else:
         print(f"Evaluation: {how}")
         print(f"  train {res['train']}   test {res['test']}")
         print("  out-of-sample AUC: " + "  ".join(f"{k}={v}" for k, v in res["test_auc"].items()))
-        print("\nPaste into diffverdict.toml to use the fitted model:\n\n[jit]")
-        for k, v in coef.items():
-            print(f"{k} = {v}")
+        if keep:
+            print(f"\nKeep the model that ships: {keep}.\nThe fitted coefficients are in --format json.")
+        else:
+            print("\nPaste into diffverdict.toml to use the fitted model:\n\n[jit]")
+            for k, v in coef.items():
+                print(f"{k} = {v}")
         print("\nStandardised effect (weight × feature SD), largest first:")
         x = matrix(train, means)
         for j, k in sorted(enumerate(jit.FEATURES), key=lambda t: -abs(w[t[0]]) * _sd(x, t[0])):

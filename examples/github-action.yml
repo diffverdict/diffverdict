@@ -4,7 +4,9 @@
 # summary and fails the check on FAIL. Make the `diffverdict` check required in
 # Settings -> Rules (or Branch protection) so a FAIL actually blocks the merge.
 name: diffverdict
-on: pull_request          # NOT pull_request_target: that runs fork code with a write token
+on:
+  pull_request:   # NOT pull_request_target: that runs fork code with a write token
+    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
 
 permissions:
   contents: read
@@ -19,7 +21,7 @@ jobs:
         with:
           fetch-depth: 0    # DiffVerdict diffs base...head, so it needs the history
 
-      # From its own repository (v7 follows the latest 7.x release; pin v7.7.0 or a commit to freeze it):
+      # From its own repository (v7 follows the latest 7.x release; pin v7.8.0 or a commit to freeze it):
       - uses: diffverdict/action@v7
       # Or vendored inside this repository:
       # - uses: ./tools/diffverdict

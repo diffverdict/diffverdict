@@ -8,14 +8,16 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import stat
 import sys
+import threading
 from dataclasses import dataclass, field
 
 from . import gitutil
 from .diff_parser import parse_diff
 
 # a change that isn't committed yet has no PR title or description; don't count that against it
-DRAFT_RULES = ("DOC-NO-TITLE", "DOC-NO-DESC", "DOC-SHORT-DESC", "DOC-NO-WHY", "RISK-NO-CONTEXT")
+DRAFT_RULES = ("DOC-NO-TITLE", "DOC-NO-DESC", "DOC-SHORT-DESC", "DOC-NO-WHY")
 
 
 class EmptyInput(Exception):
@@ -54,10 +56,7 @@ def from_args(a: argparse.Namespace) -> Scope:
     if a.staged:
         return _staged(repo)
     if a.pre_push:
-        rng = pre_push_range(repo)
-        scope = _range(rng, repo)
-        scope.kind, scope.label = "push", f"commits being pushed ({rng})"
-        return scope
+        return _push(repo)
     if a.git:
         return _range(a.git, repo)
     if a.uncommitted:
@@ -72,9 +71,80 @@ def from_args(a: argparse.Namespace) -> Scope:
             raise gitutil.GitError(f"{os.path.abspath(repo)} is not in a git repository; run this in one, or "
                                    "give a diff with --diff FILE")
         return _worktree(repo, None)
-    raw = getattr(sys.stdin, "buffer", None)
-    text = raw.read().decode("utf-8", "replace") if raw else (sys.stdin.read() if sys.stdin else "")
+    text = _stdin_text() if a.diff else _piped_text(repo)
+    if text is None:
+        scope = _worktree(repo, None)
+        scope.notes.insert(0, "standard input is open but sent no diff, so this is the review of the working tree; "
+                              "`--diff -` waits for one")
+        return scope
     return _given(Scope("stdin", "diff on standard input", text), a.allow_empty)
+
+
+# -- standard input ---------------------------------------------------------------------------
+FIRST_BYTE = 1.0          # seconds an open but silent input gets before we say something
+GIVE_UP = 30.0            # `gh pr diff | diffverdict review` can take a while to print its first line
+
+
+class _Input:
+    """Reads a file descriptor in the background, so that an input nobody writes to can be given up on.
+    It reads the descriptor itself: a thread blocked in `sys.stdin.read()` makes the interpreter crash at exit."""
+
+    def __init__(self, fd: int):
+        self.fd, self.data = fd, bytearray()
+        self.started, self.ended = threading.Event(), threading.Event()
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self) -> None:
+        try:
+            while chunk := os.read(self.fd, 1 << 16):
+                self.data += chunk
+                self.started.set()
+        except OSError:
+            pass
+        self.ended.set()
+        self.started.set()
+
+    def text(self) -> str:
+        self.ended.wait()
+        return self.data.decode("utf-8", "replace")
+
+
+def _stdin_fd() -> int | None:
+    """The descriptor of standard input when it can stay open without sending anything: a pipe or a socket."""
+    try:
+        fd = sys.stdin.fileno()
+        mode = os.fstat(fd).st_mode
+    except (AttributeError, OSError, ValueError):       # no stdin, or one that a test replaced
+        return None
+    return fd if stat.S_ISFIFO(mode) or stat.S_ISSOCK(mode) else None
+
+
+def _stdin_text() -> str:
+    raw = getattr(sys.stdin, "buffer", None)
+    return raw.read().decode("utf-8", "replace") if raw else (sys.stdin.read() if sys.stdin else "")
+
+
+def _piped_text(repo: str) -> str | None:
+    """The diff piped to a bare `diffverdict review`; None to review the working tree instead.
+
+    A coding agent's shell often leaves standard input open with nobody writing to it, and reading that waits
+    forever. A shell pipeline is always a pipe, so a silent socket is never a slow `git diff |`. A silent pipe
+    may be one, and reviewing something else than the diff that is on its way would be worse than waiting: say
+    what we wait for, and stop with an error if nothing comes.
+    """
+    fd = _stdin_fd()
+    if fd is None:
+        return _stdin_text()
+    source = _Input(fd)
+    if not source.started.wait(FIRST_BYTE):
+        if stat.S_ISSOCK(os.fstat(fd).st_mode) and gitutil.is_repo(repo):
+            return None
+        print("diffverdict: waiting for a diff on standard input. To review your working tree instead, run "
+              "`diffverdict review --worktree`.", file=sys.stderr, flush=True)
+        if not source.started.wait(GIVE_UP):
+            raise EmptyInput(f"nothing was reviewed: standard input is open but sent nothing for {GIVE_UP:.0f} "
+                             "seconds; --worktree reviews your working tree, `--diff -` waits as long as it takes")
+    return source.text()
 
 
 def _given(scope: Scope, allow_empty: bool) -> Scope:
@@ -100,13 +170,14 @@ def _staged(repo: str) -> Scope:
 
 
 def _range(rng: str, repo: str) -> Scope:
-    # not gitutil.diff_range: it refuses branch names with unusual characters, which are fine from a local user
-    diff = gitutil.run_git([*gitutil.DIFF, "-M", "--end-of-options", rng, "--"], repo)
     parts = [p for p in re.split(r"\.{2,3}", rng) if p]
+    wanted, note = _since_branch_point(rng, repo)
+    # not gitutil.diff_range: it refuses branch names with unusual characters, which are fine from a local user
+    diff = gitutil.run_git([*gitutil.DIFF, "-M", "--end-of-options", wanted, "--"], repo)
     head = re.split(r"\.{2,3}", rng)[-1] or "HEAD"            # main...HEAD as well as main..HEAD
     msg = gitutil.run_git(["log", "-1", "--format=%s%n%b", "--end-of-options", head, "--"], repo, check=False)
     title, _, body = msg.partition("\n")
-    scope = Scope("range", rng, diff, title.strip(), body.strip())
+    scope = Scope("range", rng, diff, title.strip(), body.strip(), notes=[note] if note else [])
     if parts:
         scope.base, scope.head = parts[0], parts[-1] if len(parts) > 1 else "HEAD"
     if ".." in rng and parts:
@@ -122,6 +193,24 @@ def _range(rng: str, repo: str) -> Scope:
             scope.notes.append(f"{new} untracked file{'s are' if new > 1 else ' is'} not part of `--git {rng}`; "
                                "--uncommitted reviews new files too")
     return scope
+
+
+def _since_branch_point(rng: str, repo: str) -> tuple[str, str]:
+    """`A..B` as `A...B`, and a note when that makes a difference. `git diff A..B` compares the two tips, so what
+    others merged into A since B branched off shows up as removed by B. A pull request never shows that."""
+    m = re.fullmatch(r"(.*?)\.\.(?!\.)(.*)", rng)
+    if not m:
+        return rng, ""
+    base, head = m.group(1) or "HEAD", m.group(2) or "HEAD"
+    ids = [gitutil.run_git(["rev-parse", "--verify", "--quiet", "--end-of-options", x + "^{commit}"], repo,
+                           check=False).strip() for x in (base, head)]
+    if not all(ids):
+        return rng, ""                      # let git say what is wrong with the name
+    start = gitutil.run_git(["merge-base", *ids], repo, check=False).strip()
+    if not start or start == ids[0]:
+        return rng, ""                      # no common history, or nothing happened on the base since
+    return f"{base}...{head}", (f"compared with {start[:10]}, where {head} branched off, because {base} has commits "
+                                f"that {head} doesn't have")
 
 
 def _uncommitted(repo: str, notes: list[str] | None = None) -> Scope:
@@ -166,6 +255,69 @@ def _worktree(repo: str, base: str | None) -> Scope:
     return scope
 
 
+PUSHED = re.compile(r"(\S+) ([0-9a-f]{40,64}) (\S+) ([0-9a-f]{40,64})")
+
+
+def _pushed_refs() -> list[tuple[str, str, str, str]]:
+    """What git tells a pre-push hook on standard input: (local ref, its commit, remote ref, its commit) for each
+    ref. Empty when a hook manager or a person runs the command without passing that on."""
+    if sys.stdin is None or sys.stdin.isatty():
+        return []
+    fd = _stdin_fd()
+    if fd is None:
+        text = _stdin_text()
+    else:
+        source = _Input(fd)
+        text = source.text() if source.started.wait(FIRST_BYTE) else ""
+    return [m.groups() for line in text.splitlines() if (m := PUSHED.fullmatch(line.strip()))]
+
+
+def _push(repo: str) -> Scope:
+    refs = [] if os.environ.get("PRE_COMMIT_TO_REF") or os.environ.get("PRE_COMMIT_SOURCE") else _pushed_refs()
+    if not refs:
+        rng = pre_push_range(repo)
+        scope = _range(rng, repo)
+        scope.kind, scope.label = "push", f"commits being pushed ({rng})"
+        return scope
+    # a deletion sends no commits, and a tag's commits are reviewed with their branch
+    branches = {sha: (local, remote, old) for local, sha, remote, old in refs
+                if sha.strip("0") and not remote.startswith("refs/tags/")}
+    scopes = [_pushed_branch(repo, sha, *names) for sha, names in branches.items()]
+    if not scopes:
+        return Scope("push", "push of tags or deletions, which send no branch", "")
+    first = scopes[0]
+    if len(scopes) > 1:
+        first.diff = "".join(s.diff if s.diff.endswith("\n") or not s.diff else s.diff + "\n" for s in scopes)
+        first.label = "commits being pushed (" + ", ".join(s.label for s in scopes) + ")"
+        first.notes = [n for s in scopes for n in s.notes] + \
+            ["several branches are reviewed as one change, with the message of the first"]
+    else:
+        first.label = f"commits being pushed ({first.label})"
+    return first
+
+
+def _pushed_branch(repo: str, sha: str, local: str, remote: str, old: str) -> Scope:
+    short = lambda ref: re.sub(r"^refs/(heads|remotes)/", "", ref)     # noqa: E731
+    name = short(local) if local.startswith("refs/") else short(remote)
+    base = os.environ.get("DIFFVERDICT_BASE") or gitutil.default_base(repo)
+    known = bool(old.strip("0")) and gitutil.rev_exists(old, repo)
+    if known and (not base or short(remote) == base.removeprefix("origin/")):
+        base = old                                      # the default branch itself: what the remote has of it
+    elif base and base == short(remote) and not os.environ.get("DIFFVERDICT_BASE"):
+        base = None                                     # the local branch being pushed is no base for itself
+    if base:
+        scope = _range(f"{base}...{sha}", repo)
+        scope.label = f"{base[:10] if base == old else base}...{name}"
+    else:
+        scope = _range(sha, repo)                       # for its message; the diff is replaced below
+        scope.diff = gitutil.run_git([*gitutil.DIFF, "-M", gitutil.empty_tree(repo), sha, "--"], repo)
+        scope.base, scope.head, scope.start, scope.commits = "", sha, "", False
+        scope.label = f"every file of {name}"
+        scope.notes = [f"the remote has no {short(remote)} to compare with, so all files count as new"]
+    scope.kind = "push"
+    return scope
+
+
 def pre_push_range(repo: str) -> str:
     """The commits a push would send: pre-commit's PRE_COMMIT_FROM_REF..TO_REF, else <default base>...HEAD."""
     to_ref = os.environ.get("PRE_COMMIT_TO_REF") or os.environ.get("PRE_COMMIT_SOURCE") or "HEAD"
@@ -186,7 +338,7 @@ def checkout(scope: Scope, rng: str | None, repo: str, cfg: dict):
     if scope.kind in ("worktree", "uncommitted"):
         return related.checkout(repo, scope.start, related.WORKTREE, cfg)
     if rng:
-        return related.from_range(repo, rng, cfg)
+        return related.from_range(repo, _since_branch_point(rng, repo)[0], cfg)
     return related.checkout(repo, scope.start or scope.base, scope.head, cfg)
 
 

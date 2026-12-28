@@ -975,6 +975,92 @@ parallel queries, one for stubs that report success, and a gate that asks for a 
   and SQL): 8 and 3 right, the same as 7.6.0. No good PR was blocked, 7 bad ones passed, and none of these rules fired.
 * The eight new cases were written with the rules in mind. They are regression tests, not evidence.
 
+## v7.8: the tests each language keeps
+
+Tests were recognised by file names that fit a few languages. This version also sees tests inside Rust source files,
+googletest, Catch2, TAEF, `.phpt`, Bats, Tcl, Flutter and Kotlin Multiplatform tests, and no longer reads `#` as a comment where
+it is code. Why, and what counts: [decision 0021](../docs/decisions/0021-tests-each-language-keeps.md).
+
+Replay on 10,377 cached public PRs, against the version before:
+
+| Decision | PRs | Why |
+|---|---:|---|
+| REVIEW → PASS | 109 | the change had tests, or no commented-out code |
+| FAIL → REVIEW | 6 | the same, on risky changes that a person should still see |
+| PASS → REVIEW | 9 | deleted or removed tests that went unseen before |
+| PASS → FAIL, REVIEW → FAIL | 0 | |
+
+* **The gate is looser here on purpose.** `TEST-MISSING` went from 2,111 to 1,889 findings and `QUAL-COMMENTED-CODE` from
+  1,045 to 237. `TEST-REMOVED` rose from 147 to 161 and `TEST-DELETED-FILE` from 37 to 45.
+* The first attempt reported 127 new "tests contain no assertions", nearly all wrong (`Should -Be`, `VERIFY_ARE_EQUAL`, Bats).
+  Those forms are now known; under ten new ones are left.
+* Corpus: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_8_language_tests.json`).
+* **No claim about defects found.** The blind sets are used up, and a change like this can't move them.
+
+## v7.8: claims against the diff
+
+Does the diff hold what the description says ([decision 0022](../docs/decisions/0022-claims-and-the-comment.md))? Run on the
+7,590 cached public PRs that have a description:
+
+| Finding | Hits | Right, after reading each one |
+|---|---:|---|
+| `DOC-CLAIM-TESTS` | 12 | 11; one had a check script that may count as a test |
+| `DOC-CLAIM-DOCS-ONLY`, `DOC-CLAIM-CHANGELOG` | 0 | tested on written examples only |
+| `DOC-UNMENTIONED`, CI change | 28 | 24; in four the text implies it ("move to .NET 10") |
+| `DOC-UNMENTIONED`, migration | 11 | 11 |
+| `DOC-UNMENTIONED`, new dependency | 15 | 14 |
+
+* **60 of 66 (91%).** One person's reading, on the PRs the patterns were narrowed on, so not a blind number.
+* The first version of the docs-only pattern had 19 hits and about two were right. It now fires only on a sentence about the
+  change itself.
+* No verdict changes: the claims are low, the rest is info.
+
+## v7.8: eight repositories nobody had read
+
+The panel, its size and the pass mark were written down before the run
+([decision 0023](../docs/decisions/0023-backtest-labels-and-fresh-panels.md)). 7,069 mainline commits, 387 of them fixed or
+reverted within 60 days (`backtest/git-panel-2026_12.json`). AUC: how often a troubled change ranks above a clean one; 0.5 is chance.
+
+| Repository | Commits | Troubled | Signed by an agent | Defect risk (AUC) | Size alone (AUC) |
+|---|---:|---:|---:|---:|---:|
+| zed (Rust) | 999 | 102 | 41 | **0.793** | 0.774 |
+| efcore (C#) | 967 | 20 | 163 | **0.866** | 0.834 |
+| matomo (PHP) | 997 | 31 | 28 | 0.798 | **0.827** |
+| ktor (Kotlin) | 889 | 40 | 24 | **0.810** | 0.792 |
+| traefik (Go) | 219 | 3 | 3 | too few | too few |
+| astro (TypeScript) | 1,000 | 69 | 14 | **0.804** | 0.707 |
+| prefect (Python) | 998 | 35 | 486 | **0.871** | 0.802 |
+| duckdb (C++) | 1,000 | 87 | 3 | **0.802** | 0.769 |
+| **All** | **7,069** | **387** | **762** | **0.819** (0.799 to 0.838) | **0.768** (0.743 to 0.790) |
+
+* **The mark was met: 6 of 8.** The estimate beats size where it could be measured, except on matomo. Per repository most
+  of the differences are smaller than their intervals; over all commits together the intervals don't overlap.
+* **Changes sent to review went wrong five times as often as passed ones:** 15.2% against 2.8%. Part of that is size: among
+  changes of similar size it is 2.4 times.
+* **A FAIL says little about later bugs.** 98 merged commits (1.4%) would have been stopped, and 8 of them went wrong.
+  Nearly all come from security rules, most often `SEC-XSS` and the secret rules, on code that maintainers
+  accepted. We have not read them one by one; expect many false alarms. That is the next thing to improve.
+* Commits signed by agents went wrong less often here (3.1% against 5.8%). Prefect alone holds two thirds of them, so this
+  says more about Prefect than about agents.
+* The panel ran twice. A code review found that some reverts were linked to the wrong commit, so it was repeated with the
+  fix; three labels changed and no conclusion did. The table shows the second run.
+* Labels are links from `git blame`, not confirmed bugs. These eight are tuning repositories from now on.
+
+## Tried and dropped: "read these files first"
+
+For a change of 6 or more code files, could the report name the files to read first? The test was written down before it
+ran: for commits that a later fix came back to, what share of the files that needed fixing is among the first three? The
+points were tuned on three used-up repositories and frozen, then run once on the panel above (174 such commits).
+
+| Order | Share found in the first 3 files |
+|---|---:|
+| Ours: size, deciding findings, no matching test | 0.553 |
+| Most added lines first | 0.549 |
+| Alphabetical | 0.221 |
+
+The difference is 0.004, with a 95% interval from -0.024 to 0.032. Sorting by size does as well, and every review tool shows size already, so we
+did not build it. In the tuning, sensitive areas, schema changes and other medium findings made the order worse.
+
 ## Conclusions
 
 1. **The decision architecture generalises well.** Gates, risk-adjusted thresholds and context
