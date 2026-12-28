@@ -1,8 +1,9 @@
 # DiffVerdict Cloud
 
 DiffVerdict Cloud is the hosted service at [diffverdict.com](https://diffverdict.com), built on the
-open-source engine in this repository. It is opening soon: sign-up will be at diffverdict.com. The engine, CLI and every CI integration stay free and work
-without it; Cloud adds what a team needs once several repositories share one gate:
+open-source engine in this repository. It is open:
+[create a free account](https://diffverdict.com/app#/signup) to get an API key. The engine, CLI and every
+CI integration stay free and work without it; Cloud adds what a team needs once several repositories share one gate:
 
 * **Central policy per project** that a pull request can't loosen (a PR can't edit its own
   `diffverdict.toml` to pass), with waivers that expire.
@@ -11,6 +12,8 @@ without it; Cloud adds what a team needs once several repositories share one gat
 * **Notifications**: signed webhooks and Slack alerts on FAIL or REVIEW.
 * **Badges, share links, an audit log, SSO (OpenID Connect) and TOTP MFA**, and an authenticated
   MCP endpoint for coding agents.
+
+Slack alerts, the audit log and SSO aren't part of the free plan.
 
 ## Connecting a CI integration
 
