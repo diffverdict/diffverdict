@@ -24,6 +24,7 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0023](0023-backtest-labels-and-fresh-panels.md) | Backtests give every commit 60 days to go wrong; fresh repositories are named before they are read | Accepted |
 | [0024](0024-coverage-of-changed-lines.md) | The user's coverage report shows which changed lines no test ran; it never loosens the gate | Accepted |
 | [0025](0025-rules-written-as-paths.md) | "If this changes, that must too", and the paths a task may touch | Accepted |
+| [0026](0026-what-may-block.md) | Minified files, test keys and values that are no credentials don't block | Accepted |
 
 ## Writing a new record
 

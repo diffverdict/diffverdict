@@ -3,6 +3,18 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.8.1 (2026-12-28)
+
+**Fewer good changes are blocked.** A backtest on eight projects showed that nearly all of the 98 merged commits it would have
+stopped were false alarms. 15 are left. The gate is looser here on purpose; decision 0026 lists what no longer blocks.
+
+- **Minified and installed files** (`*.min.js`, `node_modules/`) no longer block on a code pattern. Secrets in them still do.
+- **Private keys:** an empty key is not reported, and one in test code or a Markdown page asks for a review. Any other key blocks.
+- **Not credentials:** `PLACEHOLDER...` values, `$DB_PASSWORD`, `urn:k8s:secret:...`, translated messages, and package names in lock
+  files. `app:app@localhost` is a medium finding.
+- **SQL:** `$name` inside a C#, Java, Go or Python string is a bound parameter, and an index name in a schema statement asks for a review.
+- **Comments people write too,** such as "feel free to adjust", ask for a review instead of blocking.
+
 ## 7.8.0 (2026-12-28)
 
 Shows which changed lines no test ran, checks what a description claims, keeps a coding agent inside the paths you allow, and

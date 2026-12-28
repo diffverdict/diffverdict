@@ -1,0 +1,1509 @@
+{
+ "name": "December 2026 panel, 7.8.0 against 7.8.1",
+ "description": "Same commits and labels as git-panel-2026_12.json. The rules were changed after reading these commits, so this is not a blind score.",
+ "summary": {
+  "v7.8.0": {
+   "pass": {
+    "commits": 5504,
+    "troubled": 156
+   },
+   "review": {
+    "commits": 1467,
+    "troubled": 223
+   },
+   "fail": {
+    "commits": 98,
+    "troubled": 8
+   }
+  },
+  "v7.8.1": {
+   "pass": {
+    "commits": 5555,
+    "troubled": 158
+   },
+   "review": {
+    "commits": 1499,
+    "troubled": 225
+   },
+   "fail": {
+    "commits": 15,
+    "troubled": 4
+   }
+  }
+ },
+ "changed": [
+  {
+   "repo": "PrefectHQ/prefect",
+   "sha": "0fa6018adcfb",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "RISK-CI",
+    "SEC-GHA-UNPINNED",
+    "SEC-SECRET-URL"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Third-party action pinned to a mutable tag, not a commit SHA (supply-chain risk)"
+   ]
+  },
+  {
+   "repo": "PrefectHQ/prefect",
+   "sha": "11523b0719fd",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-URL"
+   ],
+   "after_reasons": [
+    "Score 95.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "PrefectHQ/prefect",
+   "sha": "890920548af8",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SIZE",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "PrefectHQ/prefect",
+   "sha": "bc27a94a8e2e",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-SIZE",
+    "SEC-SECRET-URL"
+   ],
+   "after_reasons": [
+    "Score 91.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "PrefectHQ/prefect",
+   "sha": "d2fdedc668b0",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-LONG-FUNC",
+    "RISK-MIGRATION",
+    "SEC-SQLI"
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Dynamic index/table name in a schema statement: make sure it is a fixed name"
+   ]
+  },
+  {
+   "repo": "PrefectHQ/prefect",
+   "sha": "e8d311f1f3f3",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "AI-CHAT-LEAK",
+    "QUAL-BROAD-EXCEPT",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "QUAL-NESTING",
+    "RISK-INFRA",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-URL"
+   ],
+   "after_reasons": [
+    "[REVIEW] 5 'high' finding(s) need a human: Markdown code fence in a source file; possibly pasted from a chat.; Very large change (4124 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Score 78.5 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "PrefectHQ/prefect",
+   "sha": "ef3967a78cfe",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-LONG-FUNC",
+    "RISK-MIGRATION",
+    "SEC-SQLI"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Dynamic index/table name in a schema statement: make sure it is a fixed name"
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "2e2de7e4c41b",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-CI",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 97.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "44bbd0d1f2ed",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SQLI"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Dynamic table/column name in a parameterised query: make sure it comes from an allow-list"
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "4d668e0d2202",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "SEC-SECRET-GENERIC",
+    "TEST-MISSING"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 48 lines of production code added with no test changes."
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "5d732962e145",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "960bdb9b5cb5",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "a9895a5877df",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-CI",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "de90d83c43df",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-CI",
+    "SEC-SECRET-GENERIC",
+    "TEST-MISSING"
+   ],
+   "after_reasons": [
+    "Score 95.0 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "f9bb9efc2992",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SQLI"
+   ],
+   "after_reasons": [
+    "Score 99.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "dotnet/efcore",
+   "sha": "fa0435d4ed83",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 99.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "duckdb/duckdb",
+   "sha": "4e695a9b79ae",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SIZE",
+    "SEC-SECRET-ASSIGN",
+    "TEST-MISSING"
+   ],
+   "after_reasons": [
+    "Score 96.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "174d4dc07283",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SCATTER",
+    "RISK-SENSITIVE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "2dee5a25519b",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 92.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "2f40069ba033",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-PATH-TRAVERSAL",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 43% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "3182c38bd920",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_rules": [
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 97.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "31c029085830",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-IN-LOG",
+    "TEST-NO-ASSERT"
+   ],
+   "after_reasons": [
+    "Score 96.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "380d5b15de8c",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 91.9 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "3923030dc9b6",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 88.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "3eff2f6de3b3",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 96.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "464711974c6a",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "AI-CHAT-LEAK",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "TEST-NO-ASSERT"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2048 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Defect-risk estimate 75% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "4c5aa6e4c79c",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SPREAD",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS",
+    "TEST-MISSING"
+   ],
+   "after_reasons": [
+    "Score 89.9 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "55d714b92c0f",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "RISK-SCATTER",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 91.5 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "580ee972a086",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 92.5 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "5e3bb6d981cf",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 36% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "6596ac3df6c6",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SENSITIVE",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "[REVIEW] 6 'high' finding(s) need a human: Hard-coded credential-like value; Modifies a sensitive area: authentication / authorization.; Very large change (11312 lines). Large PRs hide defects; split ",
+    "[REVIEW] Pillar(s) below floor 60: risk=52",
+    "[REVIEW] Score 79.2 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "65d94b1cf2f6",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1435 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Defect-risk estimate 38% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "695f6941a360",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "6fd8060b978d",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 26% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "7109b8d2a61c",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 90.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "72cccf50d35d",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SCATTER",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 96.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "7511c50970f6",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 92.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "78bac3fd3cfe",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-COMPLEXITY",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-SIZE",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 45% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "7d63ed6052b8",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SENSITIVE",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization.",
+    "[REVIEW] Defect-risk estimate 33% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "8627fb97d38b",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 91.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "8a1802883918",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS",
+    "TEST-NO-ASSERT"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (4668 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Score 75.1 is below the pass threshold 80 for medium-risk changes.",
+    "[REVIEW] Defect-risk estimate 81% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "8b2769959fd8",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SENSITIVE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "8ebe4eedb2ad",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 90.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "938edae3fe64",
+   "label": "troubled",
+   "before": "review",
+   "after": "pass",
+   "before_rules": [
+    "SEC-EVAL",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 89.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "9df012ad68dd",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-DELETIONS",
+    "SEC-RANDOM",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 89.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "a370601c2219",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 94.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "b2d6a6571155",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 95.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "b2fcdb7bd9aa",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "RISK-SCATTER",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 50% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "b5548c10f5eb",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 94.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "b566fa676508",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "QUAL-NESTING",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1484 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Defect-risk estimate 38% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "bf93d29a11bf",
+   "label": "troubled",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-GENERIC",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 28% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "c27a0273862f",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 95.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "c28bc6b9591b",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 30% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "c5173e3c8368",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SENSITIVE",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "c9933607dc48",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 36% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "d003f591a208",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 95.1 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "d2aa4ff94f28",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 89.0 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "e0af2bcea11a",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 94.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "e16d1f56c8d4",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 87.5 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "e2dc0f3a51c1",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 96.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "e40cd87eafdc",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-DUPLICATION",
+    "RISK-SIZE",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 27% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "e736d33611e3",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 27% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "ecb90879903f",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 89.4 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "edea5407fb4e",
+   "label": "troubled",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1038 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Defect-risk estimate 51% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "f0d2dfedf4b0",
+   "label": "troubled",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SIZE",
+    "SEC-SECRET-IN-LOG",
+    "SEC-XSS"
+   ],
+   "after_reasons": [
+    "Score 92.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "f722ee698ae0",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "RISK-SCATTER",
+    "RISK-SENSITIVE",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "[REVIEW] 3 'high' finding(s) need a human: Hard-coded credential-like value; Modifies a sensitive area: authentication / authorization.; Very large change (8851 lines). Large PRs hide defects; split i",
+    "[REVIEW] Pillar(s) below floor 60: risk=46",
+    "[REVIEW] Score 79.7 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "matomo-org/matomo",
+   "sha": "fe1b193f75fb",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-RANDOM",
+    "SEC-SECRET-IN-LOG"
+   ],
+   "after_reasons": [
+    "Score 87.4 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "550d96ea6702",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "AI-CHAT-LEAK",
+    "DOC-NO-DESC",
+    "QUAL-COMPLEXITY",
+    "QUAL-LONG-FUNC",
+    "RISK-API-BREAK",
+    "RISK-SCATTER",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1868 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Pillar(s) below floor 60: risk=55",
+    "[REVIEW] Score 80.3 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "6df82676aaf8",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-BROAD-EXCEPT",
+    "QUAL-COMPLEXITY",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-API-BREAK",
+    "RISK-CONTROL-REMOVED",
+    "RISK-INFRA",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-CRYPTO-HARDCODED-KEY",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1829 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Pillar(s) below floor 60: risk=45",
+    "[REVIEW] Score 82.7 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "6fc09bbb36e0",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "QUAL-NESTING",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1976 lines). Large PRs hide defects; split it."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "8392503df776",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-COMPLEXITY",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "QUAL-NESTING",
+    "RISK-API-BREAK",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Private key material committed (in test code): make sure it opens nothing real; Very large change (1634 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Pillar(s) below floor 60: quality=41",
+    "[REVIEW] Score 73.8 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "9bd5c617820f",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "QUAL-COMPLEXITY",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "QUAL-NESTING",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Private key material committed (in test code): make sure it opens nothing real; Very large change (3121 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Pillar(s) below floor 60: quality=42",
+    "[REVIEW] Score 73.7 is below the pass threshold 80 for medium-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "b39ee8ede5b6",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-API-BREAK",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 6 'high' finding(s) need a human: Private key material committed (in test code): make sure it opens nothing real; Very large change (1205 lines). Large PRs hide defects; split it.",
+    "[REVIEW] Pillar(s) below floor 60: security=57",
+    "[REVIEW] Score 74.0 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "b5e7a48bcdff",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-API-BREAK",
+    "RISK-CONTROL-REMOVED",
+    "RISK-SCATTER",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Private key material committed (in test code): make sure it opens nothing real",
+    "[REVIEW] Score 77.0 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "c20802b07ea8",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "RISK-CI",
+    "RISK-INFRA",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 7 'high' finding(s) need a human: Hard-coded credential-like value; Private key material committed (in documentation): make sure it opens nothing real; Very large change (2766 lines). Large P",
+    "[REVIEW] Pillar(s) below floor 60: security=32, risk=48",
+    "[REVIEW] Score 68.8 is below the pass threshold 88 for high-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "d28d719276f2",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "RISK-CI",
+    "RISK-SPREAD",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Private key material committed (in test code): make sure it opens nothing real"
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "d48621ce0b6f",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-API-BREAK",
+    "RISK-CI",
+    "RISK-SENSITIVE",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 3 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization.; Private key material committed (in test code): make sure it opens nothing real; Very large change",
+    "[REVIEW] Pillar(s) below floor 60: risk=33",
+    "[REVIEW] Score 72.6 is below the pass threshold 101 for critical-risk changes."
+   ]
+  },
+  {
+   "repo": "traefik/traefik",
+   "sha": "ee3b69d18403",
+   "label": "troubled",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "QUAL-COMPLEXITY",
+    "QUAL-DUPLICATION",
+    "QUAL-LONG-FUNC",
+    "RISK-API-BREAK",
+    "RISK-CI",
+    "RISK-SENSITIVE",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-GENERIC",
+    "SEC-SECRET-PRIVKEY"
+   ],
+   "after_reasons": [
+    "[REVIEW] 3 'high' finding(s) need a human: Hard-coded credential-like value; Modifies a sensitive area: authentication / authorization.; Very large change (1626 lines). Large PRs hide defects; split i",
+    "[REVIEW] Pillar(s) below floor 60: risk=30",
+    "[REVIEW] Score 73.4 is below the pass threshold 101 for critical-risk changes."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "1aa7ae511866",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "40896acb7449",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-GENERIC"
+   ],
+   "after_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "40dd7252f247",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "52e6c34790cc",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-DELETIONS",
+    "RISK-SPREAD",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 95.0 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "5c20957ff128",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 99.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "7a6e7f717414",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 99.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "7c541a70c5c3",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-ASSIGN",
+    "TEST-NO-ASSERT"
+   ],
+   "after_reasons": [
+    "Score 97.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "7cadf1055a61",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SPREAD",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 97.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "8a3106e56abb",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "RISK-DELETIONS",
+    "RISK-SIZE",
+    "RISK-SPREAD",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 93.6 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "a5f7230d1caf",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_rules": [
+    "DOC-NO-DESC",
+    "RISK-CONTROL-REMOVED",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 2 security-control line(s) removed (authorization, validation, path confinement, escaping or limits) with no replacement in this PR."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "ae146d34b448",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "withastro/astro",
+   "sha": "b0535ca0a988",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_rules": [
+    "RISK-SPREAD",
+    "SEC-SECRET-ASSIGN"
+   ],
+   "after_reasons": [
+    "Score 96.6 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  }
+ ]
+}

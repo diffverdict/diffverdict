@@ -61,7 +61,8 @@ CLI_SOURCE = re.compile(r"\bsys\.argv\b(\[\d+\])?|\binput\(")
 KNOWN_EXAMPLE_SECRETS = {"AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
                          "ASIAIOSFODNN7EXAMPLE"}
 PLACEHOLDER_VALUE = re.compile(r"(?i)^(\$\{.*\}|\{\{.*\}\}|<.*>|x+|\*+|changeme|example\w*|dummy\w*|"
-                               r"test\w*|fake\w*|placeholder|your[-_].*|redacted|none|null|\.\.\.|pass(word)?|secret|pwd|user)$")
+                               r"test\w*|fake\w*|placeholder|your[-_].*|redacted|none|null|\.\.\.|pass(word)?|secret|pwd|user|"
+                               r"(?-i:PLACEHOLDER.*|your[A-Z][A-Za-z]*)|\w+[-_]your[-_](?:api[-_])?(?:key|token|secret|password)(?:[-_]here)?)$")
 # variable names that hold a *reference* to a secret, not the secret itself
 REFERENCE_NAME = re.compile(r"(?i)(_|^)(name|id|arn|path|file|url|uri|field|label|env|var|header|prefix|"
                             r"length|len|type|key_id|hint|placeholder|regex|pattern|endpoint|expiry|expires|ttl|count|limit)$")
@@ -149,6 +150,17 @@ DEMO_VALUE = re.compile(r"(?i)pass(word|wd|w0rd)|p@ss|secret|changeme|change_me|
 # (IMDSv2), `secret_string = "arn:aws:secretsmanager:..."`, a KMS alias, a GCP/Azure resource path
 NOT_A_CREDENTIAL = re.compile(r"(?i)^(required|optional|enabled|disabled|true|false|none|auto|default)$|"
                               r"^(arn:aws[\w-]*:|alias/|projects/|/subscriptions/|organizations/)")
+
+# v7.8.1: more values that point at a secret: `$DB_PASSWORD` in a script, Traefik's `urn:k8s:secret:name:key`
+SECRET_REFERENCE = re.compile(r"^(?:\$[A-Z][A-Z0-9]*_[A-Z0-9_]+|urn:k8s:secret:[\w.:/-]+|(?:import\.meta|process\.env)\.\w+)$")
+LOCAL_HOST = re.compile(r"@(?:localhost|127\.0\.0\.1|[a-z][a-z0-9_-]*)(?![\w.-])", re.I)
+# a key such as TokenAuth in lang/de.json holds a label
+TRANSLATION = re.compile(r"(?i)(?:^|/)(?:lang|langs|locales?|i18n|l10n|translations?)/(?:.*/)?[\w.@-]+\.(?:json|ya?ml|php|js|ts)$")
+# languages where `"$name"` is plain text: in SQL it is a bound parameter ($name in SQLite and DuckDB)
+NO_DOLLAR_INTERP = {"csharp", "java", "go", "c", "cpp", "rust", "python"}
+TABLE_POS = re.compile(r"(?i)\b(?:from|into|update|join|table|order\s+by|group\s+by)\s+[\[\"`]?$")
+# an index or table name in a schema statement can't be bound, whatever the driver
+DDL_NAME = re.compile(r"(?i)\b(?:reindex|drop|create|alter)\b[^{}'\"]*\b(?:index|table|view|schema|concurrently|exists)\s+\"?$")
 
 RULES: list[Rule] = [
     # ---- secrets (raw text) ----------------------------------------------------------------
@@ -384,6 +396,8 @@ class SecurityPillar(Pillar):
             prose = ctx.is_docs(f.path) and not (ctx.is_code(f.path) or lang == "sql")
             raw = [l.text for l in f.added]
             masked = ctx.changed_code(f)
+            bundle = ctx.is_bundle(f.path)
+            before = len(findings)
             file_tainted = any(TAINT_SOURCE.search(t) for t in masked)
             for idx, line in enumerate(f.added):
                 was_moved = ctx.is_moved(line.text, moved)
@@ -399,12 +413,14 @@ class SecurityPillar(Pillar):
                     fd = self._contextualise(rule, m, text, f, idx, masked, is_test, file_tainted, allow)
                     if fd:
                         findings.append(fd)
-                sqli = None if was_moved or prose else self._sql_injection(masked, idx, is_test, file_tainted)
+                sqli = None if was_moved or prose else self._sql_injection(masked, idx, is_test, lang)
                 if sqli:
                     sev, blocking, msg = sqli
                     findings.append(self.finding("SEC-SQLI", sev, msg, file=f.path, line=line.number,
                                                  blocking=blocking, evidence=masked[idx].strip()[:160],
                                                  suggestion="Use parameterised queries / bound parameters."))
+            if bundle:
+                _soften_bundle(findings[before:])
             findings.extend(self._file_level(f, raw, masked, findings))
         # dependency changes in manifests and lockfiles (deps.py): install scripts, non-registry sources,
         # dependency confusion, typosquats, and, opt-in, OSV advisories for every added name@version
@@ -427,14 +443,20 @@ class SecurityPillar(Pillar):
                 # v7.5: an unquoted HCL value is an expression (var.x, local.y, each.value, optional(string));
                 # only a shell-style line (a user_data script in a heredoc) is a literal
                 return None
+            if rule.id == "SEC-SECRET-ASSIGN" and (ctx.is_lockfile(f.path) or _names_a_secret(text, value)):
+                return None         # v7.8.1: `secretlint: 10.2.2(...)`, `secret_name: ...`, `token_auth: piwik.token_auth`
+            if rule.id == "SEC-SECRET-PRIVKEY" and not _has_key_body(text[m.end():], _lines_below(f, idx)):
+                return None         # v7.8.1: a header with nothing between it and the END line
             if m.group(0) in allow or value in allow or any(a in text for a in allow):
                 return None if is_test else self.finding(
                     rule.id, Severity.LOW, "Documented example credential (not a live secret).",
                     file=f.path, line=line.number, evidence=_redact(text),
                     suggestion="Nothing to rotate; an empty value or an environment variable would be clearer.")
             if rule.id in {"SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN", "SEC-SECRET-URL", "SEC-CRYPTO-HARDCODED-KEY"}:
-                if PLACEHOLDER_VALUE.match(value) or "${" in value or "{{" in value:
+                if PLACEHOLDER_VALUE.match(value) or "${" in value or "{{" in value or SECRET_REFERENCE.match(value):
                     return None
+                if rule.id == "SEC-SECRET-GENERIC" and sum(not c.isascii() for c in value) * 3 > len(value):
+                    return None     # v7.8.1: a translated message ("PasswordChanged": "密码已更改"), written without spaces
                 if PASSWORD_HASH.match(value):
                     # v6.1: a bcrypt/argon2/scrypt/crypt hash (e.g. a dummy hash for constant-time login)
                     # is not a usable credential
@@ -448,6 +470,10 @@ class SecurityPillar(Pillar):
                                                             and re.fullmatch(r"[\d_.,]+", value))):
                     # v7.5: client_secret = "client_secret", http_tokens = "required", an ARN, max_tokens
                     return None
+                if rule.id == "SEC-SECRET-URL" and not is_test and _local_default(m, text):
+                    return self.finding(rule.id, Severity.MEDIUM, "Development login in a connection URL (the password "
+                                        "repeats the user name)", file=f.path, line=line.number, evidence=_redact(text),
+                                        suggestion="Fine for a local database; never use it for one others can reach.")
                 ent = ctx.shannon_entropy(value)
                 if is_test:
                     return None if ent < 4.0 else self.finding(
@@ -474,8 +500,15 @@ class SecurityPillar(Pillar):
                 if lang in IAC_LANGS and ctx.is_example(f.path) and blocking:
                     sev, blocking = Severity.MEDIUM, False
                     msg += " (in an example configuration)"
-            elif is_test and rule.id != "SEC-SECRET-PRIVKEY":
-                sev, blocking = Severity.HIGH, False  # real-looking token in tests: still rotate it
+                if rule.id == "SEC-SECRET-GENERIC" and blocking and TRANSLATION.search(f.path) \
+                        and not re.search(r"\d", value):
+                    sev, blocking = Severity.MEDIUM, False
+                    msg = "Credential-like value in a translation file"
+            elif is_test or rule.id == "SEC-SECRET-PRIVKEY" and lang == "markdown":
+                # real-looking token in tests: still rotate it. v7.8.1: private keys too, most are made for the test
+                sev, blocking = Severity.HIGH, False
+                if rule.id == "SEC-SECRET-PRIVKEY":
+                    msg += f" ({'in test code' if is_test else 'in documentation'}): make sure it opens nothing real"
             return self.finding(rule.id, sev, msg, file=f.path, line=line.number, blocking=blocking,
                                 evidence=_redact(text), suggestion=rule.suggestion)
 
@@ -564,9 +597,14 @@ class SecurityPillar(Pillar):
                             evidence=text.strip()[:160], suggestion=rule.suggestion)
 
     # -- v4: language-agnostic SQL injection ------------------------------------------------
-    def _sql_injection(self, masked: list[str], idx: int, is_test: bool, file_tainted: bool):
+    def _sql_injection(self, masked: list[str], idx: int, is_test: bool, lang: str = ""):
         """A SQL statement (or ORM raw-SQL call) whose string is assembled from non-literal parts."""
         t = BOUND_TEMPLATE.sub(lambda m: m.group(0) if RAW_IN_TEMPLATE.search(m.group(0)) else "``", masked[idx])
+        cs_name = False
+        if lang in NO_DOLLAR_INTERP:        # v7.8.1: `"... WHERE name = $name"` is bound, `$"... {name}"` in C# is not
+            cs_name = lang == "csharp" and re.search(r"""\$@?"[^"]*\{\w|@\$"[^"]*\{\w""", t) is not None
+            if not cs_name:
+                t = DQ_LITERAL.sub(lambda m: re.sub(r"\$(?=[A-Za-z_])", "", m.group(0)), t)
         has_sql = SQL_TEXT.search(t) or SQL_CALL.search(t)
         if not has_sql:
             return None
@@ -589,7 +627,16 @@ class SecurityPillar(Pillar):
         tainted = TAINT_SOURCE.search(" ".join(masked[max(0, idx - 3): idx + 1]))
         if tainted:
             return Severity.CRITICAL, True, "SQL built by string interpolation (SQL injection), reachable from user input"
+        if re.search(r"""\b[fF]['"]""", t) and not re.search(r"""['"]\s*(?:%|\+|\.format)|\+\s*['"]""", t):
+            names = list(FSTRING_PART.finditer(t))
+            if names and all(DDL_NAME.search(t[:m.start()].rsplit(";", 1)[-1].split('"', 1)[-1]) for m in names):
+                return (Severity.HIGH, False,
+                        "Dynamic index/table name in a schema statement: make sure it is a fixed name")
         spliced = _interpolated_parts(t, with_pos=True)
+        if cs_name and all(x.startswith("$") for x, _ in spliced) and \
+                all(TABLE_POS.search(t[:m.start()]) for m in FSTRING_PART.finditer(t)):
+            return (Severity.HIGH, False,
+                    "Dynamic table/column name in a parameterised query: make sure it comes from an allow-list")
         if spliced and not OTHER_INTERP.search(t) and all(IDENT_POS.search(b) for _, b in spliced):
             return (Severity.HIGH, False,
                     "Dynamic table/column name in SQL: make sure it comes from an allow-list")
@@ -632,6 +679,43 @@ class SecurityPillar(Pillar):
                                                                 "example `contents: read`."))
         out.extend(cfgchecks.config_blocks(self, f, raw, masked))
         return out
+
+
+def _soften_bundle(findings: list[Finding]) -> None:
+    """v7.8.1: built or downloaded code is reviewed at its source, and one minified line holds a whole program, so a
+    pattern and the "user input" beside it are rarely related. Secrets count as anywhere else."""
+    for x in findings:
+        secret = x.rule.startswith("SEC-SECRET") and x.rule != "SEC-SECRET-IN-LOG"
+        if not secret and (x.blocking or x.severity.rank > Severity.MEDIUM.rank):
+            x.severity, x.blocking = Severity.MEDIUM, False
+            x.message += " (in a minified or installed file; check its source)"
+
+
+def _lines_below(f: FileChange, idx: int) -> str:
+    """The added lines right below line `idx`, up to the end of a key's first lines."""
+    return "\n".join(l.text for l in f.added[idx + 1: idx + 5])
+
+
+def _has_key_body(rest: str, below: str) -> bool:
+    """Whether anything follows a private key's header before its END line. Unsure means yes."""
+    text = rest + "\n" + below
+    end = text.find("-----END")
+    return end < 0 or re.search(r"\w", re.sub(r"^ BLOCK|\\[nr]", "", text[:end])) is not None
+
+
+def _names_a_secret(text: str, value: str) -> bool:
+    """`secret_name: x` names a secret; `token_auth: piwik.token_auth` reads one from an object."""
+    m = re.match(r"\s*(?:export\s+)?(\w+)\s*[=:]", text)
+    if not m:
+        return False
+    return _is_reference_name(m.group(1)) or \
+        re.fullmatch(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*\." + re.escape(m.group(1)), value) is not None
+
+
+def _local_default(m: re.Match, text: str) -> bool:
+    """`postgres:postgres@localhost`, `app:app@db`: the user name as password, on this machine or a compose service."""
+    user = m.group(0).split("://", 1)[1].split(":", 1)[0]
+    return user == m.group(1) and LOCAL_HOST.match(text, m.end(1)) is not None
 
 
 def _echoes_name(name: str, value: str) -> bool:

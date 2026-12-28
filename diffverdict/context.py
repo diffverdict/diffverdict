@@ -165,6 +165,12 @@ def is_generated(path: str) -> bool:
     )
 
 
+def is_bundle(path: str) -> bool:
+    """Minified or installed code. Narrower than `is_generated`: people also write code under build/ and dist/."""
+    p = path.lower()
+    return p.endswith((".min.js", ".min.mjs", ".min.cjs", ".min.css")) or "/node_modules/" in f"/{p}"
+
+
 def is_code(path: str) -> bool:
     return language(path) in CODE_LANGS
 

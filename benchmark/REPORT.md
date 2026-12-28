@@ -1046,6 +1046,27 @@ reverted within 60 days (`backtest/git-panel-2026_12.json`). AUC: how often a tr
   fix; three labels changed and no conclusion did. The table shows the second run.
 * Labels are links from `git blame`, not confirmed bugs. These eight are tuning repositories from now on.
 
+## v7.8.1: what blocked good commits
+
+We read the line behind each of the 98 commits that the panel above would have stopped. Nearly all were wrong: matches inside
+minified bundles, translated sentences read as passwords, `PLACEHOLDER...` values, lock files, empty key headers, keys made for a
+test. What changed, and what the gate no longer blocks because of it: [decision 0026](../docs/decisions/0026-what-may-block.md).
+
+| Panel, 7,069 commits | 7.8.0 | went wrong | 7.8.1 | went wrong |
+|---|---:|---:|---:|---:|
+| PASS | 5,504 | 156 (2.8%) | 5,555 | 158 (2.8%) |
+| REVIEW | 1,467 | 223 (15.2%) | 1,499 | 225 (15.0%) |
+| FAIL | 98 | 8 | 15 | 4 |
+
+* **Not a blind score.** The rules were changed after reading these commits. On the 10,377 other public pull requests, which played no part in
+  the change, 14 verdicts get milder (5 FAIL to PASS, 5 FAIL to REVIEW, 4 REVIEW to PASS) and none stricter. We read all 14 and agree with each.
+* **What it costs:** two commits that later went wrong now pass, and three more move from FAIL to REVIEW. The findings that held
+  them were matches in installed or minified files and, once, empty keys in a test.
+* Of the 15 still stopped, three say "WIP" in the title and two add a large amount of sensitive code without a test. Some of the other ten are
+  still false alarms, such as SQL built from values that DuckDB has already escaped.
+* Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_8_1_false_blocks.json`).
+  Changed verdicts: `backtest/git-panel-2026_12-v7_8_1-changes.json`.
+
 ## Tried and dropped: "read these files first"
 
 For a change of 6 or more code files, could the report name the files to read first? The test was written down before it
