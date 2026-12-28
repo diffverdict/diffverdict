@@ -85,8 +85,9 @@ Everything in this repository is free and open source (Apache-2.0) and runs on y
 **DiffVerdict Cloud** ([diffverdict.com](https://diffverdict.com)) is the hosted service on top of it:
 central per-project policies a pull request can't loosen, waivers with expiry dates, review history and
 analytics (AI-assisted vs human-written changes), signed webhooks and Slack alerts, README badges, SSO and
-an audit log. It is opening soon; sign-up will be at [diffverdict.com](https://diffverdict.com). Point any
-integration below at it with `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY`; see [docs/platform.md](docs/platform.md).
+an audit log. It is open: [create a free account](https://diffverdict.com/app#/signup). Slack alerts, SSO and the
+audit log aren't part of the free plan. Point any integration below at it with `DIFFVERDICT_SERVER` and
+`DIFFVERDICT_API_KEY`; see [docs/platform.md](docs/platform.md).
 
 ## Integrations
 
