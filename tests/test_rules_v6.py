@@ -278,11 +278,15 @@ class BacktestFalsePositivesV61(unittest.TestCase):
             with self.subTest(write=write):     # still reported for a person to look at, no longer "reachable"
                 self.assertEqual(sev_of("SEC-XSS", added("web/app.js", write, "", "", "", "", sink)), ["high"])
         for read in ("const msg = location.hash.slice(1);", "const msg = decodeURIComponent(location.search);",
-                     'if (location.hash === "#a") go();', 'if (location.hash=="#a") go();',
-                     "const msg = window.location.href;", "location.href = location.hash.slice(1);",
-                     'location.hash += "x";', "show(location.hash)"):
+                     "const msg = window.location.href;", "let msg; msg = location.hash.slice(1);",
+                     "const show = msg => { cur = msg; }; show(location.hash)"):
             with self.subTest(read=read):
                 self.assertEqual(sev_of("SEC-XSS", added("web/app.js", read, "", "", "", "", sink)), ["critical"])
+        for read in ('if (location.hash === "#a") go();', 'if (location.hash=="#a") go();',
+                     "location.href = location.hash.slice(1);", 'location.hash += "x";', "show(location.hash)"):
+            with self.subTest(read=read):       # read, so a sink next to it blocks; further down it asks (decision 0033)
+                self.assertEqual(sev_of("SEC-XSS", added("web/app.js", read, sink)), ["critical"])
+                self.assertEqual(sev_of("SEC-XSS", added("web/app.js", read, "", "", "", "", sink)), ["high"])
         self.assertEqual(sev_of("SEC-XSS", added("web/app.js", "out.innerHTML = location.hash;")), ["critical"])
 
     def test_password_hash_is_not_a_secret(self):

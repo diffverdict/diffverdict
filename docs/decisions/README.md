@@ -29,6 +29,7 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0029](0029-what-a-review-asks-for.md) | A REVIEW says what it asks for: fix, decide or read closely | Accepted |
 | [0030](0030-a-missing-tool-is-no-verdict.md) | A git hook whose DiffVerdict is gone lets the commit through, and says so | Accepted |
 | [0032](0032-one-answer-for-agents.md) | Coding agents get the same review from every door, and hooks never pretend to ask | Accepted |
+| [0033](0033-user-input-is-followed.md) | HTML sinks block when user input can be followed into them, and examples in tests don't block | Accepted |
 
 ## Writing a new record
 

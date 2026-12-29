@@ -90,7 +90,7 @@ when the step has `id: gate`.
 **Roll it out gently:** set `fail-on: never` (or `[gates] mode = "observe"` in `diffverdict.toml`) for the
 first weeks. Every PR gets the verdict and comment but nothing is blocked; switch to `fail` when you trust it.
 
-**Pin a version:** `@v7` follows the latest 7.x release. Use `@v7.9.0`, or a commit SHA, to freeze it.
+**Pin a version:** `@v7` follows the latest 7.x release. Use `@v7.9.1`, or a commit SHA, to freeze it.
 
 ## Troubleshooting
 

@@ -139,6 +139,10 @@ verify = true                # second, independent call re-judges each finding (
 # path = "legacy/*"
 # reason = "scheduled for deletion in Q3"
 # expires = "2027-06-30"
+[[suppress]]        # this repository's own waiver, not a default
+rule = "AI-CHAT-LEAK"
+path = "diffverdict/pillars/ai_hygiene.py"
+reason = "this file lists the phrases the rule looks for"
 
 # "If this changes, that must change too." One table for each pair; CODEOWNERS patterns (*, ** and ?). Any one file under
 # `expect` is enough. mode: "comment" (default, advice only) or "review" (asks for a person); never a FAIL. In CI the base

@@ -12,6 +12,7 @@ from .. import context as ctx
 from .. import langs
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
+from .security import _in_plain_string
 
 # v7.8.1: a product noun after "an AI" (an AI chatbot, an AI request) means the text is about a product
 CHAT_LEAK = re.compile(r"(?i)(as\s+an\s+ai\b(?!\s+(?:chatbot|agent|bot|crawler|tool|product|feature|request|provider)s?\b)|as\s+a\s+language\s+model|here('s| is) the (updated|corrected|full|complete|"
@@ -177,6 +178,11 @@ class AIHygienePillar(Pillar):
                                           line=l.number, evidence=t.strip()[:120],
                                           suggestion="Remove it if it was pasted; keep it if a person wrote it to "
                                                      "the reader."))
+                elif leak and is_test and all(_in_plain_string(t, x.start()) for x in CHAT_LEAK.finditer(t)):
+                    # what a test feeds to the code under test: a prompt, a sample answer, our own rules' examples
+                    F.append(self.finding("AI-CHAT-LEAK", Severity.HIGH, "Chat-assistant text in a test's string.",
+                                          file=f.path, line=l.number, evidence=t.strip()[:120],
+                                          suggestion="Keep it if the test needs it; remove it if it was pasted."))
                 elif leak:
                     F.append(self.finding("AI-CHAT-LEAK", Severity.HIGH,
                                           "Chat-assistant text pasted into source.", file=f.path,

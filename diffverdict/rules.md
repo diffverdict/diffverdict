@@ -150,7 +150,7 @@ and `[[suppress]]` waives a rule for some paths.
 
 ### SEC-XSS
 - Title: Raw HTML written to the page
-- Severity: high; critical and blocking when user input reaches it; low when every value is escaped; medium in minified and installed files
+- Severity: high; critical and blocking when user input can be followed into the value or is read just above it; low when every value is escaped; medium in minified and installed files
 - Matches: innerHTML, outerHTML, dangerouslySetInnerHTML, document.write and insertAdjacentHTML with a value that is not a fixed string.
 - Why: markup inside the value runs as script in the reader's session.
 - Fix: Use textContent or a sanitiser such as DOMPurify.
@@ -314,7 +314,7 @@ and `[[suppress]]` waives a rule for some paths.
 
 ### SEC-JWT-NONE
 - Title: JWT signature verification disabled
-- Severity: critical, blocks
+- Severity: critical, blocks; in a test's string it asks for a review
 - Matches: the "none" algorithm, or verify_signature set to False.
 - Why: anyone can write a token that says they are the administrator.
 - Fix: Name the algorithm you sign with and keep signature verification on.
@@ -1561,7 +1561,7 @@ and `[[suppress]]` waives a rule for some paths.
 
 ### AI-CHAT-LEAK
 - Title: Chat-assistant text pasted into source
-- Severity: high, blocks; "feel free to adjust" and "let me know if you" ask for a review, because people write them too
+- Severity: high, blocks; "feel free to adjust" and "let me know if you" ask for a review, because people write them too, and so does a test's string
 - Matches: phrases such as "as an AI language model", "here is the updated code" and markdown fences in code files.
 - Why: it was pasted without being read, so the code around it probably was too.
 - Fix: Remove the transcript and re-review the surrounding code.

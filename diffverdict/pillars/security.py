@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from .. import context as ctx
 from .. import deps
+from ..js_flow import QUOTED, first_statement, reads_user_input, statement_after
 from ..models import FileChange, Finding, PillarResult, PullRequest, Severity
 from . import security_config as cfgchecks
 from .base import Pillar
@@ -97,7 +98,6 @@ DQ_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 # `(?!\1).` a backslash matched both branches, and an unterminated literal on a minified line backtracked
 # exponentially (a 53 KB dist/ line with 1,045 backslashes stalled the review for hours).
 STR_LITERAL = re.compile(r"""(['"`])(?:\\.|(?!\1)[^\\])*\1""")
-QUOTED = re.compile(r"""(['"])(?:\\.|(?!\1)[^\\])*\1""")
 DQ_INTERP = re.compile(r"\$\{?[A-Za-z_]\w*|\{\$")
 # interpolation idioms other than concatenation / "$var" (those are listed by _interpolated_parts)
 OTHER_INTERP = re.compile(r"""\$\{|#\{|\bf['"].*\{\w|['"]\s*%\s*[\w(]|\.format\(|Sprintf\(""")
@@ -418,7 +418,8 @@ class SecurityPillar(Pillar):
                     fd = self._contextualise(rule, m, text, f, idx, masked, is_test, file_tainted, allow)
                     if fd:
                         findings.append(fd)
-                sqli = None if was_moved or prose else self._sql_injection(masked, idx, is_test, lang)
+                sqli = None if was_moved or prose else self._sql_injection(
+                    masked, idx, is_test, "html" if f.path.lower().endswith(".svg") else lang)
                 if sqli:
                     sev, blocking, msg = sqli
                     findings.append(self.finding("SEC-SQLI", sev, msg, file=f.path, line=line.number,
@@ -536,7 +537,7 @@ class SecurityPillar(Pillar):
         if rule.id == "SEC-XSS" and m.group(1):
             # v6.1: look at the whole assigned value, which often starts on the next line. The first assignment
             # on the line whose value isn't fixed text decides (`a.innerHTML = ""; b.innerHTML = name`)
-            kinds = [(_html_value_kind(_first_statement(_statement_after(masked, idx, x.end()))), x)
+            kinds = [(_html_value_kind(first_statement(statement_after(masked, idx, x.end()))), x)
                      for x in rule.pattern.finditer(text) if x.group(1)]
             other = any(not x.group(1) for x in rule.pattern.finditer(text))
             kind = next((k for want in ("dynamic", "escaped", "static") for k, _ in kinds if k == want), "dynamic")
@@ -548,14 +549,23 @@ class SecurityPillar(Pillar):
                 return self.finding(rule.id, Severity.LOW, "innerHTML built only from escaped values",
                                     file=f.path, line=line.number, evidence=text.strip()[:160],
                                     suggestion=rule.suggestion, confidence="medium")
-        if is_test and rule.id in TEST_RELAXED:
+        if is_test and rule.id == "SEC-JWT-NONE" and all(_inside_string(text, x) for x in rule.pattern.finditer(text)):
+            sev, blocking = Severity.HIGH, False
+            msg += " (in a test's string)"
+        elif is_test and rule.id in TEST_RELAXED:
             sev, blocking = Severity.LOW, False
             msg += " (in test code)"
         elif rule.taint_escalates:
             near = " ".join(masked[max(0, idx - 3): idx + 1])
             interpolated = bool(re.search(r"""f['"]|\.format\(|%\s*\(|\+\s*\w|\$\{""", text))
-            if TAINT_SOURCE.search(near) or (file_tainted and (interpolated or rule.id in
-                                                                 {"SEC-DESER", "SEC-XSS"})):
+            if rule.id == "SEC-XSS":
+                # an address read somewhere in a page says nothing about this value: follow the names in it
+                reached = file_tainted and any(
+                    reads_user_input(first_statement(statement_after(masked, idx, x.end())), masked, idx, TAINT_SOURCE)
+                    for x in rule.pattern.finditer(text))
+            else:
+                reached = file_tainted and (interpolated or rule.id == "SEC-DESER")
+            if TAINT_SOURCE.search(near) or reached:
                 sev, blocking = Severity.CRITICAL, True
                 msg += ", reachable from user input"
             elif rule.id == "SEC-CMDI" and interpolated:
@@ -607,6 +617,8 @@ class SecurityPillar(Pillar):
     # -- v4: language-agnostic SQL injection ------------------------------------------------
     def _sql_injection(self, masked: list[str], idx: int, is_test: bool, lang: str = ""):
         """A SQL statement (or ORM raw-SQL call) whose string is assembled from non-literal parts."""
+        if lang == "html":
+            masked = [x if "<script" in x or x.lstrip()[:1] != "<" else SHOWN_CODE.sub(r"\1", x) for x in masked]
         t = BOUND_TEMPLATE.sub(lambda m: m.group(0) if RAW_IN_TEMPLATE.search(m.group(0)) else "``", masked[idx])
         cs_name = False
         if lang in NO_DOLLAR_INTERP:        # v7.8.1: `"... WHERE name = $name"` is bound, `$"... {name}"` in C# is not
@@ -871,43 +883,8 @@ def _interpolated_parts(text: str, with_pos: bool = False) -> list:
     return out if with_pos else [x for x, _ in out]
 
 
-def _statement_after(lines: list[str], idx: int, start: int, max_lines: int = 12) -> str:
-    """The rest of the statement that begins at lines[idx][start:]: follows continuation lines until the
-    template literals are closed and the line ends a statement."""
-    out = lines[idx][start:]
-    j = idx
-    while j + 1 < len(lines) and j - idx < max_lines:
-        body = out.strip()
-        if body and out.count("`") % 2 == 0 and re.search(r"[;})]\s*$|['\"`]\s*$", body) \
-                and not re.search(r"(\+|\.|=|\(|,|\?|:|&&|\|\|)\s*$", body):
-            break
-        j += 1
-        out += "\n" + lines[j]
-    return out
-
-
-def _first_statement(text: str) -> str:
-    """`text` up to the `;` or the closing bracket that ends the statement it starts with."""
-    depth, i = 0, 0
-    while i < len(text):
-        c = text[i]
-        if c in "'\"`":
-            m = re.compile(r"(?:\\.|[^\\%s])*%s" % (c, c), re.S).match(text, i + 1)
-            if not m:
-                return text                 # an open literal: keep everything, nothing is known to end here
-            i = m.end()
-            continue
-        if c in "([{":
-            depth += 1
-        elif c in ")]}":
-            depth -= 1
-            if depth < 0:
-                return text[:i]
-        elif c == ";" and depth == 0:
-            return text[:i]
-        i += 1
-    return text
-
+# code that a page or an image shows to the reader. Not where a template engine fills the element in.
+SHOWN_CODE = re.compile(r"(<(code|pre|samp|kbd|text|tspan)\b[^<>]*>)(?!\s*\{)(?:(?!</\2>|<[?%]|\{\{|\{%|\$\{).)*</\2>", re.I)
 
 REGEX_TEXT = re.compile(r"""\bre\.\w+\(|\bRegExp\(|(?<!\w)[rR](?=['"])""")
 
@@ -919,6 +896,12 @@ def _in_plain_string(text: str, pos: int) -> bool:
             fstring = re.search(r"(?i)\b(f|rf|fr)$", text[max(0, m.start() - 3):m.start()])
             return not ((m.group(1) == "`" and "${" in m.group(0)) or (fstring and "{" in m.group(0)))
     return False
+
+
+def _inside_string(text: str, m: re.Match) -> bool:
+    """Whether the whole match is text inside one string literal: `code = "algorithms: ['none']"`."""
+    return any(s.start() < m.start() and m.end() < s.end() for s in STR_LITERAL.finditer(text)) and \
+        _in_plain_string(text, m.start())
 
 
 PRAGMA_VALUE = re.compile(r"""(?i)\bPRAGMA\s+\w+(?:\.\w+)?\s*=\s*(?:\$?\{([^{}]+)\}|(%d)|(["'])\s*\+\s*([^"']+?)\s*\)*\s*;?\s*$)""")

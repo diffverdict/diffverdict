@@ -3,6 +3,12 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.9.1 (2026-12-29)
+
+- **Fewer false alarms that block.** HTML written into a page (`innerHTML` and the like) blocked whenever the file read its address
+  anywhere. It now blocks when that input can be followed into the value or is read just above it, and asks for a review otherwise.
+  Chat phrases and switched-off JWT checks inside a test's strings, and SQL shown on a page or in an SVG, no longer block. Decision 0033.
+
 ## 7.9.0 (2026-12-29)
 
 **A change can't switch off its own review, and the answer says what it asks for.** Update if you use the CI gate: before this version one line in a

@@ -1083,6 +1083,21 @@ test. What changed, and what the gate no longer blocks because of it: [decision 
 * "Added tests" now needs an added line in a test. It reports two more claims, both on pull requests that still pass.
 * Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_9_0.json`).
 
+## v7.9.1: fewer false blocks in our own reviews
+
+The gate failed 10 of this repository's own CI runs in December 2026. Replayed on 7.9.0, 6 of the 10 pull requests still fail; with
+[decision 0033](../docs/decisions/0033-user-input-is-followed.md) 2 do. These pull requests were read to make the change, so this is not a blind score.
+
+| 10,377 public pull requests | 7.9.0 | 7.9.1 |
+|---|---:|---:|
+| PASS | 7,499 | 7,499 |
+| REVIEW | 2,749 | 2,751 |
+| FAIL | 129 | 127 |
+
+* Both changed verdicts went from FAIL to REVIEW and were false alarms when read: the address is read in the page, but not put into the HTML.
+* What it costs: input that reaches the page through code outside the change is now a REVIEW instead of a FAIL.
+* Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_9_1.json`).
+
 ## Tried and dropped: "read these files first"
 
 For a change of 6 or more code files, could the report name the files to read first? The test was written down before it
