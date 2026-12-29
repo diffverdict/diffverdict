@@ -93,6 +93,70 @@ def _coverage(r: ReviewReport) -> str:
     return " ".join([c["text"], *(f"Note: {n}." for n in c["notes"])]) if c else ""
 
 
+def _decided_by(r: ReviewReport) -> list[str]:
+    by = r.stats.get("decided_by")
+    if by is None:                              # a report of an older server
+        by = [k for k, text in (("defect-risk", "Defect-risk estimate"), ("score", " is below the "), ("floor", "below floor"),
+                                ("defects", "likely defects")) if any(text in x for x in r.reasons)]
+    return by
+
+
+def review_kind(r: ReviewReport) -> str:
+    """What a REVIEW or FAIL asks for. "fix": something the author can change. "decide": only points that a person has
+    to settle. "read": nothing to change; the size and history of the change say it deserves a close look."""
+    if r.decision.value == "pass":
+        return ""
+    gating = [f for f in r.findings if _gates(f, r)]
+    if any(not rulebook.needs_human(f.rule) for f in gating) or {"score", "floor", "defects"} & set(_decided_by(r)):
+        return "fix"
+    return "decide" if gating else "read"
+
+
+def _risk_text(r: ReviewReport) -> str:
+    """The defect-risk gate in words. The share comes from the December 2026 panel: 188 of 859 commits at or above the
+    default gate needed a fix or a revert within 60 days, 387 of 7,069 overall (benchmark/REPORT.md)."""
+    feats = r.stats.get("jit_features") or {}
+    lines = int(feats.get("la") or 0)
+    what = (f"{lines} new lines of code" if lines else "Its size and history") + (" in a bug fix" if feats.get("fix") else "")
+    if not r.stats.get("defect_risk_measured"):
+        return f"{what} put it among the changes that most often need a later fix."
+    return f"{what}. In our test on eight projects, about 1 in 5 changes like this needed a later fix, against 1 in 18 overall."
+
+
+def _why(r: ReviewReport) -> list[str]:
+    """The reasons that the findings shown above them don't already give, in plain words."""
+    by, out = _decided_by(r), []
+    if r.decision.value == "pass":
+        return [f"Nothing it checks for needs a person. The score is {r.score:.1f}, and a {r.risk_level}-risk change "
+                f"needs {r.threshold_pass:.0f}."]
+    if "defects" in by:
+        out += [re.sub(r"^\[\w+\] ", "", x) + ("" if x.endswith(".") else ".") for x in r.reasons if "likely defects" in x]
+    if "floor" in by:
+        m = next((m for x in r.reasons if (m := re.search(r"below floor (\d+): (.*)", x))), None)
+        if m:
+            low = [f"{TITLES.get(k, k)} scores {v}" for k, v in re.findall(r"([a-z_]+)=(\d+)", m.group(2))]
+            out.append(f"{' and '.join(low)}, and each pillar needs {m.group(1)}.")
+    if "score" in by:
+        if r.score < r.threshold_review:
+            out.append(f"The score, {r.score:.1f}, is under the {r.threshold_review:.0f} that any change needs.")
+        elif r.score < r.threshold_pass:
+            out.append(f"The score, {r.score:.1f}, is under the {r.threshold_pass:.0f} that a {r.risk_level}-risk change needs.")
+    if "defect-risk" in by:
+        out.append(_risk_text(r))
+    if _observe(r):
+        out.append("Observe mode: this is reported and blocks nothing yet.")
+    return out
+
+
+def _tune(r: ReviewReport) -> str:
+    """The rule to look up when the first deciding finding is wrong, or ""."""
+    return next((f.rule for f in _worst_first(r.findings, r) if _gates(f, r) and f.rule not in CALLER_RULES), "")
+
+
+# what a REVIEW asks for: in the terminal, and above the findings of the pull request comment
+HEADLINE = {"fix": ("There is something to fix.", "To fix:"),
+            "decide": ("Nothing to fix here. A person should decide.", "For a person to decide:"),
+            "read": ("Nothing here has to be fixed. Read this change closely.", "Nothing has to be fixed. Read this one closely:")}
 CI_IGNORES = "CI does not honour these unless the base branch sets [gates] inline_ignores = true."
 
 
@@ -123,6 +187,8 @@ def to_text(r: ReviewReport, max_findings: int = 25, brief: bool = False, since=
                    f"w={p.weight:.2f}  {_c('2', p.summary)}")
     if not brief:
         out.append("")
+    if kind := review_kind(r):
+        out.append("  " + _c("1", HEADLINE[kind][0]))
     for reason in r.reasons:
         out.append(f"  • {reason}")
     findings = sorted(r.findings, key=lambda f: (-f.severity.rank, f.pillar))
@@ -143,6 +209,8 @@ def to_text(r: ReviewReport, max_findings: int = 25, brief: bool = False, since=
                 out.append(f"      {_c('32', 'fix:')} {f.suggestion}")
         if len(findings) > max_findings:
             out.append(f"  … {len(findings) - max_findings} more")
+    if rule := _tune(r):
+        out += ["", _c("2", f"Is a finding wrong? `diffverdict explain {rule}` shows how to tune the rule.")]
     if brief and len(r.findings) > len(findings):
         out += ["", f"{len(r.findings) - len(findings)} more finding(s) that do not gate; run without --brief to see them."]
     if _ignored(r):
@@ -190,7 +258,8 @@ def to_agent(r: ReviewReport, since=None) -> str:
         n = f" x{len(hits)}" if len(hits) > 1 else ""
         todo[human].append(f"- {rule} [{tag}]{n} {where}\n  problem: {flat(hits[0].message)}"
                            + (f"\n  fix: {flat(fix)}" if fix else ""))
-    for human, head in ((False, "agent can fix"), (True, "a person must decide (stop and ask, don't work around it)")):
+    free = review_kind(r) in ("read", "decide") and not gating[False]
+    for human, head in ((False, "optional, the verdict stays the same" if free else "agent can fix"), (True, "a person must decide (stop and ask, don't work around it)")):
         if todo[human]:
             out += ["", f"{head}:", *todo[human]]
     if _ignored(r):
@@ -206,12 +275,15 @@ def _next_step(r: ReviewReport, agent: int, human: int, fixable: bool) -> str:
         return "done; the findings above are optional." if fixable else "done."
     tail = " Don't delete tests, silence rules or edit diffverdict.toml to get a pass. Stop after three runs " \
            "without progress."
-    low = r.score < r.threshold_pass or any(p.score < 60 for p in r.pillars)       # a reason edits can remove
-    if human and not agent and low and fixable:
+    kind = review_kind(r)
+    if kind == "read":
+        return "stop and tell the person: nothing has to be fixed, and fixes won't change the verdict. This change needs a " \
+               f"close look. {_risk_text(r)}"
+    if kind == "decide":
+        return "stop and tell the person what needs their decision; more edits won't change that part."
+    if human and not agent and fixable:
         return "tell the person what needs their decision; the score is too low as well, so fix the findings from " \
                "the top, then run again." + tail
-    if human and not agent:
-        return "stop and tell the person what needs their decision; more edits won't change that part."
     if agent:
         return "fix what blocks or gates, then run the review again." + \
             (" Report the points for a person at the end." if human else "") + tail
@@ -249,14 +321,15 @@ def _adv(f) -> str:
     return " (advisory)" if getattr(f, "mode", "enforce") != "enforce" else ""
 
 
-def _decisive(r: ReviewReport) -> list[str]:
-    """The findings that decide, worst first, each with its place and fix. A pass has none."""
+def rule_link(rule: str) -> str:
+    """The rule id, linked to its description where rules.md has one."""
+    e = rulebook.get(rule)
+    return f"[`{rule}`]({rulebook.DOCS_URL}#{rule.lower()})" if e and e.why and e.id == rule else f"`{rule}`"
+
+
+def _bullets(hits: list) -> list[str]:
+    """The first three problems, each with its places and fix."""
     out: list[str] = []
-    hits, heading = _brief_findings(r)
-    if not hits:
-        return []
-    if not any(_gates(f, r) for f in hits):
-        out.append(f"{heading}:")
     seen: dict[tuple, list] = {}
     for f in hits:
         seen.setdefault((f.rule, f.message), []).append(f)
@@ -264,9 +337,26 @@ def _decisive(r: ReviewReport) -> list[str]:
         places = [f"`{_where(f)}`" for f in same if f.file]
         where = f" in {', '.join(places[:3])}" + (f" and {len(places) - 3} more" if len(places) > 3 else "") if places else ""
         fix = f"<br>Fix: {same[0].suggestion}" if same[0].suggestion else ""
-        out.append(f"- **{message.rstrip('.')}**{where} (`{rule}`){fix}")
+        out.append(f"- **{message.rstrip('.')}**{where} ({rule_link(rule)}){fix}")
     if len(seen) > 3:
         out.append(f"- and {len(seen) - 3} more below")
+    return out
+
+
+def _decisive(r: ReviewReport) -> list[str]:
+    """What the reader has to do, first: fix, decide, or read closely. A pass asks for nothing."""
+    kind = review_kind(r)
+    if not kind:
+        return []
+    if kind == "read":
+        return [f"**{HEADLINE[kind][1]}** " + " ".join(_why(r)), ""]
+    hits, _ = _brief_findings(r)
+    if not any(_gates(f, r) for f in hits):
+        return ["**What cost the most points:**", "", *_bullets(hits), ""] if hits else []
+    out: list[str] = []
+    for human, name in ((False, "fix"), (True, "decide")):
+        if some := [f for f in hits if rulebook.needs_human(f.rule) == human]:
+            out += [f"**{HEADLINE[name][1]}**", "", *_bullets(some), ""]
     return out
 
 
@@ -278,11 +368,12 @@ def to_markdown(r: ReviewReport, max_findings: int = 30, since: str = "") -> str
         + (" · observe mode, not enforced" if _observe(r) else ""),
         "",
     ]
-    if decisive := _decisive(r):
-        if not decisive[0].startswith("-"):
-            decisive.insert(1, "")
-        lines += [*decisive, ""]
-    lines += ["**Why:** " + " ".join(r.reasons), ""]
+    lines += _decisive(r)
+    why = _why(r) if review_kind(r) != "read" else []
+    if why:
+        lines += [("" if r.decision.value == "pass" else "**Also:** " if _tune(r) else "**Why:** ") + " ".join(why), ""]
+    if waived := r.stats.get("suppressed"):
+        lines += [f"{waived} finding{'s' if waived > 1 else ''} waived by the project's settings.", ""]
     if since:
         lines += [f"**{since}**", ""]
     if _not_reviewed(r):
@@ -293,6 +384,8 @@ def to_markdown(r: ReviewReport, max_findings: int = 30, since: str = "") -> str
     if _coverage(r):
         lines += [f"**Coverage:** {_coverage(r)}", ""]
     findings = sorted(r.findings, key=lambda f: -f.severity.rank)
+    if omitted := r.stats.get("findings_omitted"):          # a hosted review keeps the most serious ones
+        lines += [f"{omitted:,} less serious findings are left out of this report.", ""]
     if findings:
         lines += ["<details><summary>Findings (%d)</summary>" % len(findings), "",
                   "| Sev | Rule | Location | Message |", "|---|---|---|---|"]
@@ -302,7 +395,7 @@ def to_markdown(r: ReviewReport, max_findings: int = 30, since: str = "") -> str
                 (" _(advisory: never changes the verdict)_" if _adv(f) else "")
             if f.suggestion:
                 msg += f"<br>_{f.suggestion}_"
-            lines.append(f"| {SEV_ICON[f.severity.value]} {f.severity.value} | `{f.rule}` | {loc} | {msg} |")
+            lines.append(f"| {SEV_ICON[f.severity.value]} {f.severity.value} | {rule_link(f.rule)} | {loc} | {msg} |")
         lines += ["", "</details>", ""]
     lines += [f"<details><summary>Scores · risk {r.risk_level} · {r.stats['files']} files, +{r.stats['additions']} / "
               f"−{r.stats['deletions']}</summary>", "",
@@ -311,6 +404,11 @@ def to_markdown(r: ReviewReport, max_findings: int = 30, since: str = "") -> str
               "| Pillar | Score | Weight | Summary |", "|---|---:|---:|---|"]
     lines += [f"| {TITLES.get(p.name, p.name)} | {p.score:.0f} | {p.weight:.2f} | {p.summary} |" for p in r.pillars]
     lines += ["", "</details>"]
+    if rule := _tune(r):
+        lines += ["", f"<sub>Is a finding wrong? `diffverdict explain {rule}` shows how to tune the rule. A change to the settings "
+                      "counts once it is merged.</sub>"]
+    if link := r.stats.get("url"):
+        lines += ["", f"[Open this review]({link})"]
     if _ignored(r):
         lines += ["", f"**Ignored by a comment ({len(_ignored(r))}):** " + "; ".join(
             f"`{i['rule']}` at `{i['file']}:{i['line']}` ({i['reason']})" for i in _ignored(r))]

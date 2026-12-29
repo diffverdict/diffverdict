@@ -18,6 +18,7 @@ thin layer over the same engine:
 | [pre-commit / git hooks](#pre-commit-and-git-hooks) | Block commits and pushes DiffVerdict would fail, before they reach CI | `.pre-commit-hooks.yaml` |
 | [reviewdog](#reviewdog) | Inline review comments on any host reviewdog supports (incl. Gerrit) | `--format rdjson` |
 | [Claude Code](#claude-code) | `/diffverdict:review` skill, MCP tools, hook that stops pushes/PRs DiffVerdict would fail | `.claude-plugin/`, `integrations/claude-code/` |
+| [Codex and Copilot](#codex-and-copilot) | A hook that reviews before the agent pushes | `diffverdict/agent_hook.py`, `integrations/codex/`, `integrations/copilot/` |
 | [Claude Desktop & other MCP clients](#mcp-server) | `review_diff` and `review_git` tools | `diffverdict/mcp_server.py` |
 | [claude.ai](#claudeai) | A skill that runs DiffVerdict in Claude's sandbox, or a remote MCP connector | `integrations/claude-ai-skill/` |
 | [Agent evals](#agent-evals-agent-eval-kit) | PRs that change an AI agent must pass its agent-eval-kit suite | `agenteval/`, `diffverdict/pillars/agent_eval.py` |
@@ -33,7 +34,7 @@ which the repository can't change.
 In the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"
+uv tool install diffverdict        # or: pipx install diffverdict, or in a virtual environment: pip install diffverdict
 diffverdict init
 ```
 
@@ -76,7 +77,7 @@ at `doctor` too.
 The templates need nothing installed: with no other setting they install the release they were
 written for. To control where DiffVerdict comes from instead:
 
-* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"`
+* **pip** (what the templates do): `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.9.0"`
   gives you a `diffverdict` command. Set `DIFFVERDICT_SOURCE` (GitLab, Bitbucket, the generated Azure
   and CircleCI files), `diffverdictSource` (Azure template), `source` (Jenkins, CircleCI orb) to another
   pip spec.
@@ -94,6 +95,7 @@ name: diffverdict
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
+  merge_group:    # only if you use a merge queue: lets this check report there
 permissions:
   contents: read
   pull-requests: write
@@ -101,10 +103,10 @@ jobs:
   diffverdict:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - uses: diffverdict/action@v7     # or @v7.8.1 to freeze it, or ./tools/diffverdict when vendored
+      - uses: diffverdict/action@v7     # or @v7.9.0 to freeze it, or ./tools/diffverdict when vendored
 ```
 
 Then make the `diffverdict` check **required** (Settings → Rules, or Branch protection). Otherwise a
@@ -131,6 +133,10 @@ the PR is the change under review, and its copy could switch rules off or, throu
 `[pillars.llm_review] command`, run a program in the job. A PR that edits the config gets a warning that
 the change applies once merged. A `--config` file outside the repository (written by the pipeline) is
 read as is; `--config-from-head` restores the old behaviour for pipelines that never build untrusted PRs.
+Marks in `.gitattributes` that keep a file out of a diff (`-diff`, `binary`) work the same way: they count once merged.
+
+**Merge queues.** Keep the check required on the branch and keep the `merge_group:` trigger. In the queue it reports success
+without a second review, because every pull request was reviewed before it could enter.
 
 **Fork PRs.** Their token is read-only, so the comment can't be posted. The check, annotations
 and job summary still work. Don't switch to `pull_request_target` to get a write token: running
@@ -143,7 +149,7 @@ Include the template. Nothing else is required (full example: [examples/gitlab-c
 
 ```yaml
 include:
-  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.8.1/integrations/gitlab/diffverdict.gitlab-ci.yml
+  - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.9.0/integrations/gitlab/diffverdict.gitlab-ci.yml
   # vendored copy instead: - local: tools/diffverdict/integrations/gitlab/diffverdict.gitlab-ci.yml
 ```
 
@@ -175,8 +181,8 @@ include YAML from another file, so it is a step to copy rather than an include.
 * **PR comment.** Add a repository access token with the *Pull requests: Write* scope as a
   secured variable `DIFFVERDICT_BITBUCKET_TOKEN`. DiffVerdict posts one comment and edits it on later
   pushes, and reads the PR's title and description through the API (Pipelines doesn't provide them;
-  without a token the head commit's message is used). With an app password instead, also set
-  `DIFFVERDICT_BITBUCKET_USER`.
+  without a token the head commit's message is used). With an Atlassian API token instead, also set
+  `DIFFVERDICT_BITBUCKET_USER` to that account's email address. (App passwords stopped working in July 2026.)
 * The JUnit report lands in `test-results/`, so it shows in the pipeline's **Tests** tab.
 * To block merging: Repository settings → Merge checks → minimum successful builds (and, on
   Premium, "no failed Code Insights reports").
@@ -239,19 +245,19 @@ pipeline {
   reads the full description from there and posts one comment.
 * Other options: `path`/`source` (where DiffVerdict comes from; by default the library's release is
   pip-installed), `base` (outside PR builds), `args`. Pin the library's default version to a tag, e.g.
-  `v7.8.1`, so the step and the DiffVerdict it installs match.
+  `v7.9.0`, so the step and the DiffVerdict it installs match.
 
 ## CircleCI
 
 `diffverdict init` writes a plain job, no orb needed. To use the orb
 [integrations/circleci/orb.yml](../integrations/circleci/orb.yml) instead, publish it under your
-namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.8.1`) or inline it,
+namespace (`circleci orb publish integrations/circleci/orb.yml <ns>/diffverdict@7.9.0`) or inline it,
 then:
 
 ```yaml
 version: 2.1
 orbs:
-  diffverdict: <ns>/diffverdict@7.8.1
+  diffverdict: <ns>/diffverdict@7.9.0
 workflows:
   pr:
     jobs:
@@ -277,6 +283,7 @@ A comment tells people what to do; actions do it. Every `diffverdict ci` integra
 | Approve | `--approve` / `approve = true` | Approves a PASS that is at most `approve_max_risk` (default `low`), touches nothing in `never_approve_paths` (CI files, CODEOWNERS, `diffverdict.toml`) and, on GitHub, comes from an owner, member or collaborator. A later run that doesn't qualify withdraws the approval. | GitHub, Gitea/Forgejo, GitLab, Bitbucket |
 | Route | `--request-reviewers` / `request_reviewers = true` | On REVIEW, requests the CODEOWNERS of the changed files and the owners in `[actions.route]` (e.g. `"auth/" = ["@acme/security"]`). Never the author. | GitHub, Gitea/Forgejo, GitLab (users) |
 | Label | `--labels` / `labels = true` | Keeps `diffverdict/pass\|review\|fail`, `diffverdict/risk-<level>`, `diffverdict/size-<xs..xl>` (and `diffverdict/ai-assisted`) in step; other labels are untouched. | GitHub, GitLab |
+| Comment less | `comment_on = "problems"` | No pull request comment while everything passes. One from an earlier run shrinks to a line. | All that get a comment |
 
 ```toml
 [actions]
@@ -296,7 +303,7 @@ In observe mode (`[gates] mode = "observe"`) only labels are applied.
 Permissions: GitHub needs `pull-requests: write` (and `issues: write` for labels on some setups), plus
 Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests" for approvals.
 For a bot approval to count towards required approvals, use a token of a user or app that counts. GitLab
-needs a token with `api` scope from a user who may approve. Bitbucket needs an app password or token with
+needs a token with `api` scope from a user who may approve. Bitbucket needs an access token or API token with
 pull request write access. Other templates take the flags through `DIFFVERDICT_ARGS` (GitLab, Bitbucket) or
 `args` (CircleCI orb, Jenkins step).
 
@@ -318,7 +325,7 @@ This repository is a [pre-commit](https://pre-commit.com) hook repository:
 # .pre-commit-config.yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.8.1
+    rev: v7.9.0
     hooks:
       - id: diffverdict          # on commit: the staged changes
       - id: diffverdict-push     # on push: every commit being pushed
@@ -372,7 +379,8 @@ The plugin adds three things:
    by editing the config, skipping tests or writing empty tests. Claude also uses the skill on its
    own when you ask it to check a branch before a PR.
 2. **The `diffverdict` MCP server**, with the `review_diff` and `review_git` tools (see below).
-3. **A push gate**: a `PreToolUse` hook on `git push`, `gh pr create` and `glab mr create`. It
+3. **A push gate**: a `PreToolUse` hook on `git push`, `gh pr create` and `glab mr create`, in Bash and PowerShell, and on the tools of
+   GitHub's MCP server that open a pull request or push files. It
    reviews `base...HEAD` before the command runs:
    * **FAIL**: the command is blocked and Claude gets the findings to fix.
    * **REVIEW**: you're asked to confirm, with the findings shown. Set
@@ -382,12 +390,24 @@ The plugin adds three things:
    When the command also commits (`git commit … && git push`), the working tree is reviewed, because the
    commit doesn't exist yet. A push the hook can't follow, such as `git push origin "$BRANCH"`, gets a note.
 
+   Settings come from the `diffverdict.toml` of the commit your branch started from, so a change to that file has no
+   effect here until it is merged. The same goes for the MCP tool `review_git`; `diffverdict review` in a terminal
+   reads the file on disk. When the check itself fails, you are asked.
+
    `DIFFVERDICT_BASE=origin/develop` changes the base branch; `DIFFVERDICT_HOOK_DISABLE=1` turns the
-   hook off. Without the plugin, point a `PreToolUse` hook in your own settings at
-   `integrations/claude-code/hooks/pre_push_gate.py`.
+   hook off. Without the plugin, let a `PreToolUse` hook in your own settings run `diffverdict hook --agent claude`.
+4. **A check when Claude says it is done**, off by default. With `DIFFVERDICT_HOOK_ON_STOP=1`, Claude is sent back once when the branch has
+   findings it can fix. Points for a person never send it back, and the same findings do so only once.
 
 Want just the MCP tools? `claude mcp add diffverdict -- python3 -m diffverdict mcp` (with DiffVerdict
 pip-installed).
+
+## Codex and Copilot
+
+`diffverdict hook --agent codex` and `diffverdict hook --agent copilot` answer those agents' hooks with the same review as the Claude Code
+push gate. Copy the file and follow the steps: [Codex](../integrations/codex/README.md), [Copilot](../integrations/copilot/README.md). A Codex
+hook can't ask the user, so there a REVIEW refuses the push and the agent hands it to you (`DIFFVERDICT_HOOK_ON_REVIEW=allow` changes that).
+Both follow the vendors' documentation and haven't run in a live session yet.
 
 ## MCP server
 
@@ -398,7 +418,8 @@ pip-installed).
 | `review_diff` | `diff`, `title`, `description`, `format`, `branch`, `pr_url` | Review a diff passed in the call |
 | `review_git` | `repo`, `base`, `include_uncommitted`, `title`, `description`, `format` | Review a local branch (base auto-detected); by default includes staged, unstaged and untracked changes |
 
-`format` is `markdown` (default), `json` or `summary`.
+`format` is `agent` (default: what to fix, how, what only a person can decide, and for `review_git` what changed since the last run),
+`markdown` (a full report for a person), `json` or `summary`. `review_git` gives the same findings as `diffverdict review --worktree`.
 
 **Claude Desktop.** Add this to `claude_desktop_config.json`, using the path to your DiffVerdict
 checkout:
@@ -521,7 +542,7 @@ Run the tests and the review **in the same job**, so the report belongs to this 
 by default GitHub tests a trial merge with the base branch, and files that differ from the pull request then have no data.
 
 ```yaml
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}

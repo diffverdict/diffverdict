@@ -13,7 +13,7 @@ from test_integrations import SQLI_PHP, git, make_repo, needs_git  # noqa: E402
 from diffverdict import lastrun  # noqa: E402
 from diffverdict.config import DEFAULTS, _merge  # noqa: E402
 from diffverdict.engine import ReviewEngine  # noqa: E402
-from diffverdict.reporters import to_agent, to_json, to_markdown, to_text  # noqa: E402
+from diffverdict.reporters import review_kind, to_agent, to_json, to_markdown, to_text  # noqa: E402
 
 ENGINE = ReviewEngine(DEFAULTS)
 
@@ -138,13 +138,57 @@ class NotReviewed(unittest.TestCase):
 class CommentLayout(unittest.TestCase):
     def test_the_answer_comes_first(self):
         text = to_markdown(ENGINE.review_diff(new_file("public/product.php", SQLI_PHP), title="feat: lookup", description="Adds a lookup."))
-        verdict, finding, fix, why, table = (text.index(s) for s in ("**FAIL**", "`public/product.php:3`", "Fix: ", "**Why:**", "| Pillar |"))
-        self.assertTrue(verdict < finding < fix < why < text.index("<details>") < table)
+        verdict, finding, fix, table = (text.index(s) for s in ("**FAIL**", "`public/product.php:3`", "Fix: ", "| Pillar |"))
+        self.assertTrue(verdict < finding < fix < text.index("<details>") < table)
 
     def test_a_pass_has_no_deciding_finding(self):
         r = ENGINE.review_diff(edit("README.md", "a", "b"), title="docs: fix a typo in the readme", description="The word was misspelled, so fix it.")
         self.assertEqual(r.decision.value, "pass")
-        self.assertNotIn("Fix: ", to_markdown(r).split("**Why:**")[0])
+        self.assertNotIn("Fix: ", to_markdown(r).split("<details>")[0])
+
+
+class WhatAReviewAsksFor(unittest.TestCase):
+    """fix, decide or read closely: said first, and once."""
+
+    def top(self, r):
+        return to_markdown(r).split("<details>")[0]
+
+    def test_only_the_estimate(self):
+        r = ENGINE.review_diff(new_file("app/a.py", "\n".join(f"x{i} = {i}" for i in range(150))) + new_file("tests/test_a.py", "def test_a():\n    assert x1 == 1"),
+                               title="fix: handle the empty case", description="It failed on an empty list, see #12.")
+        r.stats["decided_by"], r.decision = ["defect-risk"], type(r.decision)("review")
+        for p in r.pillars:
+            p.findings = [f for f in p.findings if f.severity.rank < 3]
+        self.assertEqual(review_kind(r), "read")
+        self.assertIn("Nothing has to be fixed", self.top(r))
+        self.assertIn("1 in 5", self.top(r))
+        self.assertNotIn("Fix:", self.top(r))
+        self.assertIn("fixes won't change the verdict", to_agent(r))
+        self.assertNotIn("run again", to_agent(r))
+        del r.stats["defect_risk_measured"]             # another threshold or model: the measured share doesn't apply
+        self.assertNotIn("1 in 5", self.top(r))
+
+    def test_a_person_decides(self):
+        r = ENGINE.review_diff(new_file("app/payments/refund.py", "def refund():\n    return 1") + new_file("tests/test_refund.py", "def test_r():\n    assert refund() == 1"),
+                               title="feat: refunds", description="Support does this by hand today, so add it.")
+        self.assertEqual((r.decision.value, review_kind(r)), ("review", "decide"))
+        self.assertIn("For a person to decide", self.top(r))
+        self.assertIn("Nothing to fix here", to_text(r))
+
+    def test_each_reason_once_and_how_to_tune(self):
+        r = ENGINE.review_diff(new_file("public/product.php", SQLI_PHP), title="feat: lookup", description="Adds a lookup.")
+        self.assertEqual(self.top(r).count(r.blockers[0].message.rstrip(".")), 1)
+        self.assertNotIn("[FAIL]", self.top(r))
+        for text in (to_markdown(r), to_text(r)):
+            self.assertIn(f"diffverdict explain {r.blockers[0].rule}", text)
+        self.assertNotIn("explain", to_agent(r))
+        self.assertIn(f"rules.md#{r.blockers[0].rule.lower()}", to_markdown(r))
+
+    def test_waived_and_hosted_link(self):
+        r = ReviewEngine(_merge(DEFAULTS, {"suppress": [{"rule": "SEC-SQLI"}]})).review_diff(new_file("public/product.php", SQLI_PHP), title="feat: x")
+        r.stats["url"] = "https://dv.example/app#/reviews/rv_1"
+        self.assertRegex(to_markdown(r), r"\d+ findings? waived")
+        self.assertIn("(https://dv.example/app#/reviews/rv_1)", to_markdown(r))
 
 
 class SinceTheLastPush(unittest.TestCase):

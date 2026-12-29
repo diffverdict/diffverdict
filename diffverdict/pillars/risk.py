@@ -155,7 +155,8 @@ class RiskPillar(Pillar):
         elif churn > c.get("size_low", 200):
             # v6: review effectiveness drops past ~200-400 lines (SmartBear/Cisco); size is the strongest
             # single defect predictor in JIT research, so it should move the score a little earlier
-            F.append(self.finding("RISK-SIZE", Severity.LOW, f"Moderately large change ({churn} lines)."))
+            F.append(self.finding("RISK-SIZE", Severity.LOW, f"Moderately large change ({churn} lines).",
+                                  suggestion="Fine if it is about one thing. If it holds two topics, split them."))
 
         # v7: spread is about *production* code. In the git backtest (3,671 commits, B-SZZ labels) a high
         # RISK-SPREAD was troubled less often than the base rate (lift 0.67): the hits were test-suite
@@ -345,7 +346,7 @@ class RiskPillar(Pillar):
         sev = Severity.HIGH if net >= 2 or sensitive else Severity.MEDIUM
         return [self.finding("RISK-CONTROL-REMOVED", sev,
                              f"{net} security-control line(s) removed (authorization, validation, path confinement, "
-                             "escaping or limits) with no replacement in this PR.",
+                             "escaping or limits), and the added lines hold fewer such checks.",
                              file=f.path, line=l.number, evidence=l.text.strip()[:160],
                              suggestion="Confirm the check moved elsewhere or is no longer needed; add a test.")]
 

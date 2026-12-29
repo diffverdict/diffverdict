@@ -12,17 +12,18 @@ Tools
 """
 from __future__ import annotations
 
+import copy
 import json
+import os
 import re
 import sys
 from typing import Any, TextIO
 
-from . import __version__, gitutil, path_rules, related
-from .config import load_config
+from . import __version__, agent_review, gitutil, path_rules
+from .config import DEFAULTS, ConfigError, load_config
 from .diff_parser import parse_diff
 from .engine import ReviewEngine
 from .models import ReviewReport
-from .pillars.agent_eval import load_agent_eval
 from .reporters import to_agent, to_json, to_markdown
 
 FORMATS = ("markdown", "json", "summary", "agent")
@@ -34,14 +35,17 @@ INSTRUCTIONS = (
     "DiffVerdict is a pull request gate. It scores a change on six pillars (security, risk, quality, "
     "testing, documentation, AI hygiene) and returns PASS, REVIEW (a human must sign off) or FAIL with "
     "every finding explained. Fix blocking and critical findings first. Don't silence rules or weaken "
-    "tests to make it pass; ask the user before changing diffverdict.toml."
+    "tests to make it pass; ask the user before changing diffverdict.toml. Leave what only a person can decide to the person."
 )
 
-_FORMAT = {"type": "string", "enum": list(FORMATS), "default": "markdown",
-           "description": "markdown: full report; json: machine-readable report; summary: decision and findings only; "
-                          "agent: what to fix, how, and what only a person can decide"}
+_FORMAT = {"type": "string", "enum": list(FORMATS), "default": "agent",
+           "description": "agent: what to fix, how, what only a person can decide and, for review_git, what changed since the last run; "
+                          "markdown: full report for a person; json: machine-readable report; summary: decision and findings only"}
 _TITLE = {"type": "string", "description": "Pull request title (affects the documentation pillar)."}
 _DESC = {"type": "string", "description": "Pull request description: what changed and why."}
+_ALLOWED = {"type": "array", "items": {"type": "string"},
+            "description": "The only paths the user allowed for this task, e.g. ['src/billing/**']. Any other changed file "
+                           "asks for a review. Pass what the user said; don't guess it and don't widen it."}
 
 TOOL_REVIEW_DIFF = {
     "name": "review_diff",
@@ -55,6 +59,7 @@ TOOL_REVIEW_DIFF = {
                        "branch": {"type": "string", "description": "Source branch name. On a hosted DiffVerdict, "
                                   "always pass it: repeated reviews of a branch then count as one pull request."},
                        "pr_url": {"type": "string", "description": "URL of the pull request, once it exists."},
+                       "allowed_paths": _ALLOWED,
                        "agent_eval": {"type": "object", "description": "Optional agent-eval-kit results.json "
                                       "content: gate the change on the agent's eval results."},
                        "agent_eval_baseline": {"type": "object", "description": "Optional baseline results.json "
@@ -68,7 +73,7 @@ TOOL_REVIEW_GIT = {
     "name": "review_git",
     "title": "Review a local branch with DiffVerdict",
     "description": "Review the current branch of a local git repository against its base branch "
-                   "(default: the remote's default branch). Uses the repository's diffverdict.toml.",
+                   "(default: the remote's default branch). Uses the diffverdict.toml of the commit the branch started from.",
     "inputSchema": {
         "type": "object",
         "properties": {
@@ -76,10 +81,7 @@ TOOL_REVIEW_GIT = {
             "base": {"type": "string", "description": "Base branch or commit, e.g. origin/main (default: auto-detected)."},
             "include_uncommitted": {"type": "boolean", "default": True,
                                     "description": "Also review staged, unstaged and untracked changes, not just commits."},
-            "allowed_paths": {"type": "array", "items": {"type": "string"},
-                              "description": "The only paths the user allowed for this task, e.g. ['src/billing/**']. Any "
-                                             "other changed file asks for a review. Pass what the user said; don't guess "
-                                             "it and don't widen it."},
+            "allowed_paths": _ALLOWED,
             "title": _TITLE, "description": _DESC, "format": _FORMAT,
             "agent_eval_results": {"type": "string", "description": "Path (relative to the repo) of an agent-eval-kit "
                                    "results.json. Default: [pillars.agent_eval] results in diffverdict.toml."},
@@ -123,20 +125,21 @@ def summarize(r: ReviewReport) -> str:
     return "\n".join(lines)
 
 
-def render(r: ReviewReport, fmt: str) -> str:
+def render(r: ReviewReport, fmt: str, since: Any = None) -> str:
     if fmt == "json":
         return to_json(r)
     if fmt == "summary":
         return summarize(r)
     if fmt == "agent":
-        return to_agent(r)
+        return to_agent(r, since=since)
     return to_markdown(r, max_findings=100)
 
 
 class MCPServer:
     def __init__(self, config: dict[str, Any] | None = None, allow_git: bool = True,
-                 config_is_explicit: bool = False):
+                 config_is_explicit: bool = False, config_error: str = ""):
         self.config = config or load_config()
+        self.config_error = config_error
         self.allow_git = allow_git
         self.config_is_explicit = config_is_explicit
         self.protocol = LATEST
@@ -146,13 +149,19 @@ class MCPServer:
         return [TOOL_REVIEW_DIFF] + ([TOOL_REVIEW_GIT] if self.allow_git else [])
 
     def call_tool(self, name: str, args: dict[str, Any]) -> str:
-        fmt = args.get("format") or "markdown"
+        fmt = args.get("format") or "agent"
         if fmt not in FORMATS:
             raise ToolError(f"unknown format {fmt!r}")
         if name == "review_diff":
             diff = args.get("diff")
             if not isinstance(diff, str) or not diff.strip():
                 raise ToolError("'diff' must be a non-empty unified diff")
+            files = parse_diff(diff)
+            if not files:
+                raise ToolError("nothing was reviewed: 'diff' holds no file changes. It must be the output of `git diff`; "
+                                "check that the command that made it worked")
+            if self.config_error:
+                raise ToolError(f"nothing was reviewed: {self.config_error}")
             extras: dict[str, Any] = {}
             for key in ("agent_eval", "agent_eval_baseline"):
                 val = args.get(key)
@@ -161,6 +170,12 @@ class MCPServer:
                 if not isinstance(val, dict) or "overall" not in val.get("summary", {}):
                     raise ToolError(f"'{key}' must be the content of an agenteval results.json")
                 extras[key] = val
+            if (allowed := args.get("allowed_paths")) is not None:
+                try:
+                    path_rules.check_globs(allowed)
+                except ValueError as e:
+                    raise ToolError(str(e)) from None
+                extras["outside"] = path_rules.outside(files, allowed)
             report = ReviewEngine(self.config).review_diff(diff, title=args.get("title") or "",
                                                            description=args.get("description") or "",
                                                            extras=extras)
@@ -174,35 +189,18 @@ class MCPServer:
         if not gitutil.is_repo(repo):
             raise ToolError(f"{repo!r} is not a git repository")
         root = gitutil.toplevel(repo)
-        base = args.get("base") or gitutil.default_base(root)
-        if not base:
-            raise ToolError("could not detect a base branch; pass 'base', e.g. 'origin/main'")
+        uncommitted = args.get("include_uncommitted", True)
         try:
-            if args.get("include_uncommitted", True):
-                diff = gitutil.diff_against_worktree(base, root)
-            else:
-                diff = gitutil.diff_range(f"{base}...HEAD", root)
-        except gitutil.GitError as e:
-            raise ToolError(str(e)) from e
-        if not diff.strip():
-            return f"No changes between {base} and the working tree; nothing to review."
-        title, body = gitutil.last_commit_message("HEAD", root)
-        cfg = self.config if self.config_is_explicit else load_config(search_dir=root)
-        extras = load_agent_eval(cfg, root, args.get("agent_eval_results"), args.get("agent_eval_baseline"),
-                                 missing_ok=not args.get("agent_eval_results"))
-        if (allowed := args.get("allowed_paths")) is not None:
-            files = parse_diff(diff)
-            try:
-                path_rules.check_allowed(allowed, files, gitutil.tracked_files(root))
-            except ValueError as e:
-                raise ToolError(str(e)) from None
-            extras = {**(extras or {}), "outside": path_rules.outside(files, allowed)}
-        head = related.WORKTREE if args.get("include_uncommitted", True) else "HEAD"
-        extras["checkout"] = lambda: related.checkout(root, base, head, cfg, merge_base=True)     # for the LLM reviewer
-        report = ReviewEngine(cfg).review_diff(diff, title=args.get("title") or title,
-                                               description=args.get("description") or body, extras=extras)
-        return f"Reviewed {base}...{'working tree' if args.get('include_uncommitted', True) else 'HEAD'} in {root}\n\n" \
-               + render(report, fmt)
+            done = agent_review.branch(root, args.get("base"), uncommitted, args.get("title") or "", args.get("description") or "",
+                                       config=self.config if self.config_is_explicit else None, allowed=args.get("allowed_paths"),
+                                       evals=(args.get("agent_eval_results"), args.get("agent_eval_baseline")))
+        except (ConfigError, gitutil.GitError, ValueError) as e:
+            raise ToolError(f"nothing was reviewed: {e}") from None
+        if done is None:
+            return f"No changes between {args.get('base') or 'the base branch'} and {'the working tree' if uncommitted else 'HEAD'}; nothing to review."
+        notes = [n for n in (done.note, *done.scope.notes) if n]
+        return f"Reviewed {done.scope.label} in {root}\n" + "".join(f"Note: {n}\n" for n in notes) + "\n" \
+            + render(done.report, fmt, done.since)
 
     # -- JSON-RPC ------------------------------------------------------------------------------
     @staticmethod
@@ -281,9 +279,16 @@ class _RPCError(Exception):
 
 def serve_stdio(config: dict[str, Any] | None = None, stdin: TextIO | None = None,
                 stdout: TextIO | None = None, config_is_explicit: bool = False) -> None:
+    config_error = ""
+    if config is None:
+        try:
+            config = load_config(search_dir=os.getcwd())
+        except (ConfigError, OSError) as e:         # a client shows a server that stops only as "failed"
+            config, config_error = copy.deepcopy(DEFAULTS), str(e)
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout
-    server = MCPServer(config, allow_git=True, config_is_explicit=config_is_explicit)
+    server = MCPServer(config, allow_git=True, config_is_explicit=config_is_explicit,
+                       config_error=config_error)
     print(f"diffverdict MCP server {__version__} on stdio", file=sys.stderr, flush=True)
     for line in stdin:
         if not line.strip():

@@ -255,6 +255,9 @@ class SurfaceTests(unittest.TestCase):
             json.dump(results({"a": 1.0}, unsafe="a"), fh)
         with open(os.path.join(d, "diffverdict.toml"), "w") as fh:
             fh.write('[pillars.agent_eval]\nresults = "runs/latest.json"\n')
+        for args in (["checkout", "-q", "main"], ["add", "diffverdict.toml"], ["commit", "-qm", "config"],
+                     ["checkout", "-q", "-"], ["merge", "-q", "--no-edit", "main"]):     # the base branch's settings count
+            subprocess.run(["git", "-C", d, "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True)
         payload = json.dumps({"tool_name": "Bash", "cwd": d, "tool_input": {"command": "git push"}})
         env = {k: v for k, v in os.environ.items() if not k.startswith(("DIFFVERDICT_", "CLAUDE_PLUGIN"))}
         p = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True, env=env, timeout=60)

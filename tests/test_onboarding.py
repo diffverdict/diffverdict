@@ -8,6 +8,7 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from test_integrations import GIT_ENV, ROOT, SQLI_PHP, git, make_repo, needs_git  # noqa: E402
 
 from diffverdict import __version__, cli, onboarding  # noqa: E402
+from diffverdict.config import load_config  # noqa: E402
 
 
 def run(argv: list[str], env: dict | None = None) -> tuple[int, str, str]:
@@ -193,6 +195,46 @@ class HookTests(unittest.TestCase):
                                  capture_output=True, text=True, env={**env, "DIFFVERDICT_HOOK_DISABLE": "1"})
         self.assertEqual(allowed.returncode, 0, allowed.stderr)
 
+    def test_a_hook_whose_diffverdict_is_gone_says_so(self):
+        """`uv cache clean` or a deleted venv used to make every commit fail while doctor said "All good"."""
+        d, _, _ = make_repo({"docs/x.md": "# x\n"})
+        run(["init", "--platform", "github", "--hooks", "--repo", d])
+        hook = Path(d, ".git/hooks/pre-commit")
+        good = hook.read_text()
+        self.assertEqual(onboarding.hook_problem(hook), "")
+        hook.write_text(re.sub(r"(?m)^py=.*$", "py=/gone/bin/python", good))
+        git_dir = os.path.dirname(shutil.which("git"))
+        bare = tempfile.mkdtemp()               # a PATH with git and sh, without `diffverdict`
+        for tool in ("git", "sh"):
+            os.symlink(shutil.which(tool), os.path.join(bare, tool))
+        Path(d, "public").mkdir()
+        Path(d, "public/product.php").write_text(SQLI_PHP)
+        git(d, "add", "-A")
+        commit = ["git", "-C", d, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "x"]
+        self.assertTrue(git_dir)
+        with_path = {**GIT_ENV, "PATH": bare}
+        done = subprocess.run(commit, capture_output=True, text=True, env=with_path)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("NOT CHECKED", done.stderr)
+        code, out, _ = run(["doctor", "--repo", d], {"PATH": bare})
+        self.assertEqual(code, 1, out)
+        self.assertIn("is gone", out)
+        self.assertIn(onboarding.REPAIR, out)
+
+        # with the command installed, the hook uses it and still blocks
+        Path(bare, "diffverdict").write_text(f'#!{shutil.which("sh")}\nPYTHONPATH={ROOT} exec {sys.executable} -m diffverdict "$@"\n')
+        os.chmod(Path(bare, "diffverdict"), 0o755)
+        Path(d, "public/other.php").write_text(SQLI_PHP)
+        git(d, "add", "-A")
+        done = subprocess.run(commit, capture_output=True, text=True, env=with_path)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertEqual(run(["doctor", "--repo", d], {"PATH": bare})[0], 0)
+
+    def test_doctor_reads_hooks_of_older_versions(self):
+        hook = Path(tempfile.mkdtemp(), "pre-commit")
+        hook.write_text(f"#!/bin/sh\n{onboarding.HOOK_MARK}\nPYTHONPATH=/x${{PYTHONPATH:+:$PYTHONPATH}} exec /gone/python -m diffverdict review\n")
+        self.assertIn("/gone/python", onboarding.hook_problem(hook))
+
     def test_hooks_without_any_ci(self):
         """`init --hooks` in a repository with no CI and no known remote installs the hooks alone."""
         d = empty_repo()
@@ -229,6 +271,7 @@ class DoctorTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertIn("compare against origin/main", out)
         self.assertIn("no CI config runs DiffVerdict yet", out)
+        self.assertIn("diffverdict init --hooks", out)          # `init` alone would ask for a platform here
         self.assertIn("diffverdict init", out)
 
     def test_config_problems(self):
@@ -280,6 +323,63 @@ class DoctorTests(unittest.TestCase):
         code, _, err = run_ci(["--platform", "jenkins", "--repo", d], {"JENKINS_URL": "x", "GIT_COMMIT": "HEAD"})
         self.assertEqual(code, 3)
         self.assertIn("diffverdict doctor", err)
+
+
+@needs_git
+class IgnoreTests(unittest.TestCase):
+    def run_in(self, d: str, *args: str) -> tuple[int, str]:
+        out, old = io.StringIO(), os.getcwd()
+        os.chdir(d)
+        try:
+            with redirect_stdout(out), redirect_stderr(out):
+                return cli.main(["ignore", *args]), out.getvalue()
+        finally:
+            os.chdir(old)
+
+    def test_writes_a_waiver_that_works(self):
+        d, _, _ = make_repo({"public/product.php": SQLI_PHP})
+        path = os.path.join(d, "diffverdict.toml")
+        with open(path, "w") as fh:
+            fh.write("# mine\n[gates]\npillar_floor = 50")
+        code, out = self.run_in(d, "sec-sqli", "--path", "public/*", "--reason", 'the "id" is a constant')
+        self.assertEqual(code, 0, out)
+        self.assertIn("once it is merged", out)
+        cfg = load_config(path)
+        self.assertEqual((cfg["gates"]["pillar_floor"], cfg["suppress"]),
+                         (50, [{"rule": "SEC-SQLI", "path": "public/*", "reason": 'the "id" is a constant'}]))
+        with open(path) as fh:
+            self.assertTrue(fh.read().startswith("# mine\n"))
+
+    def test_refuses_what_would_have_no_effect(self):
+        d, _, _ = make_repo({"public/product.php": SQLI_PHP})
+        ok = {"rule": "SEC-SQLI", "--path": "public/*", "--reason": "r"}
+        for change, want in (({"rule": "SEC-SQLL"}, "SEC-SQLI"), ({"--path": "nope/*"}, "matches"), ({"--reason": " "}, "why"),
+                             ({"--expires": "2020-01-01"}, "past"), ({"--expires": "soon"}, "date")):
+            a = {**ok, **change}
+            code, out = self.run_in(d, a.pop("rule"), *(x for kv in a.items() for x in kv))
+            self.assertEqual(code, 3, out)
+            self.assertIn(want, out)
+        self.assertFalse(os.path.exists(os.path.join(d, "diffverdict.toml")))
+
+
+@needs_git
+class FirstCommandTests(unittest.TestCase):
+    def test_nothing_to_review_names_what_to_try(self):
+        d, _, _ = make_repo({"a.py": "x = 1\n"})
+        git(d, "checkout", "-q", "main")
+        self.assertNotIn("Try instead", run(["review", "--worktree", "--base", "main", "--repo", d])[1])     # one commit
+        Path(d, "b.md").write_text("text\n")
+        git(d, "add", "-A")
+        git(d, "-c", "commit.gpgsign=false", "commit", "-q", "-m", "Second")
+        code, out, _ = run(["review", "--worktree", "--base", "main", "--repo", d])
+        self.assertEqual(code, 0)
+        self.assertIn("--git HEAD~1..HEAD", out)
+        self.assertIn("backtest --path .", out)
+        self.assertNotIn("Try instead", run(["review", "--worktree", "--base", "main", "--repo", d, "--format", "json"])[1])
+
+    def test_version(self):
+        out = subprocess.run([sys.executable, "-m", "diffverdict", "--version"], capture_output=True, text=True, cwd=ROOT)
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, f"diffverdict {__version__}"))
 
 
 class PinnedVersionTests(unittest.TestCase):

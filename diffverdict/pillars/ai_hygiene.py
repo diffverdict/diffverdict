@@ -100,6 +100,8 @@ def _quoted_lines(f, lang: str) -> set[int]:
                 code = re.sub(r"""'"{3}'|"'{3}\"""", "", code)
                 if heredoc and (h := heredoc.search(code)):
                     closer = h.group(2)
+                elif lang in BLOCK_COMMENT_LANGS and t.strip().endswith("*/") and "/*" not in t and not re.search(r"""['"`]""", t):
+                    out.update(range(int(m.group(1)), no))      # the comment that ends here opened above the hunk
                 elif lang in BLOCK_COMMENT_LANGS and code.lstrip().startswith("/*"):
                     closer = None if "*/" in code else "*/"
                 elif lang in TRIPLE_QUOTE_LANGS and len(q := list(TRIPLE_QUOTE.finditer(code))) % 2:

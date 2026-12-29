@@ -65,6 +65,7 @@ DEFAULTS: dict[str, Any] = {
     "together": [],
     # what `diffverdict ci` does with the verdict (actions.py); all off by default. Never changes the decision.
     "actions": {
+        "comment_on": "always",           # problems: no comment while everything passes; one that exists shrinks to a line
         "approve": False,                 # approve PASS pull requests that qualify (below)
         "approve_max_risk": "low",        # highest risk level that may be approved: low | medium | high
         "approve_authors": "trusted",     # trusted: GitHub owners, members, collaborators only; any: everyone
@@ -108,16 +109,69 @@ def find_config(search_dir: str) -> str | None:
     return next((p for d in dirs for name in CONFIG_NAMES if os.path.exists(p := os.path.join(d, name))), None)
 
 
+def _check_shape(given: dict[str, Any], default: dict[str, Any], name: str, at: str = "") -> None:
+    """A table where a list belongs (or the reverse) would crash a review half way."""
+    for key, value in given.items():
+        want, where = default.get(key), f"{at}{key}"
+        if isinstance(want, dict):
+            if not isinstance(value, dict):
+                raise ConfigError(f"{name}: `{where}` must be a table, written as [{where}]"
+                                  + (' with paths = ["..."]' if where == "ignore" else ""))
+            _check_shape(value, want, name, where + ".")
+        elif isinstance(want, list) and not isinstance(value, list):
+            raise ConfigError(f"{name}: `{where}` must be a list")
+
+
+def parse_config(text: str, name: str) -> dict[str, Any]:
+    """The text of a diffverdict.toml merged over the defaults."""
+    try:
+        given = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"{name} is not valid TOML: {e}") from None
+    _check_shape(given, DEFAULTS, name)
+    return _merge(DEFAULTS, given)
+
+
 def load_config(path: str | None = None, search_dir: str | None = None) -> dict[str, Any]:
     if path is None and search_dir:
         path = find_config(search_dir)
     if not path:
         return copy.deepcopy(DEFAULTS)
     try:
-        with open(path, "rb") as fh:
-            return _merge(DEFAULTS, tomllib.load(fh))
-    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        with open(path, encoding="utf-8") as fh:
+            return parse_config(fh.read(), path)
+    except UnicodeDecodeError as e:
         raise ConfigError(f"{path} is not valid TOML: {e}") from None
+
+
+def committed_config(repo: str, rev: str, names: tuple[str, ...] = CONFIG_NAMES) -> tuple[dict[str, Any], str]:
+    """The configuration as the commit `rev` has it, and where it was found ("defaults" if nowhere)."""
+    from . import gitutil
+    for name in names:
+        spec = gitutil._check_rev(f"{rev}:{name}")
+        if gitutil.run_git(["cat-file", "-t", spec], repo, check=False).strip() == "blob":
+            where = f"{name} at {rev[:12]}"
+            return parse_config(gitutil.run_git(["show", spec], repo), where), where
+    return copy.deepcopy(DEFAULTS), "defaults"
+
+
+def agent_config(root: str, start: str) -> tuple[dict[str, Any], str]:
+    """The configuration for judging a coding agent's work, and a note when the one on disk differs.
+
+    An agent can edit diffverdict.toml like any other file, so the settings come from the commit its change starts
+    from, as they do in CI (decisions 0006 and 0028)."""
+    from . import gitutil
+    cfg, _ = committed_config(root, start)
+    disk = find_config(root)
+    if not disk:
+        return cfg, ""
+    try:
+        if load_config(disk) == cfg:
+            return cfg, ""
+    except (ConfigError, OSError):
+        pass
+    return cfg, (f"{os.path.basename(disk)} differs from the version this change started from ({gitutil.short(start)}). "
+                 "That version was used; the new settings count once they are merged.")
 
 
 def is_ignored(path: str, config: dict[str, Any]) -> bool:

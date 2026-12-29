@@ -860,6 +860,7 @@ def add_parser(sub) -> None:
                         "With one --path its own diffverdict.toml is used")
     b.add_argument("--compare-config", metavar="FILE",
                    help="git mode: replay the same commits with this configuration too, and list every changed verdict")
+    b.add_argument("--stats", action="store_true", help="with --path: print the statistics too, not only the answer")
     b.add_argument("--months", type=int, default=18, help="git mode: months of history to read")
     b.add_argument("--warmup-days", type=int, default=180, help="git mode: history-only period before scoring")
     b.add_argument("--follow-up-days", "--censor-days", dest="follow_up_days", type=int, default=60,

@@ -36,7 +36,6 @@ import os
 import re
 import sys
 import tempfile
-import tomllib
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -44,7 +43,7 @@ from dataclasses import dataclass
 from typing import Any, Mapping
 
 from . import gitutil, lastrun
-from .config import CONFIG_NAMES, DEFAULTS, _merge, load_config
+from .config import CONFIG_NAMES, committed_config, load_config
 from .engine import ReviewEngine
 from .models import Decision, ReviewReport
 from .pillars.agent_eval import load_agent_eval
@@ -85,9 +84,10 @@ class CIContext:
     token: str
     forge: str = ""        # where the PR lives: github | gitea | gitlab | bitbucket | azure ("" = unknown)
     base_branch: str = ""  # target branch; used when the base commit isn't known or isn't fetched
-    user: str = ""         # Bitbucket: username for app-password (basic) auth
+    user: str = ""         # Bitbucket: account email for an Atlassian API token (basic auth)
     author_association: str = ""   # GitHub: OWNER / MEMBER / CONTRIBUTOR / FIRST_TIME_CONTRIBUTOR ... (defect-risk model)
     earlier: tuple[Any, str] | None = None     # DiffVerdict's comment from an earlier run: how to find it, its text
+    rules_from: str = ""   # commit whose branch holds the trusted settings, when that isn't `base` (GitHub stacks)
     author: str = ""       # the PR author's login, where the CI says (never asked to review their own PR)
 
     @property
@@ -97,6 +97,10 @@ class CIContext:
 
 class CIError(RuntimeError):
     pass
+
+
+class NothingToReview(Exception):
+    """The job runs for something that was reviewed before. The message says what."""
 
 
 def _token(env: Mapping[str, str], forge: str) -> str:
@@ -158,6 +162,9 @@ def github_context(env: Mapping[str, str]) -> CIContext:
     with open(path, encoding="utf-8") as fh:
         event = json.load(fh)
     pr = event.get("pull_request")
+    if not pr and event.get("merge_group"):
+        raise NothingToReview("this is a merge queue, and each pull request in it was reviewed before it could enter. "
+                              "Keep this check required on the branch, or that isn't so")
     if not pr:
         raise CIError(f"event '{env.get('GITHUB_EVENT_NAME', '?')}' has no pull_request; "
                       "trigger the workflow with `on: pull_request`")
@@ -169,6 +176,8 @@ def github_context(env: Mapping[str, str]) -> CIContext:
         token=_token(env, forge), base_branch=(pr.get("base") or {}).get("ref") or "",
         author_association=("BOT" if (pr.get("user") or {}).get("type") == "Bot" else pr.get("author_association") or ""),
         author=(pr.get("user") or {}).get("login") or "",
+        # a pull request in a stack targets the one below it, which nobody has merged: its settings aren't trusted yet
+        rules_from=((pr.get("stack") or {}).get("base") or {}).get("sha") or "",
     )
     load_pr_meta(ctx)   # a re-run replays the saved event, with the title and description of that time
     return ctx
@@ -181,9 +190,13 @@ def gitlab_context(env: Mapping[str, str]) -> CIContext:
                       "(rules: - if: $CI_PIPELINE_SOURCE == \"merge_request_event\")")
     ctx = CIContext(
         platform="gitlab", forge="gitlab", base=env.get("CI_MERGE_REQUEST_DIFF_BASE_SHA", ""),
-        head=env.get("CI_COMMIT_SHA", "HEAD"), title=env.get("CI_MERGE_REQUEST_TITLE", ""),
+        # a merged results pipeline runs on a trial merge, which holds other people's changes too; only there GitLab
+        # sets the source branch's own commit
+        head=env.get("CI_MERGE_REQUEST_SOURCE_BRANCH_SHA") or env.get("CI_COMMIT_SHA", "HEAD"),
+        title=env.get("CI_MERGE_REQUEST_TITLE", ""),
         description=env.get("CI_MERGE_REQUEST_DESCRIPTION", ""), number=iid,
-        project=env.get("CI_PROJECT_ID", ""), api_url=env.get("CI_API_V4_URL", ""),
+        # for a merge request from a fork the pipeline can run in the fork, which has its own number 4
+        project=env.get("CI_MERGE_REQUEST_PROJECT_ID") or env.get("CI_PROJECT_ID", ""), api_url=env.get("CI_API_V4_URL", ""),
         token=_token(env, "gitlab"), base_branch=env.get("CI_MERGE_REQUEST_TARGET_BRANCH_NAME", ""),
         author=env.get("GITLAB_USER_LOGIN", ""),
     )
@@ -323,6 +336,7 @@ def load_pr_meta(ctx: CIContext) -> None:
             pr = _api(ctx, "GET", f"/projects/{_gl_project(ctx)}/merge_requests/{ctx.number}") or {}
             title, desc = pr.get("title"), pr.get("description")
             base_sha, branch = (pr.get("diff_refs") or {}).get("base_sha"), pr.get("target_branch")
+            ctx.author = (pr.get("author") or {}).get("username") or ctx.author      # not who started the pipeline
         elif ctx.forge == "bitbucket":
             pr = _api(ctx, "GET", f"/repositories/{ctx.project}/pullrequests/{ctx.number}") or {}
             title, desc = pr.get("title"), pr.get("description")
@@ -757,7 +771,11 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
         return 3
     repo = a.repo or "."
     try:
-        ctx = CONTEXTS[platform](env)
+        try:
+            ctx = CONTEXTS[platform](env)
+        except NothingToReview as e:
+            print(f"DiffVerdict: nothing to review: {e}.")
+            return 0
         if a.base:
             ctx.base, ctx.base_branch = a.base, ""
         elif a.base_branch and not ctx.base_branch:
@@ -769,6 +787,12 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
         base = resolve_base(ctx, repo)
         diff = gitutil.diff_range(f"{base}...{ctx.head}", repo)
         merge_base = gitutil.run_git(["merge-base", "--end-of-options", base, ctx.head], repo, check=False).strip()
+        trusted = merge_base or base
+        if ctx.rules_from and not a.base:
+            if not gitutil.rev_exists(ctx.rules_from, repo):
+                raise CIError(f"commit {ctx.rules_from}, which this stack is built on, is not in the clone; fetch full "
+                              f"history ({FETCH_HINT[platform]})")
+            trusted = gitutil.merge_base(ctx.rules_from, repo, ctx.head)
         if not ctx.title:
             ctx.title, ctx.description = gitutil.last_commit_message(ctx.head, repo)
     except (CIError, gitutil.GitError) as e:
@@ -777,7 +801,7 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
         return 3
 
     try:
-        cfg, source = ci_config(repo, merge_base or base, a.config, getattr(a, "config_from_head", False))
+        cfg, source = ci_config(repo, trusted, a.config, getattr(a, "config_from_head", False))
     except (ValueError, OSError, gitutil.GitError) as e:
         print(f"diffverdict ci: can't read the configuration: {e}", file=sys.stderr)
         return 3
@@ -825,10 +849,10 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
             return 3
     else:
         # the change's own `diffverdict: ignore` comments count only if the base branch says so (decision 0016)
-        trusted = source != "head" and (cfg.get("gates") or {}).get("inline_ignores") is True
+        own_ignores = source != "head" and (cfg.get("gates") or {}).get("inline_ignores") is True
         from . import related                             # code around the change, for the LLM reviewer only
         extras["checkout"] = lambda: related.checkout(repo, merge_base or base, ctx.head, cfg)
-        engine = ReviewEngine(cfg, inline_ignores=trusted)
+        engine = ReviewEngine(cfg, inline_ignores=own_ignores)
         report = engine.review_diff(diff, title=ctx.title, description=ctx.description, author=ctx.author,
                                     extras=extras)
     md = to_markdown(report)
@@ -886,10 +910,14 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
             try:
                 settings = lastrun.config_id(cfg)
                 since = lastrun.since_push(earlier_comment(ctx), report, diff, settings, ctx.head)
-                md = to_markdown(report, since=since)
+                quiet = report.decision == Decision.PASS and (cfg.get("actions") or {}).get("comment_on") == "problems"
+                md = f"DiffVerdict: **PASS** ({report.score:.1f}/100). {since}".rstrip() if quiet else to_markdown(report, since=since)
                 if ctx.forge != "bitbucket":          # Bitbucket prints HTML comments instead of hiding them
                     md += "\n\n" + lastrun.pack_state(report, diff, settings, ctx.head)
-                print(f"DiffVerdict: comment {upsert_comment(ctx, md, resolved=report.decision == Decision.PASS)}")
+                if quiet and not earlier_comment(ctx):
+                    print("DiffVerdict: no comment, because the change passes (comment_on = \"problems\")")
+                else:
+                    print(f"DiffVerdict: comment {upsert_comment(ctx, md, resolved=report.decision == Decision.PASS)}")
             except CIError as e:
                 _warn(platform, f"could not post the report comment ({e}). On fork PRs the token is read-only; "
                                 "the report is still in the job summary/artifacts.")
@@ -898,7 +926,7 @@ def run(a: argparse.Namespace, env: Mapping[str, str] | None = None) -> int:
     for flag in ("approve", "request_reviewers", "labels"):
         if getattr(a, flag, False):
             acfg[flag] = True
-    run_actions(ctx, report, diff, cfg, repo, merge_base or base)
+    run_actions(ctx, report, diff, cfg, repo, trusted)
     return code
 
 
@@ -941,6 +969,8 @@ def _remote_review(ctx: CIContext, diff: str, extras: dict):
                   or os.environ.get("SYSTEM_PULLREQUEST_SOURCEBRANCH", "").removeprefix("refs/heads/")}
     if extras.get("coverage"):
         body["coverage"] = extras["coverage"]
+    if extras.get("history"):               # three counts; without them the server's verdict could differ from a local one
+        body["history"] = extras["history"]
     if extras.get("external_findings"):
         print("diffverdict ci: note: --import-sarif findings are not sent to the server; pass SARIF via the API",
               file=sys.stderr)
@@ -950,7 +980,10 @@ def _remote_review(ctx: CIContext, diff: str, extras: dict):
         print(f"diffverdict ci: hosted review failed: {e}", file=sys.stderr)
         return None
     print(f"DiffVerdict: recorded as {out.get('id')} · {out.get('url')}")
-    return report_from_dict(out)
+    report = report_from_dict(out)
+    if re.match(r"https?://[^\s()<>]+$", str(out.get("url") or "")):
+        report.stats["url"] = out["url"]            # the comment links to it
+    return report
 
 
 def ci_config(repo: str, base: str, explicit: str | None = None,
@@ -976,16 +1009,7 @@ def ci_config(repo: str, base: str, explicit: str | None = None,
         if not tracked:
             return load_config(explicit), explicit
         names = (rel.replace(os.sep, "/"),)
-    for name in names:
-        spec = gitutil._check_rev(f"{base}:{name}")
-        if gitutil.run_git(["cat-file", "-t", spec], repo, check=False).strip() != "blob":
-            continue
-        text = gitutil.run_git(["show", spec], repo)
-        try:
-            return _merge(DEFAULTS, tomllib.loads(text)), f"{name} at {base[:12]}"
-        except tomllib.TOMLDecodeError as e:
-            raise ValueError(f"{name} at {base[:12]} is not valid TOML: {e}") from None
-    return _merge(DEFAULTS, {}), "defaults"
+    return committed_config(repo, base, names)
 
 
 def config_changes(diff: str, explicit: str | None = None) -> list[str]:

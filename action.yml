@@ -112,6 +112,8 @@ runs:
         MG_LABELS: ${{ inputs.labels }}
       run: |
         py=python3; command -v python3 >/dev/null || py=python
+        "$py" -c 'import sys; sys.exit(sys.version_info < (3, 11))' || {
+          echo "::error title=DiffVerdict::This runner has $("$py" -V 2>&1); DiffVerdict needs 3.11 or newer. Add actions/setup-python before it."; exit 1; }
         args=(ci --platform github --fail-on "$MG_FAIL_ON" --markdown "$RUNNER_TEMP/diffverdict.md")
         [ "$MG_COMMENT" = "true" ] || args+=(--no-comment)
         [ "$MG_ANNOTATIONS" = "true" ] || args+=(--no-annotations)
@@ -132,7 +134,7 @@ runs:
 
     # runs after a FAIL too; `decision` is only set once the review (and the SARIF file) exists
     - if: ${{ always() && inputs.sarif == 'true' && steps.review.outputs.decision != '' }}
-      uses: github/codeql-action/upload-sarif@v3
+      uses: github/codeql-action/upload-sarif@v4
       with:
         sarif_file: ${{ runner.temp }}/diffverdict.sarif
         category: diffverdict

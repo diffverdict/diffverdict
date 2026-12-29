@@ -13,8 +13,11 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import shlex
+import shutil
 import stat
+import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass, field
@@ -121,14 +124,18 @@ def _github_workflow(hosted: bool, gitea: bool) -> str:
     action = f"https://github.com/{ACTION_REF}" if gitea else ACTION_REF
     runs_on = ("ubuntu-latest   # a label your runner has; its image needs python3 (3.11+) and git"
                if gitea else "ubuntu-latest")
+    # Gitea's and Forgejo's runners may lack the Node 24 that v5 needs, and they have no merge queue
+    checkout = "v4" if gitea else "v5"
+    edited = "    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too"
+    if not gitea:
+        edited += "\n  merge_group:    # only if you use a merge queue: lets this check report there"
     return f"""{head}
 # Gates every pull request: one PR comment kept up to date, annotations on the changed lines,
 # and a red check on FAIL. Options: {REPO_URL}/blob/main/docs/integrations.md#github-actions
 name: diffverdict
 on:
   pull_request:   # not pull_request_target: that would run fork code with a write token
-    types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
-
+{edited}
 permissions:
   contents: read
   pull-requests: write    # the PR comment
@@ -137,7 +144,7 @@ jobs:
   diffverdict:
     runs-on: {runs_on}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@{checkout}
         with:
           fetch-depth: 0  # DiffVerdict diffs base...head, so it needs the history
       - uses: {action}
@@ -371,13 +378,50 @@ PRE_COMMIT_SNIPPET = f"""repos:
 
 
 def hook_script(mode: str) -> str:
-    """A git hook that runs this DiffVerdict with this interpreter, so it works from a venv or a vendored copy."""
+    """A git hook that runs this DiffVerdict with this interpreter, so it works from a venv or a vendored copy.
+    When that copy is gone (`uv cache clean`, a deleted venv) it tries the installed command, and without one lets
+    the commit through and says so: a missing tool is no verdict (decision 0030)."""
     pkg_parent = str(Path(__file__).resolve().parent.parent)
     flag = "--staged" if mode == "pre-commit" else "--pre-push"
     return (f"#!/bin/sh\n{HOOK_MARK} (written by `diffverdict init --hooks`; DIFFVERDICT_HOOK_DISABLE=1 skips it)\n"
             '[ "${DIFFVERDICT_HOOK_DISABLE:-}" = "1" ] && exit 0\n'
-            f"PYTHONPATH={shlex.quote(pkg_parent)}${{PYTHONPATH:+:$PYTHONPATH}} "
-            f"exec {shlex.quote(sys.executable)} -m diffverdict review {flag} --brief --fail-on fail\n")
+            f"py={shlex.quote(sys.executable)}\nlib={shlex.quote(pkg_parent)}\n"
+            'if [ -x "$py" ] && [ -f "$lib/diffverdict/__init__.py" ]; then\n'
+            f'  PYTHONPATH="$lib${{PYTHONPATH:+:$PYTHONPATH}}" exec "$py" -m diffverdict review {flag} --brief --fail-on fail\n'
+            "elif command -v diffverdict >/dev/null 2>&1; then\n"
+            f"  exec diffverdict review {flag} --brief --fail-on fail\n"
+            "fi\n"
+            'echo "diffverdict: NOT CHECKED: the DiffVerdict this hook was installed with is gone." >&2\n'
+            f'echo "diffverdict: install it again, then run: {REPAIR}" >&2\n')
+
+
+REPAIR = "diffverdict init --hooks --force"
+
+
+def _in_uv_cache() -> bool:
+    """`uvx diffverdict` runs from uv's cache, which `uv cache clean` empties."""
+    return "archive-v" in str(Path(__file__).resolve()) or "/uv/environments-v" in str(Path(sys.executable)).replace("\\", "/")
+
+
+def hook_problem(path: Path) -> str:
+    """Why an installed DiffVerdict hook can't run the check, or "" when it can."""
+    text = path.read_text(errors="replace") if path.is_file() else ""
+    if HOOK_MARK not in text:
+        return ""               # written by hand or by another tool: nothing recorded to test
+    m = re.search(r"^py=(.+)$", text, re.M) or re.search(r"exec (\S+|'[^']+') -m diffverdict", text)
+    lib = re.search(r"^lib=(.+)$", text, re.M) or re.search(r"^PYTHONPATH=('[^']*'|[^$\s]*)", text, re.M)
+    if not m:
+        return ""
+    py, where = shlex.split(m.group(1))[0], (shlex.split(lib.group(1)) or [""])[0] if lib else ""
+    try:
+        if subprocess.run([py, "-c", "import diffverdict"], capture_output=True, timeout=20,
+                          env={**os.environ, "PYTHONPATH": where}, cwd="/").returncode == 0:
+            return ""
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+    if re.search(r"^py=", text, re.M) and shutil.which("diffverdict"):
+        return ""               # the hook falls back to the installed command
+    return f"the DiffVerdict that {path.name} was installed with ({py}) is gone or can't start"
 
 
 def hooks_dir(root: Path) -> Path:
@@ -408,6 +452,9 @@ def install_hooks(root: Path, force: bool, dry_run: bool) -> list[str]:
             path.write_text(hook_script(mode), encoding="utf-8")
             path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
         out.append(f"{'would install' if dry_run else 'installed'} {path} (blocks on FAIL)")
+    if _in_uv_cache():
+        out.append("note: this DiffVerdict runs from uv's cache, and the hooks stop checking when that is cleaned. "
+                   "To keep them working: uv tool install diffverdict")
     return out
 
 
@@ -478,8 +525,9 @@ def cmd_init(a: argparse.Namespace) -> int:
     print("\nNext steps:")
     for i, step in enumerate(steps, 1):
         print(f"  {i}. {step}")
+    print("\nSee what it would have said about your recent history: `diffverdict backtest --path .`")
     if not a.hooks:
-        print("\nCatch problems before they reach CI: `diffverdict init --hooks` installs commit and push hooks.")
+        print("Catch problems before they reach CI: `diffverdict init --hooks` installs commit and push hooks.")
     return 1 if blocked else 0
 
 
@@ -560,14 +608,21 @@ def _local_checks(root: Path, env: Mapping[str, str]) -> list[Check]:
     else:
         found = ci_platforms_in(root)
         hint = f" ({', '.join(LABELS[p] for p in found)} found)" if found else ""
-        out.append(Check(WARN, f"no CI config runs DiffVerdict yet{hint}", "run `diffverdict init` to add it"))
+        # without a CI or a known remote `init` asks for a platform, so name the command that works
+        platform = detect_setup(root)[0]
+        out.append(Check(WARN, f"no CI config runs DiffVerdict yet{hint}", "run `diffverdict init` to add it" if platform else
+                         "no CI? `diffverdict init --hooks` checks every commit and push here; "
+                         "otherwise `diffverdict init --platform <ci>`"))
     try:
         hooks = hooks_dir(root)
         have = [m for m in ("pre-commit", "pre-push") if _mentions_diffverdict(hooks / m)]
     except gitutil.GitError:
         have = []
     if have or _mentions_diffverdict(root / ".pre-commit-config.yaml"):
-        out.append(Check(OK, "git hooks run DiffVerdict" + (f" ({', '.join(have)})" if have else "")))
+        broken = [p for m in have if (p := hook_problem(hooks / m))]
+        out += [Check(FAIL, p, f"install DiffVerdict again, then `{REPAIR}`") for p in broken]
+        if not broken:
+            out.append(Check(OK, "git hooks run DiffVerdict" + (f" ({', '.join(have)})" if have else "")))
     return out
 
 

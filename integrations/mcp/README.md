@@ -11,7 +11,7 @@ and findings.
 | `review_git` | `repo`, `base`, `include_uncommitted`, `title`, `description`, `format` | Reviews a local branch against its base (auto-detected); includes uncommitted changes by default |
 | `review_diff` | `diff`, `title`, `description`, `format`, `branch`, `pr_url` | Reviews a diff passed in the call |
 
-`format` is `markdown` (default), `json`, `summary` or `agent` (what to fix, how, and what only a person can decide).
+`format` is `agent` (default: what to fix, how, and what only a person can decide), `markdown` (a full report), `json` or `summary`.
 
 **Time:** 3 minutes. **You need:** Python 3.11+. **No account needed.**
 
@@ -20,7 +20,7 @@ and findings.
 ### 1. Install DiffVerdict and find its path
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"
+uv tool install diffverdict        # or: pipx install diffverdict, or in a virtual environment: pip install diffverdict
 which diffverdict          # Windows: where diffverdict
 ```
 

@@ -289,9 +289,11 @@ def _row(name: str, c: dict[str, Any], rep, bot: bool, outcome: tuple[str, str, 
 
 def backtest_git(names: list[str], engines: list[ReviewEngine], months: int = 18, warmup_days: int = 180,
                  follow_up_days: int = 60, max_commits: int = 1500, refresh: bool = False, log=print,
-                 paths: list[str] | None = None, failed: list[str] | None = None) -> list[list[dict[str, Any]]]:
+                 paths: list[str] | None = None, failed: list[str] | None = None,
+                 young: list[str] | None = None) -> list[list[dict[str, Any]]]:
     """Rows per engine, over the same commits. `names` are cloned from GitHub, `paths` are local repositories.
-    The repositories that could not be read are added to `failed`."""
+    The repositories that could not be read are added to `failed`. With `young`, a repository without enough
+    follow-up is reviewed anyway and added there: its outcome labels mean nothing."""
     results: list[list[dict[str, Any]]] = [[] for _ in engines]
     since = (dt.date.today() - dt.timedelta(days=int(months * 30.5))).isoformat()
     for name, local in [(n, False) for n in names] + [(p, True) for p in paths or []]:
@@ -318,6 +320,10 @@ def backtest_git(names: list[str], engines: list[ReviewEngine], months: int = 18
         start = oldest + min(dt.timedelta(days=warmup_days), (newest - oldest) / 3)
         end = newest - dt.timedelta(days=follow_up_days)
         in_range = [c for c in commits if start <= times[c["sha"]] <= end]
+        if not in_range and young is not None:
+            # too young to know what went wrong later, but not too young to show what the gate would have said
+            in_range = commits
+            young.append(name)
         if not in_range:
             log(f"  {name}: too little history: no commit has {follow_up_days} days of follow-up; "
                 "see --follow-up-days and --months")
@@ -363,21 +369,27 @@ def backtest_git(names: list[str], engines: list[ReviewEngine], months: int = 18
     return results
 
 
-def plain_summary(rows: list[dict[str, Any]], follow_up_days: int, titles: int = 10) -> str:
-    """The answer to "what would this have done here", before any statistics."""
+def plain_summary(rows: list[dict[str, Any]], follow_up_days: int | None, titles: int = 10) -> str:
+    """The answer to "what would this have done here", before any statistics. `follow_up_days` None: the
+    repository is too young to tell which changes went wrong later, so nothing is said about that."""
     def later(rs: list[dict[str, Any]]) -> str:
         return f"{sum(r['label'] == 'troubled' for r in rs)} of the {len(rs)}"
     stopped = [r for r in rows if r["decision"] == "fail"]
     asked = [r for r in rows if r["decision"] == "review"]
     passed = [r for r in rows if r["decision"] == "pass"]
     out = [f"Of the last {len(rows)} changes, DiffVerdict would have passed {len(passed)}, asked for a review of "
-           f"{len(asked)} and stopped {len(stopped)}.",
-           f"Fixed or reverted within {follow_up_days} days: {later(passed)} passed, {later(asked)} sent to review, "
-           f"{later(stopped)} stopped."]
-    caught = [r for r in stopped + asked if r["label"] == "troubled"]
-    for head, rs in ((f"Flagged, and later fixed or reverted ({len(caught)}):", caught),
-                     (f"Stopped, and nothing went wrong later ({sum(r['label'] == 'clean' for r in stopped)}): "
-                      "check whether these are false alarms", [r for r in stopped if r["label"] == "clean"])):
+           f"{len(asked)} and stopped {len(stopped)}."]
+    if follow_up_days is None:
+        out.append("The history is too short to tell which of them were fixed or reverted later.")
+        lists = ((f"Stopped ({len(stopped)}):", stopped), (f"Sent to review ({len(asked)}):", asked))
+    else:
+        out.append(f"Fixed or reverted within {follow_up_days} days: {later(passed)} passed, {later(asked)} sent to review, "
+                   f"{later(stopped)} stopped.")
+        caught = [r for r in stopped + asked if r["label"] == "troubled"]
+        lists = ((f"Flagged, and later fixed or reverted ({len(caught)}):", caught),
+                 (f"Stopped, and nothing went wrong later ({sum(r['label'] == 'clean' for r in stopped)}): "
+                  "check whether these are false alarms", [r for r in stopped if r["label"] == "clean"]))
+    for head, rs in lists:
         if rs:
             out += ["", head]
             out += [f"  {r['sha']}  {r['title'][:70]}  [{', '.join(t.split(' ')[0] for t in r['top_findings'][:2])}]"
@@ -429,8 +441,9 @@ def run(a) -> int:
         print(f"can't read the configuration: {e}", file=sys.stderr)
         return 3
     names, failed = list(a.clone or []), []
+    young: list[str] | None = [] if own else None
     results = backtest_git(names, engines, a.months, a.warmup_days, a.follow_up_days, a.max_commits, a.refresh, log,
-                           paths, failed)
+                           paths, failed, young)
     rows = results[0]
     if not rows:
         print("Nothing was reviewed: " + (f"could not read {', '.join(failed)}." if failed else "no commits in range."),
@@ -446,6 +459,8 @@ def run(a) -> int:
         rep.update(source="git", label_version=LABEL_VERSION, follow_up_days=a.follow_up_days, provenance=provenance_split(rs))
         if failed:
             rep["skipped"] = failed
+        if young:
+            rep["outcomes_known"] = False       # nothing had time to be fixed or reverted: read the verdicts only
         return rep
 
     rep = report(rows)
@@ -453,11 +468,16 @@ def run(a) -> int:
         print(json.dumps({"report": rep, "compare": report(results[1], f" with {a.compare_config}")} if a.compare_config
                          else rep, indent=2))
     else:
-        print("\n" + plain_summary(rows, a.follow_up_days))
+        print("\n" + plain_summary(rows, None if young else a.follow_up_days))
+        if paths:
+            print("\nCommit messages stand in for pull request descriptions here, so expect fewer findings about a "
+                  "missing description on real pull requests.")
         if a.compare_config:
             from .backtest_compare import by_key, print_diff
             print(f"\nWith {a.compare_config} instead (old = {a.config or 'the current configuration'}, new = {a.compare_config}):")
             print_diff(by_key(rows), by_key(results[1]), show_all=True)
+        elif paths and not a.stats:
+            print("`--stats` adds the statistics; `diffverdict explain RULE` says what a rule means.")
         else:
             print_report(rep)
             pv = rep["provenance"]

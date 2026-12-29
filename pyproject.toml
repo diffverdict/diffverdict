@@ -6,7 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "diffverdict"
 dynamic = ["version"]
 description = "Pillar-based, risk-aware pull request review gate (PASS / REVIEW / FAIL), with agent-eval-kit for gating AI agent changes on evals"
-readme = "README.md"
+readme = "docs/pypi.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.11"
 dependencies = []          # standard library only

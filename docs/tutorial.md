@@ -26,15 +26,26 @@ Every finding says what is wrong, where, and how to fix it.
 **Step 1. Install DiffVerdict.**
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"
+uv tool install diffverdict        # with uv: https://docs.astral.sh/uv/
+pipx install diffverdict           # or with pipx
 ```
 
-This gives you a `diffverdict` command. It has no dependencies.
+This gives you a `diffverdict` command. It has no dependencies. In a virtual environment `pip install diffverdict` works too.
+Only want to try it? Put `uvx` in front: `uvx diffverdict review`.
 
-**Step 2. Go to your repository and review what you have.**
+**Step 2. Go to your repository and see what it would have said.**
 
 ```bash
 cd path/to/your-repo
+diffverdict backtest --path .
+```
+
+This replays your last changes, on your machine, and answers in plain words: how many would have passed, been sent to review or been
+stopped, and which of them were fixed or reverted later. It takes a few seconds to a minute.
+
+**Step 3. Review what you have now.**
+
+```bash
 diffverdict review
 ```
 
@@ -45,7 +56,7 @@ In a script or a coding agent's shell use `diffverdict review --worktree`: the s
 You get a report like this one:
 
 ```text
-DiffVerdict review  v7.8.1
+DiffVerdict review  v7.9.0
 Decision : FAIL   Score: 86.2/100   Risk: LOW   (pass ≥ 75, review ≥ 55)
 Changes  : 1 files, +3 −0   ·  defect risk 1% (low)
 Scope    : origin/main...working tree, 1 file (1 untracked)
@@ -77,6 +88,7 @@ Findings (3)
 | Command | What it does |
 |---|---|
 | `diffverdict review --brief` | Only the verdict, the reasons and the findings that decide |
+| `diffverdict ignore QUAL-SWALLOW --path "legacy/*" --reason "..."` | Waives a rule for some files; writes `diffverdict.toml` |
 | `diffverdict explain QUAL-SWALLOW` | What a rule matches, why it matters, an example, and how to tune it |
 | `diffverdict rules` | Every rule, by pillar |
 | `diffverdict review --worktree --format agent` | The same review for a coding agent: what to fix, and what only a person can decide |
@@ -174,7 +186,7 @@ instead of a new one appearing.
    - **If you already have one**, it prints two lines to add to it:
      ```yaml
      include:
-       - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.8.1/integrations/gitlab/diffverdict.gitlab-ci.yml
+       - remote: https://raw.githubusercontent.com/diffverdict/diffverdict/v7.9.0/integrations/gitlab/diffverdict.gitlab-ci.yml
      ```
      If your file already has an `include:` list, add the `- remote: …` line to it. If it has a
      `stages:` list, make sure `test` is in it.
@@ -252,7 +264,7 @@ your repository.
 1. **Add the DiffVerdict library (once per Jenkins):** **Manage Jenkins → System → Global Pipeline
    Libraries → Add**.
    - Name: `diffverdict`
-   - Default version: `v7.8.1`
+   - Default version: `v7.9.0`
    - Retrieval method: **Modern SCM → Git**, project repository `https://github.com/diffverdict/diffverdict.git`
    - Library Path: `integrations/jenkins/`
    - **Save.**
@@ -348,7 +360,7 @@ Catch problems before you even push. This works alongside any CI above, or on it
   ```yaml
   repos:
     - repo: https://github.com/diffverdict/diffverdict
-      rev: v7.8.1
+      rev: v7.9.0
       hooks:
         - id: diffverdict
         - id: diffverdict-push
@@ -496,7 +508,7 @@ and the review shows up in the dashboard.
 
 Buildkite, TeamCity, Drone, Woodpecker, Travis…: anything that can run a command and read its exit code.
 
-1. Install DiffVerdict in the job: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"`.
+1. Install DiffVerdict in the job: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.9.0"`.
 2. Make sure the job has the full git history (no shallow clone), including your main branch.
 3. Run:
    ```bash
@@ -524,7 +536,7 @@ diffverdict doctor
 ```
 
 ```text
-DiffVerdict 7.8.1 doctor
+DiffVerdict 7.9.0 doctor
   [ok  ] Python 3.12
   [ok  ] git repository /home/me/shop
   [ok  ] no diffverdict.toml: using the built-in defaults

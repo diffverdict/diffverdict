@@ -119,6 +119,8 @@ TEST_RELAXED = {"SEC-TLS-OFF", "SEC-DEBUG", "SEC-EVAL", "SEC-DESER", "SEC-CMDI",
                 # v7.5: IaC under test (`*.tftest.hcl`, fixtures, Terraform snippets in a rule's unit tests) is not
                 # deployed; DiffVerdict's own push gate blocked `acl = "public-read"` inside a Python test string
                 "SEC-PUBLIC-EXPOSURE", "SEC-OPEN-INGRESS", "SEC-INFRA-WEAKENED"}
+# a backtick is no syntax in Python and delimits a string in the others, so it never runs a command
+NO_BACKTICK_COMMAND = {"python", "javascript", "typescript", "go"}
 PATH_SANITIZER = re.compile(r"basename|secure_filename|realpath|getCanonicalPath|filepath\.(Clean|Base)|normpath|"
                             r"is_relative_to|HasPrefix|startsWith\(|startswith\(|safe_?join|path\.resolve")
 ADMIN_PORTS = {"22", "23", "3389", "3306", "5432", "6379", "27017", "9200", "5601", "11211", "2375"}
@@ -149,7 +151,7 @@ DEMO_VALUE = re.compile(r"(?i)pass(word|wd|w0rd)|p@ss|secret|changeme|change_me|
 # values of credential-named keys that are settings or references, not credentials: `http_tokens = "required"`
 # (IMDSv2), `secret_string = "arn:aws:secretsmanager:..."`, a KMS alias, a GCP/Azure resource path
 NOT_A_CREDENTIAL = re.compile(r"(?i)^(required|optional|enabled|disabled|true|false|none|auto|default)$|"
-                              r"^(arn:aws[\w-]*:|alias/|projects/|/subscriptions/|organizations/)")
+                              r"^(arn:aws[\w-]*:|alias/|projects/|/subscriptions/|organizations/|urn:ietf:params:)")
 
 # v7.8.1: more values that point at a secret: `$DB_PASSWORD` in a script, Traefik's `urn:k8s:secret:name:key`
 SECRET_REFERENCE = re.compile(r"^(?:\$[A-Z][A-Z0-9]*_[A-Z0-9_]+|urn:k8s:secret:[\w.:/-]+|(?:import\.meta|process\.env)\.\w+)$")
@@ -158,6 +160,9 @@ LOCAL_HOST = re.compile(r"@(?:localhost|127\.0\.0\.1|[a-z][a-z0-9_-]*)(?![\w.-])
 TRANSLATION = re.compile(r"(?i)(?:^|/)(?:lang|langs|locales?|i18n|l10n|translations?)/(?:.*/)?[\w.@-]+\.(?:json|ya?ml|php|js|ts)$")
 # languages where `"$name"` is plain text: in SQL it is a bound parameter ($name in SQLite and DuckDB)
 NO_DOLLAR_INTERP = {"csharp", "java", "go", "c", "cpp", "rust", "python"}
+# a value put into the statement: `... a='"$A"'`, `... id='$(clean "$id")'`
+SHELL_SPLICED = re.compile(r"""(?<=\S)["']\$\{?\w|(?i:\b(?:select|insert|update|delete)\b)[^\n]*(?:\$\(|`)""")
+SHELL_ARGUMENT = re.compile(r"""(?<=\s)"\$(?:\w+|\{\w+\})"(?=\s)""")
 TABLE_POS = re.compile(r"(?i)\b(?:from|into|update|join|table|order\s+by|group\s+by)\s+[\[\"`]?$")
 # an index or table name in a schema statement can't be bound, whatever the driver
 DDL_NAME = re.compile(r"(?i)\b(?:reindex|drop|create|alter)\b[^{}'\"]*\b(?:index|table|view|schema|concurrently|exists)\s+\"?$")
@@ -525,6 +530,9 @@ class SecurityPillar(Pillar):
             # `re.compile(r"exec(?:ute)?")`: text about eval, not a call. Not every string: a program handed to
             # `python -c` as text does run it
             return None
+        if rule.id == "SEC-CMDI" and ctx.language(f.path) in NO_BACKTICK_COMMAND and \
+                all(x.group(0).startswith("`") for x in rule.pattern.finditer(text)):
+            return None         # `cmd #{x}` runs a command in Ruby; here the backticks are Markdown or a string
         if rule.id == "SEC-XSS" and m.group(1):
             # v6.1: look at the whole assigned value, which often starts on the next line. The first assignment
             # on the line whose value isn't fixed text decides (`a.innerHTML = ""; b.innerHTML = name`)
@@ -605,6 +613,9 @@ class SecurityPillar(Pillar):
             cs_name = lang == "csharp" and re.search(r"""\$@?"[^"]*\{\w|@\$"[^"]*\{\w""", t) is not None
             if not cs_name:
                 t = DQ_LITERAL.sub(lambda m: re.sub(r"\$(?=[A-Za-z_])", "", m.group(0)), t)
+        elif lang == "shell" and not SHELL_SPLICED.search(t):
+            # `sqlite3 "$DB" "UPDATE ..."`: the file is an argument of its own, not SQL
+            t = SHELL_ARGUMENT.sub(" ", t)
         has_sql = SQL_TEXT.search(t) or SQL_CALL.search(t)
         if not has_sql:
             return None

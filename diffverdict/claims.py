@@ -41,6 +41,9 @@ ADDS_TESTS = re.compile(_START + r"(?:also\s+)?(?:add(?:s|ed)?|includes?|introdu
                         r"end-to-end|functional|automated|corresponding|matching|additional|extra|basic|missing|"
                         r"and|/|,)\s+){0,5}"
                         r"(?:unit[- ]?|regression[- ]?|integration[- ]?)?(?:test cases?|tests?)" + _END)
+# "Adds a retry and updates the changelog" makes two statements
+AND = re.compile(r"(?i),?\s+and\s+(?=(?:also\s+)?(?:adds?|added|updates?|updated|includes?|wr[io]te[sn]?|introduces?)\b)|"
+                 r",\s+(?=(?:adds?|added|updates?|updated|includes?)\b)")
 # the statement has to be about this change: at the start of a sentence, not "docs-only PRs get a label"
 DOCS_ONLY = re.compile(r"(?i)^(?:(?:this\s+(?:pr|pull request|change|commit|patch)?\s*(?:is|=)?|it is|it's|"
                        r"purely|just|a|text only[,;]?)\s+){0,4}(?:"
@@ -103,12 +106,15 @@ def _code_lines(f: FileChange) -> int:
 
 def contradicted(pr: PullRequest) -> Iterator[tuple[str, str, str]]:
     """(rule, sentence, what the diff shows) for each claim that the diff contradicts."""
-    said = [s for s in [pr.title.strip(), *sentences(pr.description)] if s and not UNSURE.search(s)]
+    # split after the doubt is checked: "If CI agrees, this adds tests and updates the changelog" claims nothing
+    said = [part for s in [pr.title.strip(), *sentences(pr.description)] if s and not UNSURE.search(s) for part in AND.split(s)]
     ignored = pr.extras.get("ignored_paths") or []              # left out by the configuration, but in the change
-    tested = any(ctx.is_test(p) or TEST_PATH.search(p) for p in [*ignored, *(f.path for f in pr.files)]) or \
-        any(ctx.is_code(f.path) and any(TEST_WORD.search(l.text) for l in f.added) for f in pr.files)
+    # a test file that only lost lines is no added test; one without readable lines (binary, a snapshot) may be
+    grew = [f.path for f in pr.files if f.status == "added" or f.is_binary or any(l.text.strip() for l in f.added)]
+    tested = any(ctx.is_test(p) or TEST_PATH.search(p) for p in [*ignored, *grew]) or \
+        any((ctx.is_code(f.path) or CI_FILE.search(f.path)) and any(TEST_WORD.search(l.text) for l in f.added) for f in pr.files)
     if not tested and (hit := next((s for s in said if ADDS_TESTS.search(s)), None)):
-        yield "DOC-CLAIM-TESTS", hit, "no test was added or changed"
+        yield "DOC-CLAIM-TESTS", hit, "no test was added"
     logged = any(CHANGELOG_FILE.search(p) for p in [*ignored, *(f.path for f in pr.files)])
     if not logged and (hit := next((s for s in said if CHANGELOG.search(s)), None)):
         yield "DOC-CLAIM-CHANGELOG", hit, "no changelog was touched"

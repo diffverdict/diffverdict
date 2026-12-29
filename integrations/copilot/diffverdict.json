@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "command -v diffverdict >/dev/null || exit 0; diffverdict hook --agent copilot || exit 0",
+        "powershell": "if (Get-Command diffverdict -ErrorAction SilentlyContinue) { $input | diffverdict hook --agent copilot }; exit 0",
+        "timeoutSec": 60
+      }
+    ],
+    "agentStop": [
+      {
+        "type": "command",
+        "bash": "command -v diffverdict >/dev/null || exit 0; diffverdict hook --agent copilot || exit 0",
+        "powershell": "if (Get-Command diffverdict -ErrorAction SilentlyContinue) { $input | diffverdict hook --agent copilot }; exit 0",
+        "timeoutSec": 60
+      }
+    ]
+  }
+}

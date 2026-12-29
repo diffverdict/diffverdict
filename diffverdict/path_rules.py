@@ -101,14 +101,19 @@ def missing_partners(pairs: Any, pr: PullRequest) -> list[tuple[dict[str, Any], 
 
 
 # -- --allowed-paths --------------------------------------------------------------------------
-def check_allowed(globs: list[str], files: list[FileChange], tracked: Iterable[str] = ()) -> None:
-    """A limit that can't work is an error: it would flag everything, or be believed to hold."""
+def check_globs(globs: Any) -> None:
     if not isinstance(globs, list) or not globs:
         raise ValueError("the allowed paths must be a list with at least one path")
-    known = {*tracked, *(n for f in files for n in _names(f))}
     for g in globs:
         if why := glob_problem(g):
             raise ValueError(f"allowed path {g!r} {why}")
+
+
+def check_allowed(globs: list[str], files: list[FileChange], tracked: Iterable[str] = ()) -> None:
+    """A limit that can't work is an error: it would flag everything, or be believed to hold."""
+    check_globs(globs)
+    known = {*tracked, *(n for f in files for n in _names(f))}
+    for g in globs:
         if not any(path_matches(p, g) for p in known):
             raise ValueError(f"allowed path {g!r} matches no file of the repository or of this change; "
                              "is it spelled right, and does it start at the top of the repository?")
