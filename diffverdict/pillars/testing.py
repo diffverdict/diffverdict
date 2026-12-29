@@ -54,6 +54,9 @@ CS_SKIP = re.compile(r"^\s*\[.*\b(?:Fact|Theory|Test|TestCase)\s*\(.*\b(?:Skip|I
 JS_TITLE = re.compile(r"\b(it|test|describe|specify|context)(\.\w+)*\(\s*(['\"`])(?:\\.|(?!\3)[^\\])*\3")
 # Testing Library queries and Go's helpers fail the test by themselves
 IMPLICIT_ASSERT = re.compile(r"\b(find|get)(All)?By[A-Z]\w*\(|\b(waitFor|pumpUntil)\w*\(|\b(t|tb)\.Run\(|\bqt\.[A-Z]|\bis\.\w+\(|"
+                             # AVA and tape
+                             r"\bt\.(is|not|true|false|truthy|falsy|deepEqual|notDeepEqual|like|throws(Async)?|notThrows(Async)?|"
+                             r"regex|notRegex|snapshot|equal|same|ok|plan|pass)\(|"
                              r"\b(must|check|test)\w*\(\s*t\b")
 # googletest and TAEF helpers that hold the assertions: `TestDriver::Test(...)`, `CheckLayout(...)`
 CPP_ASSERT = re.compile(r"::Test\(|\b(Check|Verify|Validate|Expect|Assert)[A-Z]\w*\(")

@@ -156,7 +156,19 @@ class UseTests(History):
         self.assertEqual(code, 0)
         self.assertRegex(out.strip().splitlines()[0], r"^Of the last \d+ changes, DiffVerdict would have passed \d+")
         self.assertIn("Flagged, and later fixed or reverted (1):", out)
-        self.assertLess(out.index("Add totals"), out.index("scored_prs"))
+        self.assertLess(out.index("Add totals"), len(out))
+        self.assertNotIn("scored_prs", out)
+        self.assertIn("scored_prs", run("--path", self.dir, "--stats")[1])
+
+    def test_a_young_repository_gets_its_verdicts(self):
+        for day in (20, 10, 1):
+            self.commit(day, f"Change {day}", a=f"x = {day}\n")
+        code, out, err = run("--path", self.dir)
+        self.assertEqual(code, 0, err)
+        self.assertIn("Of the last 2 changes", out)
+        self.assertIn("too short to tell", out)
+        self.assertNotIn("Fixed or reverted within", out)
+        self.assertIs(json.loads(run("--path", self.dir, "--format", "json")[1])["outcomes_known"], False)
 
     def test_the_repository_s_own_configuration_counts(self):
         self.seed()
@@ -189,10 +201,10 @@ class UseTests(History):
             self.assertEqual(code, 0)
             self.assertIn("Not included", err)
 
-    def test_a_young_repository_says_why_nothing_was_scored(self):
+    def test_two_young_repositories_say_why_nothing_was_scored(self):
         self.commit(5, "Start", a="x = 1\n")
         self.commit(1, "Newest", a="x = 2\n")
-        code, _, err = run("--path", self.dir)
+        code, _, err = run("--path", self.dir, "--path", self.dir)
         self.assertEqual(code, 3)
         self.assertIn("--follow-up-days", err)
 

@@ -13,6 +13,49 @@ def edit(path, body, start=20):
     return f"diff --git a/{path} b/{path}\n--- a/{path}\n+++ b/{path}\n@@ -{start},{old} +{start},{new} @@\n{body}"
 
 
+class BacktickCommands(unittest.TestCase):
+    def test_backticks_run_a_command_only_where_the_language_has_them(self):
+        self.assertIn("SEC-CMDI", rules(added("lib/a.rb", "def run(c)", "  `ls #{c}`", "end"))[0])
+        for path, line in (("app/a.py", 'link = f"[`{rule}`]({URL}#{rule.lower()})"'), ("src/a.ts", "const id = `#{name}`;"),
+                           ("a.go", "var t = `<a href=\"#{id}\">`")):
+            self.assertNotIn("SEC-CMDI", rules(added(path, line))[0], path)
+
+    def test_a_real_command_on_the_same_line_is_still_found(self):
+        self.assertIn("SEC-CMDI", rules(added("app/a.py", 'os.system(f"echo `x` #{cmd}")'))[0])
+        self.assertIn("SEC-CMDI", rules(added("app/b.py", 'x = f"`{a}` #{b}"; os.system(cmd)'))[0])
+
+
+class FalseAlarmsOfTheFirstHour(unittest.TestCase):
+    """Found by running DiffVerdict on ky, sqlite-utils and pflag as a new user would."""
+
+    def test_a_fence_in_a_comment_that_opens_above_the_hunk(self):
+        body = "+\tExample:\n+\t```\n+\tky.get(url);\n+\t```\n \t*/\n \tretry?: number;\n"
+        self.assertNotIn("AI-CHAT-LEAK", rules(edit("src/a.ts", body))[0])
+        for end in (" const x = 1;\n", " const glob = '**/*';\n", " */ const s = `a`;\n"):       # no proof of a comment
+            self.assertIn("AI-CHAT-LEAK", rules(edit("src/a.ts", "+```\n+run();\n" + end))[0], end)
+
+    def test_an_oauth_token_type_is_no_credential(self):
+        line = "export const REFRESH_TOKEN = '{}';"
+        self.assertNotIn("SEC-SECRET-GENERIC", rules(added("a.ts", line.format("urn:ietf:params:oauth:token-type:refresh_token")))[0])
+        self.assertIn("SEC-SECRET-GENERIC", rules(added("a.ts", line.format("9fK2xQ7LmZp4Rt8VbN3sWc6Y")))[0])
+
+    def test_the_database_file_in_a_shell_command_is_not_sql(self):
+        line = 'sqlite3 "$DB" "UPDATE jobs SET state={} WHERE id=1"'
+        self.assertNotIn("SEC-SQLI", rules(added("run.sh", line.format("'done'")))[0])
+        self.assertNotIn("SEC-SQLI", rules(added("run.sh", 'n=$(db "$DB" "SELECT count(*) FROM tasks" 2>/dev/null)'))[0])
+        for value in ("'$STATE'", "$STATE", "'\"$STATE\"'", "\"$STATE\"", "'${STATE}'", "'$(clean \"$STATE\")'", "'`cat state`'"):
+            self.assertIn("SEC-SQLI", rules(added("run.sh", line.format(value)))[0], value)
+
+    def test_ava_assertions(self):
+        self.assertNotIn("TEST-NO-ASSERT", rules(added("test/a.js", "test('adds', async t => {", "\tt.is(add(1, 2), 3);", "});"))[0])
+        self.assertIn("TEST-NO-ASSERT", rules(added("test/a.js", "test('adds', async t => {", "\tadd(1, 2);", "});"))[0])
+
+    def test_our_own_action_by_tag(self):
+        wf = lambda uses: rules(added(".github/workflows/a.yml", "jobs:", "  a:", "    steps:", f"      - uses: {uses}"))[0]   # noqa: E731
+        self.assertNotIn("SEC-GHA-UNPINNED", wf("diffverdict/action@v7"))
+        self.assertIn("SEC-GHA-UNPINNED", wf("diffverdict-tools/action@v7"))
+
+
 class CommentMasking(unittest.TestCase):
     def code(self, diff, side="+"):
         return ctx.changed_code(parse_diff(diff)[0], side)

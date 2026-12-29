@@ -161,6 +161,7 @@ verify = true                # second, independent call re-judges each finding (
 # What `diffverdict ci` does with the verdict (docs/decisions/0007-verdict-actions.md). All off by default;
 # read from the base branch like the rest of this file, so a PR can't switch on its own approval.
 [actions]
+comment_on = "always"           # problems: no pull request comment on PASS; one from an earlier run shrinks to a line
 approve = false                 # approve PASS PRs that qualify; withdraw when a later push stops qualifying
 approve_max_risk = "low"        # highest risk level approved automatically: low | medium | high
 approve_authors = "trusted"     # trusted: GitHub owners / members / collaborators only; any: everyone

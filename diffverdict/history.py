@@ -29,6 +29,15 @@ FIX = re.compile(r"(?i)\b(fix(es|ed)?|bug|hotfix|regression|broken|crash(es)?|re
 EXP_DAYS, FILE_DAYS = 180, 90
 
 
+def from_payload(value: object) -> dict[str, float]:
+    """The three counts as a client sent them to a server that has no checkout. ValueError when they aren't counts."""
+    keys = {"exp", "file_fixes", "ndev"}
+    if not isinstance(value, dict) or set(value) != keys or not all(
+            isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= 1e6 for v in value.values()):
+        raise ValueError("'history' must hold the numbers exp, file_fixes and ndev, each from 0 to 1,000,000")
+    return {k: float(value[k]) for k in sorted(keys)}
+
+
 class Tracker:
     """Incremental history over commits visited oldest first (used by the git backtest)."""
 

@@ -15,7 +15,8 @@ import threading
 # The parser reads git's a/ and b/ prefixes, which diff.noprefix and diff.mnemonicPrefix change; an external
 # diff tool (diff.external) prints something that is not a diff at all; diff.relative leaves out everything outside
 # the current folder. None of them may hide a change.
-DIFF = ("diff", "--no-color", "--no-ext-diff", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/")
+# git_diff() is the only place that should use it, because attributes can hide a change too.
+DIFF = ("diff", "--no-color", "--no-ext-diff", "--no-textconv", "--no-relative", "--src-prefix=a/", "--dst-prefix=b/")
 
 _SAFE_REV = re.compile(r"^[\w./@^~{}:+-]+$")
 
@@ -31,16 +32,87 @@ def _check_rev(rev: str) -> str:
 
 
 def run_git(args: list[str], repo: str = ".", check: bool = True, env: dict[str, str] | None = None,
-            stdin: str | None = None) -> str:
+            stdin: str | None = None, exact: bool = False) -> str:
+    """Output of git. `exact` keeps carriage returns: read as line ends, they would shift the lines of a diff."""
     try:
-        p = subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True,
-                           encoding="utf-8", errors="replace", env={**os.environ, **env} if env else None,
-                           input=stdin)
+        p = subprocess.run(["git", "-C", repo, *args], capture_output=True,
+                           env={**os.environ, **env} if env else None,
+                           input=stdin.encode("utf-8", "surrogateescape") if stdin is not None else None)
     except FileNotFoundError as e:
         raise GitError("git is not installed") from e
     if check and p.returncode != 0:
-        raise GitError(p.stderr.strip() or f"git {' '.join(args)} failed")
-    return p.stdout
+        raise GitError(p.stderr.decode("utf-8", "replace").strip() or f"git {' '.join(args)} failed")
+    out = p.stdout.decode("utf-8", "replace")
+    return out if exact else out.replace("\r\n", "\n").replace("\r", "\n")
+
+
+# -- diffs that show the whole change -----------------------------------------------------------
+# read as text these say nothing, and they can be large
+MEDIA = re.compile(r"\.(?:png|jpe?g|gif|ico|icns|bmp|webp|avif|tiff?|psd|pdf|zip|gz|tgz|bz2|xz|zst|7z|rar|jar|war|class|"
+                   r"exe|dll|so|dylib|a|o|lib|pdb|wasm|woff2?|ttf|otf|eot|mp[34]|m4[av]|mov|avi|webm|ogg|wav|flac|"
+                   r"sqlite3?|db|pyc|bin|dat|docx?|xlsx?|pptx?|npy|npz|parquet|pkl|onnx|pt)$", re.I)
+_BLOCK = re.compile(r"(?m)^(?=diff --git )")
+
+
+def git_diff(rest: list[str], repo: str, trusted: str = "", env: dict[str, str] | None = None,
+             paths: list[str] | None = None) -> str:
+    """`git diff REST`, with the files that the change itself marked as binary shown as text.
+
+    One line in .gitattributes (`*.py -diff`) makes git print "Binary files differ" instead of the change, and that
+    file is part of the change under review. So the marks count only if the commit `trusted`, where the change
+    starts, has them as well: then a maintainer wanted it. Decision 0028.
+    """
+    cmd = ["-c", f"core.attributesFile={os.devnull}", *DIFF, *rest, "--"]
+    out = run_git([*cmd, *(paths or [])], repo, env=env, exact=True)
+    if not re.search(r"(?m)^Binary files ", out):
+        return out
+    from . import context
+    from .diff_parser import parse_diff
+    hidden = {f.path: f for f in parse_diff(out) if f.is_binary and not MEDIA.search(f.path)}
+    marked = _marked_binary(list(hidden), repo, env)
+    wanted = _marked_binary(list(marked), repo, env, trusted) if marked and trusted else set()
+    names = [p for p in hidden if p not in wanted and (p in marked or context.is_code(p))]
+    if not names:
+        return out
+    root = toplevel(repo)
+    shown: dict[str, str] = {}
+    text = [cmd[0], cmd[1], *DIFF, "--text", *rest, "--"]
+    for i in range(0, len(names), 200):
+        both = list(dict.fromkeys(q for p in names[i:i + 200] for q in (hidden[p].old_path, p) if q))
+        for block in _BLOCK.split(run_git(["--literal-pathspecs", *text, *both], root, env=env, exact=True)):
+            files = parse_diff(block)
+            # some null bytes in a source file are a trick; many are a real binary or UTF-16
+            if files and block.count("\0") <= (len(block) // 100 if context.is_code(files[0].path) else 0):
+                shown[files[0].path] = block
+    blocks = _BLOCK.split(out)
+    for i, block in enumerate(blocks):
+        files = parse_diff(block) if re.search(r"(?m)^Binary files ", block) else []
+        if files and files[0].path in shown:
+            blocks[i] = shown[files[0].path]
+    return "".join(blocks)
+
+
+def _marked_binary(paths: list[str], repo: str, env: dict[str, str] | None, rev: str = "") -> set[str]:
+    """Which paths attributes keep out of a diff: as git sees them now, or as the commit `rev` has them."""
+    if not paths:
+        return set()
+    root = toplevel(repo)
+    ask = ["-c", f"core.attributesFile={os.devnull}", "check-attr", *(["--cached"] if rev else []), "-z", "--stdin", "diff"]
+    try:
+        if not rev:
+            out = run_git(ask, root, env=env, stdin="\0".join(paths))
+        else:
+            local = os.path.join(root, run_git(["rev-parse", "--git-path", "info/attributes"], root).strip())
+            if os.path.exists(local) and os.path.getsize(local):
+                return set()        # part of no commit, and git has no way to leave it out of the answer
+            with tempfile.TemporaryDirectory(prefix="diffverdict-") as tmp:
+                own = {**(env or {}), "GIT_INDEX_FILE": os.path.join(tmp, "index")}
+                run_git(["read-tree", "--end-of-options", rev], root, env=own)
+                out = run_git(ask, root, env=own, stdin="\0".join(paths))
+    except (GitError, OSError):
+        return set()
+    parts = out.split("\0")
+    return {p for p, value in zip(parts[::3], parts[2::3]) if value not in ("unspecified", "set")}
 
 
 def is_repo(repo: str = ".") -> bool:
@@ -60,6 +132,10 @@ def rev_exists(rev: str, repo: str = ".") -> bool:
         return True
     except GitError:
         return False
+
+
+def short(rev: str) -> str:
+    return rev[:10] if re.fullmatch(r"[0-9a-f]{40,64}", rev) else rev
 
 
 def current_branch(repo: str = ".") -> str:
@@ -88,7 +164,8 @@ def diff_range(rng: str, repo: str = ".") -> str:
         raise GitError(f"empty revision range {rng!r}")
     for part in parts:
         _check_rev(part)
-    return run_git([*DIFF, "-M", "--end-of-options", rng], repo)
+    start = run_git(["merge-base", "--end-of-options", parts[0], parts[-1]], repo, check=False).strip()
+    return git_diff(["-M", "--end-of-options", rng], repo, start or parts[0])
 
 
 def tracked_files(repo: str) -> list[str]:
@@ -116,9 +193,9 @@ def untracked_files(repo: str = ".") -> list[str]:
 def worktree_diff(rev: str, repo: str = ".", untracked: list[str] | None = None) -> str:
     """`rev` against the files on disk: later commits, staged and unstaged changes, plus the `untracked` files
     (`git diff` leaves those out without a word)."""
-    args = [*DIFF, "-M", "--end-of-options", _check_rev(rev), "--"]
+    args = ["-M", "--end-of-options", _check_rev(rev)]
     if not untracked:
-        return run_git(args, repo)
+        return git_diff(args, repo, rev)
     root = toplevel(repo)
     try:
         # one git call for all of them: mark the new files as "to be added" in a copy of the index, so the real
@@ -131,13 +208,13 @@ def worktree_diff(rev: str, repo: str = ".", untracked: list[str] | None = None)
                 shutil.copy2(index, env["GIT_INDEX_FILE"])
             run_git(["--literal-pathspecs", "add", "--intent-to-add", "--pathspec-from-file=-", "--pathspec-file-nul"],
                     root, env=env, stdin="\0".join(p for p in untracked if not p.endswith("/")))
-            return run_git(args, root, env=env)
+            return git_diff(args, root, rev, env)
     except (GitError, OSError):
         pass                        # an older git, an unreadable file: read them one by one
-    out = run_git(args, repo)
+    out = git_diff(args, repo, rev)
     for path in untracked:
         # --no-index exits 1 when the files differ, which is always the case here
-        out += run_git([*DIFF, "--no-index", "--", os.devnull, path], root, check=False)
+        out += run_git([*DIFF, "--no-index", "--", os.devnull, path], root, check=False, exact=True)
     return out
 
 

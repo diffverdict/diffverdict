@@ -11,6 +11,7 @@ import argparse
 import difflib
 import fnmatch
 import json
+import os
 import re
 import sys
 import textwrap
@@ -214,6 +215,7 @@ def explain(e: Entry, setting: str = "") -> str:
     if e.human:
         out += ["", _wrap("A person has to settle this one: a coding agent should stop and ask.", "")]
     out += ["", "How to tune it (diffverdict.toml)"]
+    out.append(f"    diffverdict ignore {e.id} --path 'legacy/*' --reason \"...\"     # writes the [[suppress]] below")
     if e.tune:
         out.append(_wrap(e.tune[:1].upper() + e.tune[1:]))
     out += ["    [rules]", f'    "{e.id}" = "off"        # or monitor (record only), comment (advice only), block,',
@@ -269,11 +271,65 @@ def cmd_explain(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ignore(a: argparse.Namespace) -> int:
+    """Append a `[[suppress]]` waiver to the repository's diffverdict.toml."""
+    import datetime
+
+    from . import gitutil
+    from .config import CONFIG_NAMES, ConfigError, find_config, parse_config
+    rule = a.rule.strip()
+    rule = rule if rule.startswith(EXTERNAL) else rule.upper()
+    if problem := unknown_problem(rule, patterns=True):
+        raise ConfigError(f"nothing was changed: {problem}")
+    if not a.reason.strip():
+        raise ConfigError("nothing was changed: --reason must say why the finding is fine")
+    if a.expires:
+        try:
+            past = datetime.date.fromisoformat(a.expires) < datetime.date.today()
+        except ValueError:
+            raise ConfigError(f"nothing was changed: --expires {a.expires!r} is not a date like 2027-06-30") from None
+        if past:
+            raise ConfigError(f"nothing was changed: --expires {a.expires} is in the past")
+    root = gitutil.toplevel(".")
+    path = a.path.replace(os.sep, "/").removeprefix("./")
+    known = gitutil.tracked_files(root) + gitutil.untracked_files(root)
+    if not any(fnmatch.fnmatch(p, path) for p in known):
+        raise ConfigError(f"nothing was changed: no file of this repository matches --path {path!r} (paths start at the top "
+                          "of the repository; use dir/* for a folder)")
+    target = find_config(root) or os.path.join(root, CONFIG_NAMES[0])
+    old = ""
+    if os.path.exists(target):
+        with open(target, encoding="utf-8", newline="") as fh:
+            old = fh.read()
+    q = lambda text: json.dumps(text, ensure_ascii=False)               # noqa: E731 - a TOML string has the same escapes
+    lines = ["[[suppress]]", f"rule = {q(rule)}", f"path = {q(path)}", f"reason = {q(a.reason.strip())}"]
+    lines += [f"expires = {q(a.expires)}"] if a.expires else []
+    new = old + ("" if not old or old.endswith("\n") else "\n") + ("\n" if old else "") + "\n".join(lines) + "\n"
+    parse_config(old, target)
+    try:
+        parse_config(new, target)
+    except ConfigError:
+        raise ConfigError(f"nothing was changed: {target} already has `suppress` written as a list; add the entry there") from None
+    with open(target, "w", encoding="utf-8", newline="") as fh:
+        fh.write(new)
+    print(f"Added to {os.path.relpath(target)}:\n\n" + "\n".join("  " + x for x in lines) + "\n\n"
+          "`diffverdict review` uses it now. CI and the checks for coding agents use it once it is merged, so a pull request "
+          "that is blocked by this finding needs the settings merged first.")
+    return 0
+
+
 def add_parsers(sub: argparse._SubParsersAction) -> None:
     r = sub.add_parser("rules", help="list every rule with its severity")
     r.add_argument("--pillar", choices=list(dict.fromkeys(PREFIX.values())), help="only the rules of one pillar")
     r.add_argument("--format", choices=["text", "json"], default="text")
     r.set_defaults(func=cmd_rules)
+
+    i = sub.add_parser("ignore", help="waive a rule for some files, with a reason (writes diffverdict.toml)")
+    i.add_argument("rule", metavar="RULE", help="a rule id; QUAL-* covers all that match")
+    i.add_argument("--path", required=True, help="file or pattern from the top of the repository, e.g. 'legacy/*'")
+    i.add_argument("--reason", required=True, help="why the finding is fine here")
+    i.add_argument("--expires", metavar="YYYY-MM-DD", help="when it stops applying")
+    i.set_defaults(func=cmd_ignore)
 
     e = sub.add_parser("explain", help="what a rule matches, why it matters, how to fix and tune it")
     e.add_argument("rule", metavar="RULE", help="a rule id, e.g. QUAL-SWALLOW")

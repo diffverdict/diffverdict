@@ -36,7 +36,7 @@ AGENTS: list[tuple[str, str, re.Pattern[str]]] = [
         ("junie", "Junie", r"junie\[bot\]|jetbrains junie|junie@jetbrains"),
     ]
 ]
-LABELS = {aid: label for aid, label, _ in AGENTS}
+LABELS = {aid: label for aid, label, _ in AGENTS} | {"mcp": "Agent over MCP"}
 TRAILER = re.compile(r"^\s*(co-authored-by|generated-by|assisted-by|ai-assisted|made-with|x-ai-agent)\s*:\s*(.+)$",
                      re.I | re.M)
 FOOTER = re.compile(r"(?:🤖\s*)?generated (?:with|by)\s+\[?([^\]\n(]{2,40})|"
@@ -48,8 +48,9 @@ def _agent(text: str) -> str | None:
 
 
 def detect(commit_messages: Iterable[str] = (), description: str = "", author: str = "",
-           notes: Iterable[str] = ()) -> dict[str, Any]:
-    """{"ai_assisted": bool, "agents": [ids], "signals": [short descriptions]} from what the change declares."""
+           notes: Iterable[str] = (), caller: str | None = None) -> dict[str, Any]:
+    """{"ai_assisted": bool, "agents": [ids], "signals": [short descriptions]} from what the change declares.
+    `caller`: the name an agent gave when it asked for the review over MCP, "" if it gave none."""
     agents: list[str] = []
     signals: list[str] = []
 
@@ -79,6 +80,10 @@ def detect(commit_messages: Iterable[str] = (), description: str = "", author: s
     for n in notes:
         if n.strip():
             hit(_agent(n) or "other", "git-ai note")
+    if caller is not None:
+        aid = _agent(caller)
+        if aid or not agents:
+            hit(aid or "mcp", "reviewed over MCP")
     return {"ai_assisted": bool(agents), "agents": agents, "signals": signals}
 
 

@@ -3,6 +3,50 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.9.0 (2026-12-29)
+
+**A change can't switch off its own review, and the answer says what it asks for.** Update if you use the CI gate: before this version one line in a
+pull request's `.gitattributes` could keep its code out of the review.
+
+- **A pull request can't hide its own code.** Marking files as binary in `.gitattributes`, or putting carriage returns or form feeds
+  inside a line, kept code out of the review, in CI too. Such marks now count only once they are merged. Decision 0028.
+- **A coding agent is judged by merged settings.** The Claude Code push check and the MCP tool `review_git` read `diffverdict.toml`
+  from the commit the branch started from, as CI does. When the push check can't run, it asks instead of staying silent.
+- **CI reviews the right change** in GitLab merged results pipelines, GitLab pipelines of forks and GitHub stacked pull requests.
+- **GitHub merge queues work.** Add `merge_group:` below `on:` in workflows made earlier.
+- **Over MCP, text that isn't a diff is refused** instead of passed, and `review_diff` takes `allowed_paths`.
+- A table where a list belongs in `diffverdict.toml`, or the reverse, such as `ignore = [...]`, is explained instead of crashing.
+- **The verdict says what it asks for:** something to fix, a decision for a person, or nothing to fix but a close look. In a test on 7,786
+  public pull requests, no finding decided about 1 in 4 REVIEWs, yet the comment listed things to fix. Agents are no longer sent to fix what can't
+  change the verdict. No verdict changes.
+- **A shorter pull request comment.** Each reason is given once, in plain words, and rule names link to their description. It says how many findings
+  were waived, and links to the hosted review when there is one.
+- **`diffverdict ignore RULE --path PATTERN --reason "..."`** writes a waiver to `diffverdict.toml`. Every report with a deciding finding says
+  how to look up and tune its rule.
+- **`[actions] comment_on = "problems"`** posts no comment while everything passes.
+- **One false alarm less:** Markdown backticks next to `#{` in Python, JavaScript, TypeScript and Go strings are no longer reported as a
+  Ruby shell command.
+- **Install it from PyPI:** `uvx diffverdict review` runs it without installing anything; `uv tool install diffverdict` or
+  `pipx install diffverdict` keeps it. There is a `--version`.
+- **The first command shows something.** On a clean checkout `diffverdict review` names two commands that do. `backtest --path .` works on
+  repositories younger than 60 days, and answers in plain words; `--stats` adds the statistics.
+- **Git hooks survive.** When the DiffVerdict they were installed with is gone, they use the installed command, or say `NOT CHECKED`
+  and let the commit through. `doctor` tests the hooks instead of only finding them. Decision 0030.
+- **pre-commit shows the report of a REVIEW,** which it used to hide.
+- **More false alarms gone:** a code fence in a comment that starts above the change (JavaScript, TypeScript), AVA and tape
+  assertions, OAuth `urn:ietf:params:...` constants, fixed SQL in a shell command such as `sqlite3 "$DB" "UPDATE ..."`, and our own action by tag.
+  On 10,377 public pull requests 3 fewer are blocked, and all 3 were wrong.
+- **The GitHub Action** says so when the runner's Python is older than 3.11.
+- The templates use `actions/checkout@v5`, and the action uses `codeql-action@v4`. Bitbucket's guide no longer offers app
+  passwords, which stopped working in July 2026.
+- **Coding agents get one answer everywhere.** The MCP tool `review_git` and the push hook now report what `diffverdict review` reports: the
+  same defect risk, provenance and scope. MCP answers in the `agent` format by default, and `review_git` says what changed since the last run.
+- **Codex and GitHub Copilot:** `diffverdict hook --agent codex|copilot` reviews before the agent pushes. Written from their
+  documentation, not yet run in a live session.
+- **Claude Code:** the push gate also covers PowerShell and GitHub's MCP tools, and with `DIFFVERDICT_HOOK_ON_STOP=1` Claude is sent back once,
+  when it says it is done, for findings it can fix.
+- **"Added tests" is checked against added lines:** tests that were only removed no longer count. Two claims in one sentence are both checked.
+
 ## 7.8.1 (2026-12-28)
 
 **Fewer good changes are blocked.** A backtest on eight projects showed that nearly all of the 98 merged commits it would have

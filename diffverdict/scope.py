@@ -64,7 +64,7 @@ def from_args(a: argparse.Namespace) -> Scope:
     if a.worktree or a.base:
         return _worktree(repo, a.base)
     if a.diff and a.diff != "-":
-        with open(a.diff, encoding="utf-8", errors="replace") as fh:
+        with open(a.diff, encoding="utf-8", errors="replace", newline="") as fh:
             return _given(Scope("file", a.diff, fh.read()), a.allow_empty)
     if not a.diff and sys.stdin is not None and sys.stdin.isatty():
         if not gitutil.is_repo(repo):
@@ -165,7 +165,7 @@ def _has_commits(repo: str) -> bool:
 
 
 def _staged(repo: str) -> Scope:
-    diff = gitutil.run_git([*gitutil.DIFF, "--cached", "-M"], repo)
+    diff = gitutil.git_diff(["--cached", "-M"], repo, "HEAD" if _has_commits(repo) else "")
     return Scope("staged", "staged changes", diff, draft=True)
 
 
@@ -173,7 +173,9 @@ def _range(rng: str, repo: str) -> Scope:
     parts = [p for p in re.split(r"\.{2,3}", rng) if p]
     wanted, note = _since_branch_point(rng, repo)
     # not gitutil.diff_range: it refuses branch names with unusual characters, which are fine from a local user
-    diff = gitutil.run_git([*gitutil.DIFF, "-M", "--end-of-options", wanted, "--"], repo)
+    ends = [p or "HEAD" for p in re.split(r"\.{2,3}", wanted)]
+    start = gitutil.run_git(["merge-base", "--end-of-options", ends[0], ends[-1]], repo, check=False).strip()
+    diff = gitutil.git_diff(["-M", "--end-of-options", wanted], repo, start or ends[0])
     head = re.split(r"\.{2,3}", rng)[-1] or "HEAD"            # main...HEAD as well as main..HEAD
     msg = gitutil.run_git(["log", "-1", "--format=%s%n%b", "--end-of-options", head, "--"], repo, check=False)
     title, _, body = msg.partition("\n")
@@ -310,7 +312,7 @@ def _pushed_branch(repo: str, sha: str, local: str, remote: str, old: str) -> Sc
         scope.label = f"{base[:10] if base == old else base}...{name}"
     else:
         scope = _range(sha, repo)                       # for its message; the diff is replaced below
-        scope.diff = gitutil.run_git([*gitutil.DIFF, "-M", gitutil.empty_tree(repo), sha, "--"], repo)
+        scope.diff = gitutil.git_diff(["-M", gitutil.empty_tree(repo), sha], repo)
         scope.base, scope.head, scope.start, scope.commits = "", sha, "", False
         scope.label = f"every file of {name}"
         scope.notes = [f"the remote has no {short(remote)} to compare with, so all files count as new"]
@@ -340,6 +342,17 @@ def checkout(scope: Scope, rng: str | None, repo: str, cfg: dict):
     if rng:
         return related.from_range(repo, _since_branch_point(rng, repo)[0], cfg)
     return related.checkout(repo, scope.start or scope.base, scope.head, cfg)
+
+
+def inputs(scope: Scope, rng: str | None, repo: str, cfg: dict) -> dict:
+    """What a review takes from the checkout besides the diff: history for the defect risk, provenance, nearby code."""
+    from .history import for_diff
+    out: dict = {"checkout": lambda: checkout(scope, rng, repo, cfg)} if scope.kind not in ("file", "stdin") else {}
+    if scope.base:
+        if hist := for_diff(repo, scope.diff, scope.base, scope.head):
+            out["history"] = hist
+        out.update(provenance_inputs(scope, repo))
+    return out
 
 
 def provenance_inputs(scope: Scope, repo: str) -> dict:

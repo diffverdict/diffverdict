@@ -60,6 +60,8 @@ def cmd_review(a: argparse.Namespace) -> int:
     if not scope.diff.strip() and not evals and not a.sarif:
         # no decision and no score: nothing was judged. Exit 0, or a commit without changes could not be made
         _write_report(a, nothing(a.format, scope.label))
+        if a.format == "text" and scope.kind == "worktree" and not a.output:
+            _try_next(repo)
         return 0
     if scope.draft:
         for rule in scopes.DRAFT_RULES:
@@ -88,14 +90,7 @@ def cmd_review(a: argparse.Namespace) -> int:
         extras = {**(extras or {}), "outside": path_rules.outside(parse_diff(scope.diff), a.allowed_paths)}
     if a.coverage:
         extras = {**(extras or {}), "coverage": _coverage(a, scope, repo)}
-    if scope.base:                      # defect-risk history features (jit.py) from the checkout
-        from .history import for_diff
-        hist = for_diff(repo, scope.diff, scope.base, scope.head)
-        if hist:
-            extras = {**(extras or {}), "history": hist}
-        extras = {**(extras or {}), **scopes.provenance_inputs(scope, repo)}
-    if scope.kind not in ("file", "stdin"):
-        extras = {**(extras or {}), "checkout": lambda: scopes.checkout(scope, a.git, repo, cfg)}
+    extras = {**(extras or {}), **scopes.inputs(scope, a.git, repo, cfg)}
     # hooks are gates, so there the change's own ignore comments don't count (decision 0016)
     engine = ReviewEngine(cfg, inline_ignores=scope.kind not in ("staged", "push"))
     try:
@@ -111,6 +106,16 @@ def cmd_review(a: argparse.Namespace) -> int:
                                           (f"only {' '.join(a.allowed_paths or [])}", a.allowed_paths),
                                           ("osv", pillars.get("security", {}).get("osv")), ("evals", evals)) if on)
     return _finish(a, report, lastrun.record(scope, report, settings, repo, sources))
+
+
+def _try_next(repo: str) -> None:
+    """After "nothing to review" on a clean checkout, the first thing many people see: commands that show something."""
+    from . import gitutil
+    if not gitutil.rev_exists("HEAD~1", repo):
+        return
+    print("\nTry instead:\n"
+          "  diffverdict review --git HEAD~1..HEAD   # the last commit\n"
+          "  diffverdict backtest --path .           # what it would have said about your recent history")
 
 
 def _coverage(a: argparse.Namespace, scope, repo: str) -> dict:
@@ -170,7 +175,9 @@ def _review_remote(a: argparse.Namespace, server: str, scope, title: str, desc: 
     if scope.kind not in ("file", "stdin"):     # the server counts reviews of one branch as one pull request
         body["branch"] = gitutil.current_branch(a.repo or ".")
     if scope.base:
+        from .history import for_diff
         body["commit_messages"] = provenance_inputs(scope, a.repo or ".").get("commit_messages") or None
+        body["history"] = for_diff(a.repo or ".", scope.diff, scope.base, scope.head) or None
     if a.sarif:
         from .sarif_in import read_sarif_files
         body["sarif"] = read_sarif_files(a.sarif)
@@ -210,12 +217,14 @@ def cmd_benchmark(a: argparse.Namespace) -> int:
 
 def cmd_mcp(a: argparse.Namespace) -> int:
     from .mcp_server import serve_stdio
-    serve_stdio(load_config(a.config, search_dir=os.getcwd()), config_is_explicit=bool(a.config))
+    serve_stdio(load_config(a.config) if a.config else None, config_is_explicit=bool(a.config))
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
+    from . import __version__
     ap = argparse.ArgumentParser(prog="diffverdict", description="Pillar-based PR review & merge gate")
+    ap.add_argument("--version", action="version", version=f"diffverdict {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("review", help="review a diff")
@@ -305,6 +314,8 @@ def build_parser() -> argparse.ArgumentParser:
     m = sub.add_parser("mcp", help="run as a Model Context Protocol server on stdio")
     m.add_argument("--config")
     m.set_defaults(func=cmd_mcp)
+    from .agent_hook import add_parser as add_hook_parser
+    add_hook_parser(sub)
     return ap
 
 

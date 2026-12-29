@@ -25,6 +25,10 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0024](0024-coverage-of-changed-lines.md) | The user's coverage report shows which changed lines no test ran; it never loosens the gate | Accepted |
 | [0025](0025-rules-written-as-paths.md) | "If this changes, that must too", and the paths a task may touch | Accepted |
 | [0026](0026-what-may-block.md) | Minified files, test keys and values that are no credentials don't block | Accepted |
+| [0028](0028-a-change-does-not-hide-itself.md) | A change can't hide itself, or choose the settings an agent is judged by | Accepted |
+| [0029](0029-what-a-review-asks-for.md) | A REVIEW says what it asks for: fix, decide or read closely | Accepted |
+| [0030](0030-a-missing-tool-is-no-verdict.md) | A git hook whose DiffVerdict is gone lets the commit through, and says so | Accepted |
+| [0032](0032-one-answer-for-agents.md) | Coding agents get the same review from every door, and hooks never pretend to ask | Accepted |
 
 ## Writing a new record
 

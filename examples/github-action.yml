@@ -7,6 +7,7 @@ name: diffverdict
 on:
   pull_request:   # NOT pull_request_target: that runs fork code with a write token
     types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
+  merge_group:    # only if you use a merge queue: lets this check report there
 
 permissions:
   contents: read
@@ -17,11 +18,11 @@ jobs:
   diffverdict:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0    # DiffVerdict diffs base...head, so it needs the history
 
-      # From its own repository (v7 follows the latest 7.x release; pin v7.8.1 or a commit to freeze it):
+      # From its own repository (v7 follows the latest 7.x release; pin v7.9.0 or a commit to freeze it):
       - uses: diffverdict/action@v7
       # Or vendored inside this repository:
       # - uses: ./tools/diffverdict

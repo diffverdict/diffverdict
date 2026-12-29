@@ -1,9 +1,20 @@
 {
-  "description": "DiffVerdict push gate: reviews the branch before `git push`, `gh pr create` or `glab mr create`",
+  "description": "DiffVerdict: reviews the branch before a push or pull request and, with DIFFVERDICT_HOOK_ON_STOP=1, when Claude is done",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash",
+        "matcher": "^(Bash|PowerShell|mcp__.+__(create_pull_request|push_files|create_or_update_file))$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hooks/pre_push_gate.py\"",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
         "hooks": [
           {
             "type": "command",

@@ -20,6 +20,7 @@ name: diffverdict
 on:
   pull_request:   # not pull_request_target: that would run fork code with a write token
     types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
+  merge_group:    # only if you use a merge queue: lets this check report there
 
 permissions:
   contents: read
@@ -29,7 +30,7 @@ jobs:
   diffverdict:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0  # DiffVerdict diffs base...head, so it needs the history
       - uses: diffverdict/action@v7
@@ -37,7 +38,7 @@ jobs:
           fail-on: fail   # fail | review | never
 ```
 
-Or let DiffVerdict write it: `pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"`, then
+Or let DiffVerdict write it: `uv tool install diffverdict` (or `pipx install diffverdict`), then
 `diffverdict init` in your repository.
 
 ### 2. Open a pull request
@@ -89,7 +90,7 @@ when the step has `id: gate`.
 **Roll it out gently:** set `fail-on: never` (or `[gates] mode = "observe"` in `diffverdict.toml`) for the
 first weeks. Every PR gets the verdict and comment but nothing is blocked; switch to `fail` when you trust it.
 
-**Pin a version:** `@v7` follows the latest 7.x release. Use `@v7.8.1`, or a commit SHA, to freeze it.
+**Pin a version:** `@v7` follows the latest 7.x release. Use `@v7.9.0`, or a commit SHA, to freeze it.
 
 ## Troubleshooting
 

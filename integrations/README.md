@@ -15,6 +15,8 @@ the open-source engine in your own pipeline or on your machine, and **need no ac
 | **Gitea, Forgejo, Codeberg** | [Gitea / Forgejo Actions](gitea/README.md) | 5 min | Status check, PR comment |
 | **My own machine** | [git hooks / pre-commit](git-hooks/README.md) | 2 min | Stop a commit or push that would FAIL |
 | **Claude Code** | [Claude Code plugin](claude-code/README.md) | 2 min | `/diffverdict:review`, a push gate, MCP tools |
+| **Codex** | [Codex hook](codex/README.md) | 3 min | Stops a push that needs a fix or your decision |
+| **GitHub Copilot** (CLI, cloud agent) | [Copilot hook](copilot/README.md) | 3 min | Stops a push that needs a fix or your decision |
 | **Claude Desktop, Cursor, VS Code…** | [MCP server](mcp/README.md) | 3 min | Ask "is this branch safe to merge?" |
 | **claude.ai** | [claude.ai skill](claude-ai-skill/README.md) | 3 min | Paste a diff, get the verdict; [download the zip](https://github.com/diffverdict/diffverdict/releases/latest/download/diffverdict-skill.zip) |
 | **Anything else** (Buildkite, TeamCity, Drone…) | [Any other CI](../docs/tutorial.md#any-other-ci) | 10 min | Exit code, JUnit and markdown report |
@@ -24,7 +26,7 @@ the open-source engine in your own pipeline or on your machine, and **need no ac
 In the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"
+uv tool install diffverdict        # or: pipx install diffverdict, or in a virtual environment: pip install diffverdict
 diffverdict init      # detects your CI, writes the pipeline file, lists what's left for you to do
 diffverdict doctor    # checks the setup, here or inside a CI job, with a fix for each problem
 ```
@@ -41,7 +43,7 @@ diffverdict doctor    # checks the setup, here or inside a CI job, with a fix fo
 * **Config from the base branch.** `diffverdict.toml` ([reference](../diffverdict.toml)) is read from the
   branch the PR targets, so a pull request can't loosen the rules that judge it.
 * **Pinned releases.** Templates install the DiffVerdict release they were written for
-  (`git+https://github.com/diffverdict/diffverdict.git@v7.8.1`), or a copy you vendor under
+  (`git+https://github.com/diffverdict/diffverdict.git@v7.9.0`), or a copy you vendor under
   `tools/diffverdict` for runners without internet access.
 * **Gentle rollout.** `--fail-on never` (or `[gates] mode = "observe"`) reports without blocking anyone.
 * **DiffVerdict Cloud, optional.** Set `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY` and any integration

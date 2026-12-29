@@ -1067,6 +1067,22 @@ test. What changed, and what the gate no longer blocks because of it: [decision 
 * Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_8_1_false_blocks.json`).
   Changed verdicts: `backtest/git-panel-2026_12-v7_8_1-changes.json`.
 
+## v7.9: no new rules, and what the change could hide
+
+7.9 changes what reaches the rules, not what they look for: marks in `.gitattributes`, and line ends inside a line, no longer keep code out
+([decision 0028](../docs/decisions/0028-a-change-does-not-hide-itself.md)). No gain in found defects is claimed.
+
+| 10,377 public pull requests | 7.8.1 | 7.9.0 |
+|---|---:|---:|
+| PASS | 7,498 | 7,499 |
+| REVIEW | 2,747 | 2,749 |
+| FAIL | 132 | 129 |
+
+* Three verdicts changed, all from FAIL and all false alarms when read: SQL in shell commands without outside values, and an OAuth constant.
+* The stored diffs came from GitHub, so they can't show code that a `.gitattributes` file hid. That fix rests on tests with real repositories.
+* "Added tests" now needs an added line in a test. It reports two more claims, both on pull requests that still pass.
+* Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_9_0.json`).
+
 ## Tried and dropped: "read these files first"
 
 For a change of 6 or more code files, could the report name the files to read first? The test was written down before it

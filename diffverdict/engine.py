@@ -101,8 +101,11 @@ class ReviewEngine:
         decision = Decision.PASS
         reasons: list[str] = []
 
-        def escalate(to: Decision, why: str) -> None:
+        decided_by: list[str] = []      # what kinds of reason, so that a report can say what to do about them
+
+        def escalate(to: Decision, why: str, by: str = "finding") -> None:
             nonlocal decision
+            decided_by.append(by)
             if STRICTNESS[to] > STRICTNESS[decision]:
                 decision = to
             reasons.append(f"[{to.value.upper()}] {why}")
@@ -123,7 +126,7 @@ class ReviewEngine:
             escalate(Decision.REVIEW, f"{len(unsure)} serious but heuristic finding(s) need a human to confirm: " +
                      "; ".join(sorted({f.message for f in unsure}))[:300])
         if score < t_review:
-            escalate(Decision.FAIL, f"Score {score:.1f} is below the review threshold {t_review:.0f}.")
+            escalate(Decision.FAIL, f"Score {score:.1f} is below the review threshold {t_review:.0f}.", "score")
 
         high = [f for f in all_findings if review_on.rank <= f.severity.rank < fail_on.rank
                 and not (f.confidence == "low" and f.severity.rank < fail_on.rank and f.pillar != "security")]
@@ -139,14 +142,14 @@ class ReviewEngine:
         most = int(gates.get("review_on_likely_defects", 0) or 0)
         if most and len(defects) >= most:
             escalate(Decision.REVIEW, f"{len(defects)} likely defects in one pull request: " +
-                     "; ".join(dict.fromkeys(f.message for f in defects))[:300])
+                     "; ".join(dict.fromkeys(f.message for f in defects))[:300], "defects")
         weak = [r for r in results if r.score < floor]
         if weak:
             escalate(Decision.REVIEW, "Pillar(s) below floor " + f"{floor:.0f}: " +
-                     ", ".join(f"{r.name}={r.score:.0f}" for r in weak))
+                     ", ".join(f"{r.name}={r.score:.0f}" for r in weak), "floor")
         if score < t_pass:
             escalate(Decision.REVIEW, f"Score {score:.1f} is below the pass threshold {t_pass:.0f} "
-                                      f"for {risk_level}-risk changes.")
+                                      f"for {risk_level}-risk changes.", "score")
         jit_risk = jit.risk(pr, all_findings, self.config.get("jit"))
         # v7: Meta-style risk gating (Diff Risk Score): the riskiest few percent of changes get a human even
         # when no rule fired. The threshold comes from `diffverdict calibrate` (see benchmark/REPORT.md);
@@ -154,7 +157,9 @@ class ReviewEngine:
         jit_gate = float(gates.get("review_on_defect_risk", 0) or 0)
         if jit_gate and jit_risk["probability"] >= jit_gate:
             escalate(Decision.REVIEW, f"Defect-risk estimate {jit_risk['probability']:.0%} is in the riskiest band "
-                                      f"(≥ {jit_gate:.0%}): size, spread and history say a human should look.")
+                                      f"(≥ {jit_gate:.0%}): size, spread and history"
+                                      + (", and a title that says it fixes a bug," if jit_risk["features"].get("fix") else "")
+                                      + " say a human should look.", "defect-risk")
         if decision == Decision.PASS:
             reasons.append(f"Score {score:.1f} ≥ pass threshold {t_pass:.0f} for a {risk_level}-risk change; "
                            "no gating findings.")
@@ -175,12 +180,15 @@ class ReviewEngine:
             "monitored": [{"rule": f.rule, "severity": f.severity.value, "file": f.file, "line": f.line,
                            "blocking": f.blocking} for f in monitored[:200]],
             "mode": "observe" if observe else "enforce",
+            "decided_by": list(dict.fromkeys(decided_by)),
             "gates": {"fail_on": fail_on.value, "review_on": review_on.value},      # what a single finding can decide
             "by_severity": {s.value: sum(1 for f in all_findings if f.severity == s) for s in Severity},
             # v7.4: which coding agents the change declares (trailers, PR text, bot author); never gates
             "provenance": provenance.detect(pr.extras.get("commit_messages") or [], pr.description, pr.author,
-                                            pr.extras.get("ai_notes") or []),
+                                            pr.extras.get("ai_notes") or [], pr.extras.get("mcp_caller")),
         }
+        if jit_gate == DEFAULTS["gates"]["review_on_defect_risk"] and not self.config.get("jit"):
+            stats["defect_risk_measured"] = True        # the published share of such changes that went wrong applies
         if not_reviewed:
             stats["not_reviewed"] = not_reviewed
         if ignores:

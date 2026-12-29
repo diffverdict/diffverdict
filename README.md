@@ -33,21 +33,17 @@ keys, narrating comments and fake tests.
 Pure Python standard library: no dependencies, runs anywhere Python 3.11+ or Docker runs.
 (`pip install anthropic` is optional: only for the opt-in LLM review pillar and agent-eval-kit's LLM judge.)
 
-## Quick start (container)
+## Quick start
+
+In any git repository, with [uv](https://docs.astral.sh/uv/) installed:
 
 ```bash
-docker compose up --build -d     # web UI → http://localhost:8090  (DIFFVERDICT_PORT=… to change)
+uvx diffverdict review               # everything you have that isn't on the main branch yet
+uvx diffverdict backtest --path .    # what it would have said about your recent history, offline
 ```
 
-The UI lets you paste any `git diff` or load one of the 112 bundled mock PRs. The **Benchmark** tab
-re-runs the whole evaluation live, and the **Backtest** tab shows how the gate did on real GitHub history
-(any `benchmark/backtest/*.json` report).
-
-```bash
-docker run --rm diffverdict:latest benchmark                                       # evaluation table
-git diff main...HEAD | docker run --rm -i diffverdict:latest review --title "feat: x"   # review a branch
-docker run --rm -i diffverdict:latest review --format markdown < pr.diff           # PR-comment output
-```
+To keep it: `uv tool install diffverdict` or `pipx install diffverdict`. In a virtual environment: `pip install diffverdict`.
+It needs Python 3.11 or newer and has no dependencies.
 
 ## Use it in 60 seconds (GitHub)
 
@@ -57,6 +53,7 @@ name: diffverdict
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]   # edited: a new title or description is reviewed too
+  merge_group:    # only if you use a merge queue: lets this check report there
 permissions:
   contents: read
   pull-requests: write
@@ -64,7 +61,7 @@ jobs:
   diffverdict:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - uses: diffverdict/action@v7
@@ -103,14 +100,15 @@ audit log aren't part of the free plan. Point any integration below at it with `
 | pre-commit / git hooks | `diffverdict` (staged changes) and `diffverdict-push` hooks | [integrations/git-hooks](integrations/git-hooks/README.md) |
 | reviewdog | `--format rdjson`: inline comments anywhere reviewdog runs, Gerrit included | [docs/integrations.md](docs/integrations.md#reviewdog) |
 | Claude Code | plugin: `/diffverdict:review` skill, MCP tools, push gate | [integrations/claude-code](integrations/claude-code/README.md) |
+| Codex, GitHub Copilot | hook: reviews before the agent pushes | [integrations/codex](integrations/codex/README.md), [integrations/copilot](integrations/copilot/README.md) |
 | Claude Desktop, Cursor, VS Code | MCP server (`diffverdict mcp`) | [integrations/mcp](integrations/mcp/README.md) |
 | claude.ai | skill: [download the zip](https://github.com/diffverdict/diffverdict/releases/latest/download/diffverdict-skill.zip) | [integrations/claude-ai-skill](integrations/claude-ai-skill/README.md) |
 | Hosted platform | any of the above with `DIFFVERDICT_SERVER` + `DIFFVERDICT_API_KEY`; REST API, webhooks, Slack, badges | [docs/platform.md](docs/platform.md) |
 
-Set it up in two commands, from the repository you want to gate:
+Set it up from the repository you want to gate:
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"
+uv tool install diffverdict        # or: pipx install diffverdict, or in a virtual environment: pip install diffverdict
 diffverdict init      # detects your CI, writes the pipeline file, lists what's left (e.g. make the check required)
 diffverdict doctor    # checks the setup here or inside a CI job, with a fix for each problem
 ```
@@ -127,7 +125,7 @@ passes its eval suite: `diffverdict review --agent-eval runs/pr/results.json --a
 /plugin install diffverdict --marketplace diffverdict/diffverdict   # Claude Code
 ```
 
-## Quick start (local)
+## More commands
 
 ```bash
 python3 -m diffverdict review --git main...HEAD         # review the current branch
@@ -153,6 +151,24 @@ Exit codes for `review`: **0** pass, **1** fail, **2** needs human review, so it
 Output formats: `text`, `markdown` (PR comment), `json`, `sarif` (GitHub code scanning),
 `codequality` (GitLab), `junit` (any CI's test report), `rdjson` (reviewdog),
 `agent` (what a coding agent can fix, and what a person must decide).
+
+## In a container
+
+From a clone of this repository:
+
+```bash
+docker compose up --build -d     # web UI → http://localhost:8090  (DIFFVERDICT_PORT=… to change)
+```
+
+The UI lets you paste any `git diff` or load one of the 112 bundled mock PRs. The **Benchmark** tab
+re-runs the whole evaluation live, and the **Backtest** tab shows how the gate did on real GitHub history
+(any `benchmark/backtest/*.json` report).
+
+```bash
+docker run --rm diffverdict:latest benchmark                                       # evaluation table
+git diff main...HEAD | docker run --rm -i diffverdict:latest review --title "feat: x"   # review a branch
+docker run --rm -i diffverdict:latest review --format markdown < pr.diff           # PR-comment output
+```
 
 ## The pillars
 

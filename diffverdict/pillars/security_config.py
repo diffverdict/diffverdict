@@ -12,7 +12,7 @@ from .. import context as ctx
 from ..models import FileChange, Severity
 
 JVM = {"java", "kotlin"}
-TRUSTED_ACTION_OWNERS = {"actions", "github"}
+TRUSTED_ACTION_OWNERS = {"actions", "github", "diffverdict"}      # ours: the version our own guides tell people to use
 
 GHA_UNTRUSTED = re.compile(
     r"\$\{\{\s*(github\.event\.(issue\.(title|body)|pull_request\.(title|body|head\.ref|head\.label)|comment\.body|"

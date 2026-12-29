@@ -12,13 +12,17 @@ any CI integration.
 ## Option A: plain git hooks
 
 ```bash
-pip install "git+https://github.com/diffverdict/diffverdict.git@v7.8.1"
+uv tool install diffverdict        # or: pipx install diffverdict, or in a virtual environment: pip install diffverdict
 cd your-repository
 diffverdict init --hooks
 ```
 
 This installs `.git/hooks/pre-commit` and `.git/hooks/pre-push`. Hooks you already have are never
 overwritten; `init` prints the line to add to them instead.
+
+If that DiffVerdict is removed later, the hooks use the `diffverdict` command on your PATH. Without one they print
+`NOT CHECKED` and let the commit through. `diffverdict doctor` tells you, and `diffverdict init --hooks --force` repairs it. `uvx`
+runs from a cache that can be cleaned, so install DiffVerdict before adding hooks.
 
 ## Option B: the pre-commit framework
 
@@ -27,7 +31,7 @@ If the repository uses [pre-commit](https://pre-commit.com), add to `.pre-commit
 ```yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.8.1
+    rev: v7.9.0
     hooks:
       - id: diffverdict            # every commit: the staged changes
       - id: diffverdict-push       # every push: all commits being pushed

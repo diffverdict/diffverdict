@@ -19,6 +19,8 @@ _C_ESCAPES = {"a": 7, "b": 8, "t": 9, "n": 10, "v": 11, "f": 12, "r": 13, '"': 3
 # v6: lines longer than this are data blobs or minified bundles (a 134 KB one-line JSON file made a
 # regex backtrack for minutes in the backtest). Analysing the first few KB keeps the engine linear.
 MAX_LINE = 4000
+# These end a line for Python or JavaScript but not for git: `# note\r eval(x)` is one line of a diff and two of code
+_LINE_END = re.compile("[\\r\u2028\u2029]")
 MAX_HUNK = 60_000       # raw hunk text kept for the LLM reviewer (it has its own size budget)
 
 
@@ -57,7 +59,11 @@ def parse_diff(text: str) -> list[FileChange]:
     cur: FileChange | None = None
     old_left = new_left = 0
     old_no = new_no = 0
-    lines = text.splitlines()
+    # not splitlines(): it also splits at form feeds and the like, and then the counts in the hunk header run out
+    # before the hunk does, which hides its last lines
+    lines = [ln.removesuffix("\r") for ln in text.split("\n")]
+    if lines and not lines[-1]:
+        lines.pop()
     i = 0
 
     def start(path: str, old: str | None = None) -> FileChange:
@@ -73,11 +79,11 @@ def parse_diff(text: str) -> list[FileChange]:
             if cur.hunks and len(cur.hunks[-1]) < MAX_HUNK:
                 cur.hunks[-1] += "\n" + ln[:MAX_LINE + 1]
             if ln.startswith("+"):
-                cur.added.append(Line(new_no, ln[1:MAX_LINE + 1]))
+                cur.added += [Line(new_no, part[:MAX_LINE]) for part in _LINE_END.split(ln[1:])]
                 new_no += 1
                 new_left -= 1
             elif ln.startswith("-"):
-                cur.removed.append(Line(old_no, ln[1:MAX_LINE + 1]))
+                cur.removed += [Line(old_no, part[:MAX_LINE]) for part in _LINE_END.split(ln[1:])]
                 old_no += 1
                 old_left -= 1
             elif ln.startswith("\\"):
