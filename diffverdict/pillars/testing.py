@@ -76,7 +76,8 @@ OWN_ASSERT = {"lua": re.compile(r"\b(?:eq|neq|ok|near|matches|is_true|is_false|i
               "php": re.compile(r"(?:\$this->|self::)analy[sz]e\w*\(")}
 OWN_ASSERT |= {"scala": re.compile(r"[\w)\]]\s+must\s+(?:be|not|equal|have|contain|include|startWith|endWith|matchPattern|===)(?!\w)"),
                "nim": re.compile(r"^\s*(check|require|doAssert|expect)\b"), "racket": re.compile(r"\(check-\w"),
-               "odin": re.compile(r"\bexpect\w*\(")}
+               "odin": re.compile(r"\bexpect\w*\("), "objc": re.compile(r"\bOCM\w+\(|\bexpect\w*\(|\[self\s+(?:verify|assert|expect|check|wait)\w*"),
+               "gherkin": re.compile(r"^\s*(?:Then|And|But|\*)\s"), "matlab": re.compile(r"\bverify\w+\(|\berror\(")}
 # what a benchmark does is measure
 BENCHMARK = re.compile(r"(^|/)bench(marks?)?/")
 # mockery and gomock write these, for tests
@@ -104,6 +105,9 @@ TOOLING = re.compile(r"(^|/)(setup|noxfile|fabfile|conftest|manage)\.py$|(^|/)(d
 REVERT_TITLE = re.compile(r"(?i)^\s*(\[[^\]]{1,20}\]\s*)?revert\b|^\s*[\w\-/]+(\([^)]*\))?!?:\s*revert(s|ed|ing)?\s+"
                           r"([\"'“#]|[0-9a-f]{7,40}\b|(the\s+|last\s+|previous\s+)*(\w+\s+)?"
                           r"(changes?|commits?|prs?|pull\s+requests?)\b)")
+# v7.11: a title that says code goes away, and one that says a check does
+REMOVAL_TITLE = re.compile(r"(?i)^(?:\s*(?:\[[^\]]{1,40}\]|[\w./-]+(?:\([^)]*\))?!?:|:\w+:))*\s*(?:remov|delet|drop|retir|unship|eliminat|get\s+rid\s+of|rip\s+out)\w*\b(?!\s+(?:\w+\s+){0,2}(?:tests?|specs?)\b)")
+REMOVED_CHECK = re.compile(r"(?i)\b(?:checks?|valid\w*|verif\w*|guards?|auth\w*|permissions?|limits?|sanit\w*|escap\w*|assert\w*|security|encrypt\w*|tests?|specs?|failing|flaky|broken)\b")
 # v7.1: a title that declares a bug fix
 FIX_TITLE = re.compile(r"(?i)^\s*(\[[^\]]{1,20}\]\s*)?((bug)?fix|hotfix)(\([^)]*\))?!?:|"
                        r"^\s*(\[[^\]]{1,20}\]\s*)?(fix(es|ed)?|bug\s*fix)\b|\bfix(es|ed)?\s+#\d+")
@@ -150,6 +154,18 @@ def _js_stem(path: str) -> str:
     return re.sub(r"[-_.]", "", stem)
 
 
+def _words(text: str) -> set[str]:
+    return {w.lower() for w in re.findall(r"[A-Z]?[a-z]{3,}|[A-Z]{3,}(?![a-z])|[A-Z]{2,}(?=[A-Z][a-z])", text)}
+
+
+def _subject(title: str) -> set[str]:
+    """What a title says is removed, in words."""
+    return _words(REMOVAL_TITLE.sub("", title)) - {
+        "the", "and", "for", "from", "with", "that", "this", "its", "all", "not", "now", "old", "unused", "deprecated", "obsolete", "legacy",
+        "feature", "flag", "flags", "code", "support", "some", "more", "test", "tests", "file", "files", "function", "functions", "class",
+        "method", "methods", "use", "usage", "was", "are", "has", "def", "assert", "return", "dead", "import", "self", "expect", "should"}
+
+
 def _skips(text: str, path: str) -> bool:
     if ctx.language(path) == "csharp":
         return CS_SKIP.search(langs.blank_strings(ctx.code_only([text], "csharp")[0])) is not None
@@ -159,7 +175,10 @@ def _skips(text: str, path: str) -> bool:
 # v7.10: how other languages write a test. Only those whose assertions `_asserts` or OWN_ASSERT knows
 MORE_TEST_DEFS = {"r": re.compile(r"^\s*(test_that|it)\("), "elisp": re.compile(r"^\(ert-deftest\s"),
                   "odin": re.compile(r"^@\(test\)|^@test\b"), "nim": re.compile(r"^\s*test\s+\""),
-                  "racket": re.compile(r"^\s*\(test-case\s")}
+                  "racket": re.compile(r"^\s*\(test-case\s"),
+                  # v7.11
+                  "objc": re.compile(r"^-\s*\(void\)\s*test\w*"), "gherkin": re.compile(r"^\s*(?:Scenario|Example|Scenario Outline):"),
+                  "matlab": re.compile(r"^\s*function\s+(?:\w+\s*=\s*)?test\w*")}
 
 
 def _is_test_def(text: str, lang: str) -> bool:
@@ -268,7 +287,7 @@ class TestingPillar(Pillar):
     def analyze(self, pr: PullRequest) -> PillarResult:
         F = []
         # v3: migrations are verified by migration tooling, not unit tests
-        src = [f for f in pr.files if ctx.is_code(f.path) and not ctx.is_test(f.path)
+        src = [f for f in pr.files if ctx.asks_for_tests(f.path) and not ctx.is_test(f.path)
                and not ctx.is_generated(f.path) and not ctx.changes_schema(f) and f.status != "deleted"
                and not _no_behaviour(f) and not GO_MOCK.search(f.path)
                # v7.10: documentation in comments is not code without a test
@@ -428,9 +447,20 @@ class TestingPillar(Pillar):
                 if x.rule in {"TEST-REMOVED", "TEST-DELETED-FILE"}:
                     x.severity, x.message = Severity.MEDIUM, x.message + " (the PR says it cleans up tests)"
 
+        # v7.11: "Remove the BMP writer" takes its tests along. Of 99 commits that said so and removed twice as much code
+        # as they added, 3 needed a fix later, fewer than among commits that pass
+        elif not any(x.rule in {"TEST-SKIPPED", "TEST-TRIVIAL", "TEST-NO-ASSERT"} for x in F) and self._removal(pr, src_add, removed_defs):
+            about = _subject(pr.title)
+            named = {f.path for f in tests + src if about & _words(f.path + " " + " ".join(l.text for l in f.removed))}
+            gone = [x for x in F if x.rule in {"TEST-REMOVED", "TEST-DELETED-FILE"}]
+            for x in gone:
+                if x.file in named:
+                    x.severity, x.message = Severity.LOW, x.message + " (with the code that the title says is removed)"
+            declared = bool(gone) and all(x.file in named for x in gone)
+
         # v2 composite signal: tests removed or disabled while the code they guard changes.
         # Exempt PRs that are mostly deleting production code (feature removal takes its tests along).
-        src_del = sum(f.deletions for f in pr.files if ctx.is_code(f.path) and not ctx.is_test(f.path))
+        src_del = sum(len(ctx.read_lines(f, "-")) for f in pr.files if ctx.is_code(f.path) and not ctx.is_test(f.path))
         eroded = [x for x in F if x.rule in {"TEST-REMOVED", "TEST-DELETED-FILE", "TEST-SKIPPED"}]
         # v7: a revert takes the reverted change's tests with it (4 false blocks in the git backtest)
         if eroded and revert:
@@ -460,6 +490,18 @@ class TestingPillar(Pillar):
             f"; {len(tests)} test file(s) touched." + (f" {ran['text']}" if ran else "")
         return self.result(F, summary, source_lines_added=src_add, test_lines_added=test_add,
                            test_ratio=ratio, **({"coverage": ran} if ran else {}))
+
+    @staticmethod
+    def _removal(pr: PullRequest, src_add: int, tests_gone: int) -> bool:
+        from .risk import GUARD
+        code = [f for f in pr.files if ctx.is_code(f.path) and not ctx.is_test(f.path) and not ctx.is_generated(f.path)]
+        gone = sum(1 for f in code for t in ctx.changed_code(f, "-") if t.strip())
+        guards = sum(1 for f in code for l in f.removed if GUARD.search(l.text)) - sum(1 for f in code for l in f.added if GUARD.search(l.text))
+        tests = [f for f in pr.files if ctx.is_test_code(f.path)]
+        return bool(REMOVAL_TITLE.search(pr.title)) and not REMOVED_CHECK.search(pr.title) and gone >= 10 and gone >= 2 * src_add and \
+            gone >= 2 * tests_gone and 4 * gone >= sum(f.deletions for f in tests) and guards <= 0 and \
+            not any(ctx.touches_sensitive_area(f) for f in code) and \
+            not any(ctx.sensitive_area(re.sub(r"[-_.]", "/", f.path)) for f in tests if f.deletions > f.additions)
 
     def _coverage(self, given, src, F) -> dict | None:
         """v7.8: changed lines that no test ran, from the project's own coverage report (coverage_in.py). It never

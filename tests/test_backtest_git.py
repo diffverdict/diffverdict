@@ -142,6 +142,12 @@ class LabelTests(History):
         self.commit(1, "Newest", a="x = 2\n")
         self.assertEqual(self.rows()["Keep the order of names"]["number"], 77)
 
+    def test_a_message_that_holds_the_separators_git_is_asked_to_write(self):
+        self.start()
+        self.commit(200, "Paste from a terminal\n\nbefore \x1e after \x1f end", b="y = 2\n")
+        self.commit(1, "Newest", a="x = 2\n")
+        self.assertIn("Paste from a terminal", self.rows())
+
 
 class UseTests(History):
     def seed(self):

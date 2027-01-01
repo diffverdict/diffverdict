@@ -9,13 +9,13 @@ from __future__ import annotations
 import re
 
 from .. import context as ctx
-from .. import langs
+from .. import langs, notebook
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
 from .security import _in_plain_string
 
 # v7.8.1: a product noun after "an AI" (an AI chatbot, an AI request) means the text is about a product
-CHAT_LEAK = re.compile(r"(?i)(as\s+an\s+ai\b(?!\s+(?:chatbot|assistant|agent|bot|crawler|tool|product|feature|request|provider)s?\b)|as\s+a\s+language\s+model|here('s| is) the (updated|corrected|full|complete|"
+CHAT_LEAK = re.compile(r"(?i)(as\s+an\s+ai\b(?!\s+(?:chatbot|assistant|agent|bot|crawler|tool|product|feature|request|provider)s?\b|\s+(?:endpoint|system|workload|backend|gateway|service|app|application)s?\b(?![^.!?]*\bI\b))|as\s+a\s+language\s+model|here('s| is) the (updated|corrected|full|complete|"
                        r"revised) (code|version|implementation)|i hope this helps|certainly!|let me know if you"
                        r"|feel free to (adjust|modify)|^\s*```)")
 # people write these too, to whoever maintains the code after them: ask, don't block
@@ -156,7 +156,7 @@ class AIHygienePillar(Pillar):
             # a new file that starts or ends with a fence is a pasted answer, whatever the language
             filled = [l.number for l in f.added if l.text.strip()] if f.status == "added" else []
             ends = {filled[0], filled[-1]} if filled else set()
-            for l in f.added:
+            for l in ctx.read_lines(f):      # not the prose and outputs of a notebook
                 t = l.text
                 if ctx.is_moved(t, moved):
                     continue
@@ -169,6 +169,10 @@ class AIHygienePillar(Pillar):
                 in_text = lang in TRIPLE_QUOTE_LANGS | {"rust"} and l.number not in ends and \
                     (lang == "julia" or re.match(r"\s{2,}|\t", t))
                 if fence_only and (not ctx.is_code(f.path) or l.number in quoted or in_text):
+                    leak = None
+                # v7.11: notebooks hold Markdown, and example conversations are what many of them are about
+                in_notebook = notebook.is_notebook(f.path)
+                if fence_only and in_notebook:
                     leak = None
                 if leak and fence_only and lang not in NO_FENCE_IN_STRINGS and l.number not in ends:
                     # v7.6: it may be content of a string that opens outside the diff: ask, don't block
@@ -190,8 +194,9 @@ class AIHygienePillar(Pillar):
                                           suggestion="Keep it if the test needs it; remove it if it was pasted."))
                 elif leak:
                     F.append(self.finding("AI-CHAT-LEAK", Severity.HIGH,
+                                          "Chat-assistant text in a notebook." if in_notebook else
                                           "Chat-assistant text pasted into source.", file=f.path,
-                                          line=l.number, evidence=t.strip()[:120], blocking=True,
+                                          line=l.number, evidence=t.strip()[:120], blocking=not in_notebook,
                                           suggestion="Remove the transcript and re-review the surrounding code."))
                 if not is_test and (STUB.search(t) or STUB_NOTE.search(t)):
                     F.append(self.finding("AI-STUB", Severity.MEDIUM, "Stub / placeholder implementation.",
@@ -233,7 +238,7 @@ class AIHygienePillar(Pillar):
             return re.sub(r"\s+", "", t)
 
         def elided(t: str):
-            m = COMMENT_BODY.match(t)
+            m = COMMENT_BODY.match(re.sub(r"\s+", " ", t))      # long runs of spaces made it backtrack for minutes
             return m and (ELIDED_DOTS.match(m.group(1)) or ELIDED_PLAIN.match(m.group(1)))
 
         out = []

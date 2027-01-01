@@ -1137,6 +1137,44 @@ The lists were written down before any repository was cloned ([decision 0034](..
   REVIEW 2,751 to 2,707, FAIL 127 to 105. We read the finding behind every former FAIL. This replay showed that a hard-coded
   `SECRET_KEY` made of words had become a PASS. It asks for a review now, and every number above was measured again with that fix.
 
+## v7.11: the languages most people push, and 64 more repositories
+
+GitHub publishes how many people push each language. Those in the first 50 that the engine did not read were added. The lists of repositories were written
+down before any was cloned ([decision 0036](../docs/decisions/0036-languages-most-used-on-github.md)). Both versions used the same commits, labels and history.
+
+**Learned from, so not a blind score:** 50 repositories, 12,765 commits, 592 of them fixed or reverted within 60 days (`backtest/git-panel-2027_01b-study.json`).
+
+| Study sets | 7.10.0 | went wrong | 7.11.0 | went wrong |
+|---|---:|---:|---:|---:|
+| PASS | 10,548 | 224 (2.1%) | 10,590 | 224 (2.1%) |
+| REVIEW | 2,138 | 356 (16.7%) | 2,119 | 361 (17.0%) |
+| FAIL | 79 | 12 (15.2%) | 56 | 7 (12.5%) |
+
+**Kept unread until the end:** 14 repositories, 5,055 commits, 409 of them troubled (`backtest/git-panel-2027_01b-check.json`).
+
+| Check set | 7.10.0 | went wrong | 7.11.0 | went wrong |
+|---|---:|---:|---:|---:|
+| PASS | 3,922 | 132 (3.4%) | 3,891 | 127 (3.3%) |
+| REVIEW | 1,086 | 269 (24.8%) | 1,116 | 273 (24.5%) |
+| FAIL | 47 | 8 (17.0%) | 48 | 9 (18.8%) |
+
+* **On unread repositories the engine got stricter, not milder:** 65 commits went from PASS to REVIEW and 34 the other way. 44 of the 65 are in a
+  hardware project (`openhwgroup/cva6`) and a MATLAB one (`fieldtrip/fieldtrip`), whose code was not read before. 10 of the 65 (15%) went wrong, against 3.4% of all
+  passed commits. These are real reviews to do, and most of them find nothing.
+* **What it costs:** of the 34 that now pass, 5 (15%) went wrong. That is worse than in the study sets, where it was 4 of 109. Three are large notebooks, whose size was
+  mostly outputs; two are Objective-C changes whose tests are now recognised.
+* **The one new FAIL was wrong:** an example conversation in a notebook was taken for a pasted chat. This was corrected after the numbers above were written down.
+  With the correction 7.11.0 gives 3,894 PASS, 1,114 REVIEW and 47 FAIL on the check set; the table keeps the first result.
+* **The supported languages change little:** in their 22 study repositories 31 of 7,401 verdicts change, 28 milder and 3 stricter. No commit that now passes went
+  wrong.
+* **Not measured:** no repository was chosen for Batch, VBScript, AWK, HLSL or NSIS, so for them there are only unit tests.
+* An agent that attacked the changes found 10 ways through them and a code review 13 more. All are closed and kept as tests.
+* Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_11_0.json`).
+* **On the 46,111 commits of the round before** 169 verdicts change: 149 from REVIEW to PASS, 3 of which went wrong (2%), 1 from FAIL to REVIEW, and 19 from PASS
+  to REVIEW, 3 of which went wrong.
+* **On the 10,377 older public pull requests** 28 verdicts change: 25 from REVIEW to PASS, 2 from FAIL to REVIEW and 1 from PASS to REVIEW. Nearly all were asked about
+  only because translations or documentation made them large.
+
 ## Tried and dropped: "read these files first"
 
 For a change of 6 or more code files, could the report name the files to read first? The test was written down before it

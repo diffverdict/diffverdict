@@ -25,6 +25,7 @@ from . import __version__, jit, langs, provenance, rulebook
 from . import context as ctx
 from .config import DEFAULTS, is_ignored
 from .diff_parser import MAX_LINE, parse_diff
+from .notebook import as_python, is_notebook
 from .path_rules import CALLER_RULES
 from .models import Decision, Finding, PullRequest, ReviewReport, Severity
 from .pillars import ALL_PILLARS
@@ -55,6 +56,8 @@ class ReviewEngine:
         pr = PullRequest(files=[f for f in pr.files if not is_ignored(f.path, self.config)],
                          title=pr.title, description=pr.description, author=pr.author, labels=pr.labels,
                          extras=pr.extras)
+        pr.files = [as_python(f) if is_notebook(f.path) else f for f in pr.files]
+        ctx.read_shared_extensions(pr.files)
         results = []
         suppressed: list[Finding] = []   # local, not on self: one engine serves many threads
         monitored: list[Finding] = []    # rules.X = "monitor": recorded, never shown or scored

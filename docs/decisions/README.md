@@ -32,6 +32,7 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0033](0033-user-input-is-followed.md) | HTML sinks block when user input can be followed into them, and examples in tests don't block | Accepted |
 | [0034](0034-panel-of-january-2027.md) | 124 repositories to learn from, 14 kept unread to check with | Accepted |
 | [0035](0035-correct-before-adding.md) | Correct what is wrong before adding rules, and read more languages | Accepted |
+| [0036](0036-languages-most-used-on-github.md) | Languages by how many people push them, and 64 more repositories | Accepted |
 
 ## Writing a new record
 

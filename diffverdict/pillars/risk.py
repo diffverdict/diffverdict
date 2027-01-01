@@ -174,6 +174,10 @@ def _imported(lines: list[str]) -> list[str]:
     return sorted(names)
 
 
+def _churn(f) -> int:
+    return len(ctx.read_lines(f)) + len(ctx.read_lines(f, "-"))
+
+
 class RiskPillar(Pillar):
     name = "risk"
     title = "Risk & Blast Radius"
@@ -185,15 +189,21 @@ class RiskPillar(Pillar):
         files = [f for f in pr.files]
         # v2: generated files and lockfiles don't add review burden; tests count half
         reviewed = [f for f in files if not ctx.is_generated(f.path)]
-        churn = round(sum(f.churn * (0.5 if ctx.is_test(f.path) else 1.0) for f in reviewed))
-        # v6: a moved line appears once as removed and once as added; reviewing a move is cheap
         moved = ctx.moved_lines(files)
-        moved_n = sum(1 for f in reviewed for l in f.added if ctx.is_moved(l.text, moved))
-        churn = max(0, churn - round(1.5 * moved_n))
+
+        def size(some) -> int:
+            n = round(sum(_churn(f) * (0.5 if ctx.is_test(f.path) else 1.0) for f in some))
+            # v6: a moved line appears once as removed and once as added; reviewing a move is cheap
+            return max(0, n - round(1.5 * sum(1 for f in some for l in ctx.read_lines(f) if ctx.is_moved(l.text, moved))))
+        churn = size(reviewed)
         generated_churn = sum(f.churn for f in files if ctx.is_generated(f.path))
 
         size_med, size_high = c.get("size_medium", 400), c.get("size_high", 1000)
-        if churn > size_high:
+        # v7.11: of 91 very large commits that only their documentation or translations made large, 1 needed a fix later
+        if churn > size_med and (rest := size([f for f in reviewed if not ctx.is_reading(f.path)])) <= size_med:
+            F.append(self.finding("RISK-SIZE", Severity.LOW, f"Large change ({churn} lines), mostly documentation or "
+                                  f"translations: {rest} lines are anything else."))
+        elif churn > size_high:
             F.append(self.finding("RISK-SIZE", Severity.HIGH,
                                   f"Very large change ({churn} lines). Large PRs hide defects; split it.",
                                   suggestion="Split into reviewable PRs under ~400 lines."))
@@ -210,7 +220,7 @@ class RiskPillar(Pillar):
         # migrations, changelogs, docblock fixes and lint sweeps touching 40+ files with 2-4 lines each.
         nfiles = len(reviewed)
         prod = [f for f in reviewed if ctx.is_code(f.path) and not ctx.is_test(f.path) and not ctx.is_docs(f.path)]
-        prod_churn = sum(ctx.new_line_count(f, moved) + f.deletions for f in prod)
+        prod_churn = sum(ctx.new_line_count(f, moved) + len(ctx.read_lines(f, "-")) for f in prod)
         mechanical = bool(prod) and prod_churn / len(prod) < c.get("mechanical_lines_per_file", 5)
         if len(prod) > c.get("files_high", 40) and not mechanical:
             F.append(self.finding("RISK-SPREAD", Severity.HIGH, f"Touches {len(prod)} production files."))
@@ -370,8 +380,8 @@ class RiskPillar(Pillar):
         """v6: security-control lines deleted without an equivalent added anywhere in the PR."""
         prod = [f for f in files if ctx.is_code(f.path) and not ctx.is_test(f.path)
                 and not ctx.is_generated(f.path) and f.status != "deleted"]
-        src_add = sum(f.additions for f in prod)
-        src_del = sum(f.deletions for f in prod)
+        src_add = sum(len(ctx.read_lines(f)) for f in prod)
+        src_del = sum(len(ctx.read_lines(f, "-")) for f in prod)
         if not prod or src_del > 4 * max(src_add, 1) + 20:   # mostly a deletion / feature removal
             return []
         def norm(t):
@@ -405,7 +415,7 @@ class RiskPillar(Pillar):
         H = -sum(p_i * log2 p_i) / log2(NF), p_i = share of the new churn in file i (moved lines excluded).
         """
         import math
-        churns = [(f.path, ctx.new_line_count(f, moved) + f.deletions) for f in reviewed
+        churns = [(f.path, ctx.new_line_count(f, moved) + len(ctx.read_lines(f, "-"))) for f in reviewed
                   if not ctx.is_test(f.path) and not ctx.is_docs(f.path)]
         churns = [(p, c) for p, c in churns if c > 0]
         total = sum(c for _, c in churns)

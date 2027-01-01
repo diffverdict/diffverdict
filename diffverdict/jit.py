@@ -49,8 +49,8 @@ def features(pr: PullRequest, findings: list) -> dict[str, float]:
     prod = [f for f in pr.files if ctx.is_code(f.path) and not ctx.is_test(f.path) and not ctx.is_docs(f.path)
             and not ctx.is_generated(f.path)]
     la = sum(ctx.new_line_count(f, moved) for f in prod)
-    ld = sum(f.deletions for f in prod)
-    churn = [ctx.new_line_count(f, moved) + f.deletions for f in prod]
+    ld = sum(len(ctx.read_lines(f, "-")) for f in prod)
+    churn = [ctx.new_line_count(f, moved) + len(ctx.read_lines(f, "-")) for f in prod]
     churn = [c for c in churn if c > 0]
     nf, total = len(churn), sum(churn)
     h = (-sum(c / total * math.log2(c / total) for c in churn) / math.log2(nf)) if nf >= 2 else 0.0

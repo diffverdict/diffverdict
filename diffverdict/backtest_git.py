@@ -113,7 +113,8 @@ def mainline(repo: Path, since: str = "") -> list[dict[str, Any]]:
     out = _git(repo, ["log", "--first-parent", "--reverse", *([f"--since={since}"] if since else []),
                       f"--format={SEP_C}%H{SEP_F}%P{SEP_F}%an{SEP_F}%ae{SEP_F}%cI{SEP_F}%B", "HEAD"])
     commits = []
-    for rec in out.split(SEP_C):
+    # a message may hold the separator itself (pasted from a terminal): a record starts where a hash follows it
+    for rec in re.split(SEP_C + r"(?=[0-9a-f]{40,64}" + SEP_F + ")", out):
         if not rec.strip():
             continue
         sha, parents, an, ae, when, body = rec.split(SEP_F, 5)

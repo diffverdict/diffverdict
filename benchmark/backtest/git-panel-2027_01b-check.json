@@ -1,0 +1,1792 @@
+{
+ "summary": {
+  "v7.10.0": {
+   "pass": {
+    "commits": 3922,
+    "troubled": 132
+   },
+   "review": {
+    "commits": 1086,
+    "troubled": 269
+   },
+   "fail": {
+    "commits": 47,
+    "troubled": 8
+   }
+  },
+  "v7.11.0": {
+   "pass": {
+    "commits": 3891,
+    "troubled": 127
+   },
+   "review": {
+    "commits": 1116,
+    "troubled": 273
+   },
+   "fail": {
+    "commits": 48,
+    "troubled": 9
+   }
+  }
+ },
+ "commits": 5055,
+ "troubled": 409,
+ "per_repo": {
+  "GoogleCloudPlatform/generative-ai": {
+   "commits": 367,
+   "troubled": 48,
+   "v7.10.0": {
+    "pass": {
+     "commits": 183,
+     "troubled": 9
+    },
+    "review": {
+     "commits": 182,
+     "troubled": 39
+    },
+    "fail": {
+     "commits": 2,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 196,
+     "troubled": 10
+    },
+    "review": {
+     "commits": 168,
+     "troubled": 37
+    },
+    "fail": {
+     "commits": 3,
+     "troubled": 1
+    }
+   }
+  },
+  "MuseScore/MuseScore": {
+   "commits": 380,
+   "troubled": 31,
+   "v7.10.0": {
+    "pass": {
+     "commits": 242,
+     "troubled": 2
+    },
+    "review": {
+     "commits": 138,
+     "troubled": 29
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 238,
+     "troubled": 2
+    },
+    "review": {
+     "commits": 142,
+     "troubled": 29
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   }
+  },
+  "angular/angular": {
+   "commits": 387,
+   "troubled": 88,
+   "v7.10.0": {
+    "pass": {
+     "commits": 260,
+     "troubled": 13
+    },
+    "review": {
+     "commits": 127,
+     "troubled": 75
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 260,
+     "troubled": 13
+    },
+    "review": {
+     "commits": 127,
+     "troubled": 75
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   }
+  },
+  "cli/cli": {
+   "commits": 395,
+   "troubled": 24,
+   "v7.10.0": {
+    "pass": {
+     "commits": 339,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 47,
+     "troubled": 17
+    },
+    "fail": {
+     "commits": 9,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 339,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 47,
+     "troubled": 17
+    },
+    "fail": {
+     "commits": 9,
+     "troubled": 0
+    }
+   }
+  },
+  "dotnet/maui": {
+   "commits": 368,
+   "troubled": 31,
+   "v7.10.0": {
+    "pass": {
+     "commits": 246,
+     "troubled": 6
+    },
+    "review": {
+     "commits": 98,
+     "troubled": 18
+    },
+    "fail": {
+     "commits": 24,
+     "troubled": 7
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 246,
+     "troubled": 6
+    },
+    "review": {
+     "commits": 98,
+     "troubled": 18
+    },
+    "fail": {
+     "commits": 24,
+     "troubled": 7
+    }
+   }
+  },
+  "fieldtrip/fieldtrip": {
+   "commits": 299,
+   "troubled": 20,
+   "v7.10.0": {
+    "pass": {
+     "commits": 289,
+     "troubled": 17
+    },
+    "review": {
+     "commits": 10,
+     "troubled": 3
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 276,
+     "troubled": 14
+    },
+    "review": {
+     "commits": 23,
+     "troubled": 6
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   }
+  },
+  "huggingface/transformers": {
+   "commits": 396,
+   "troubled": 45,
+   "v7.10.0": {
+    "pass": {
+     "commits": 310,
+     "troubled": 21
+    },
+    "review": {
+     "commits": 83,
+     "troubled": 23
+    },
+    "fail": {
+     "commits": 3,
+     "troubled": 1
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 310,
+     "troubled": 21
+    },
+    "review": {
+     "commits": 83,
+     "troubled": 23
+    },
+    "fail": {
+     "commits": 3,
+     "troubled": 1
+    }
+   }
+  },
+  "kstenerud/KSCrash": {
+   "commits": 96,
+   "troubled": 14,
+   "v7.10.0": {
+    "pass": {
+     "commits": 75,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 21,
+     "troubled": 7
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 72,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 24,
+     "troubled": 7
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   }
+  },
+  "mozilla-mobile/firefox-ios": {
+   "commits": 395,
+   "troubled": 23,
+   "v7.10.0": {
+    "pass": {
+     "commits": 343,
+     "troubled": 16
+    },
+    "review": {
+     "commits": 52,
+     "troubled": 7
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 347,
+     "troubled": 16
+    },
+    "review": {
+     "commits": 48,
+     "troubled": 7
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   }
+  },
+  "openhwgroup/cva6": {
+   "commits": 387,
+   "troubled": 23,
+   "v7.10.0": {
+    "pass": {
+     "commits": 336,
+     "troubled": 11
+    },
+    "review": {
+     "commits": 51,
+     "troubled": 12
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 308,
+     "troubled": 8
+    },
+    "review": {
+     "commits": 79,
+     "troubled": 15
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   }
+  },
+  "openssl/openssl": {
+   "commits": 399,
+   "troubled": 4,
+   "v7.10.0": {
+    "pass": {
+     "commits": 258,
+     "troubled": 1
+    },
+    "review": {
+     "commits": 137,
+     "troubled": 3
+    },
+    "fail": {
+     "commits": 4,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 258,
+     "troubled": 1
+    },
+    "review": {
+     "commits": 137,
+     "troubled": 3
+    },
+    "fail": {
+     "commits": 4,
+     "troubled": 0
+    }
+   }
+  },
+  "openwrt/packages": {
+   "commits": 398,
+   "troubled": 2,
+   "v7.10.0": {
+    "pass": {
+     "commits": 386,
+     "troubled": 1
+    },
+    "review": {
+     "commits": 10,
+     "troubled": 1
+    },
+    "fail": {
+     "commits": 2,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 386,
+     "troubled": 1
+    },
+    "review": {
+     "commits": 10,
+     "troubled": 1
+    },
+    "fail": {
+     "commits": 2,
+     "troubled": 0
+    }
+   }
+  },
+  "rust-lang/cargo": {
+   "commits": 400,
+   "troubled": 42,
+   "v7.10.0": {
+    "pass": {
+     "commits": 325,
+     "troubled": 15
+    },
+    "review": {
+     "commits": 75,
+     "troubled": 27
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 325,
+     "troubled": 15
+    },
+    "review": {
+     "commits": 75,
+     "troubled": 27
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   }
+  },
+  "timescale/timescaledb": {
+   "commits": 388,
+   "troubled": 14,
+   "v7.10.0": {
+    "pass": {
+     "commits": 330,
+     "troubled": 6
+    },
+    "review": {
+     "commits": 55,
+     "troubled": 8
+    },
+    "fail": {
+     "commits": 3,
+     "troubled": 0
+    }
+   },
+   "v7.11.0": {
+    "pass": {
+     "commits": 330,
+     "troubled": 6
+    },
+    "review": {
+     "commits": 55,
+     "troubled": 8
+    },
+    "fail": {
+     "commits": 3,
+     "troubled": 0
+    }
+   }
+  }
+ },
+ "changed": [
+  {
+   "repo": "MuseScore/MuseScore",
+   "sha": "2efb5cf1cf74",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "MuseScore/MuseScore",
+   "sha": "2612741cd774",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 100.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 31% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "MuseScore/MuseScore",
+   "sha": "044c22464464",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 95.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "MuseScore/MuseScore",
+   "sha": "ffa0ee280460",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 97.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "c1dcd4fdc8b6",
+   "label": "troubled",
+   "before": "review",
+   "after": "fail",
+   "before_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Changes agent files (agents/agent_engine/memory_bank/get_started_with_memory_bank.ipynb, agents/agent_engine/memory_b"
+   ],
+   "after_reasons": [
+    "[FAIL] 1 blocking finding(s): Chat-assistant text pasted into source.",
+    "[REVIEW] 3 'high' finding(s) need a human: Changes agent files (agents/agent_engine/memory_bank/get_started_with_memory_bank.ipynb, agents/agent_engine/memory_b"
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "7b7d0d32f739",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Reports success, but the comment above says the work is not done: \"In a real app, this would interact with a thermost"
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "1e0cb0f7bf51",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 35% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "a49c02fb2c97",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Pillar(s) below floor 60: quality=58",
+    "[REVIEW] Defect-risk estimate 26% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "2709f2e92f32",
+   "label": "troubled",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1582 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 95.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "da3b1161a52b",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 100.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "4eae1be48794",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2052 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "67fc14c433b1",
+   "label": "troubled",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1737 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "789958997738",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2415 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "3a956774e0fe",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (3319 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 100.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "be6ef33b688a",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1889 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 99.5 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "ff70944a0788",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1399 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "478fdcf55b81",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (3748 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "ba93b6bce06a",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Markdown code fence in a source file; possibly pasted from a chat."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "084626aa7389",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1930 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 93.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "c405c46cc577",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1122 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "7a5b59a578ba",
+   "label": "troubled",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1003 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 95.3 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "c031f38507d8",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 40% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "e435bceb121f",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (3534 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 97.7 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "b7f376a22830",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2215 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 94.2 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "c01a0ba35ef6",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1706 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 95.5 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "b54b77a1e0d2",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Markdown code fence in a source file; possibly pasted from a chat."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "96c18b4ff430",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 3 'high' finding(s) need a human: Credential-like value that reads like a name or a placeholder"
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "21c094476a5b",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2819 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "79808261f477",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1257 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 87.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "0d9199ac74bc",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Markdown code fence in a source file; possibly pasted from a chat."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "97fb1027787d",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1425 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 95.9 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "987f4112b8ed",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1401 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "fa80e6e8842e",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1731 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "fe659416e67b",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (6142 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "8d03cb546891",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (4477 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 99.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "d8d4719149ec",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Pillar(s) below floor 60: quality=49"
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "4096a47b3509",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1100 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 93.1 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "2bdf40eb6619",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2399 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 95.5 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "b373954b19b6",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1037 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 97.5 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "GoogleCloudPlatform/generative-ai",
+   "sha": "9bffb4d802d9",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "mozilla-mobile/firefox-ios",
+   "sha": "35d384c766b5",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2627 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.7 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "mozilla-mobile/firefox-ios",
+   "sha": "3501bc91c3f5",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2958 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.7 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "mozilla-mobile/firefox-ios",
+   "sha": "ee33818fb3fa",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (1447 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 96.7 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "mozilla-mobile/firefox-ios",
+   "sha": "204fcf1333ce",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2410 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 97.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "c8f9c1429bd4",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 51 lines of production code added with no test changes."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "9273a86897df",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 62 lines of production code added with no test changes."
+   ],
+   "after_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "1962b9eec464",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.9 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 77 lines of production code added with no test changes."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "a4665ad2db8f",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 51 lines of production code added with no test changes."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "2771bfdc3b52",
+   "label": "troubled",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 304 lines of production code added with no test changes."
+   ],
+   "after_reasons": [
+    "Score 95.3 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "09deaa83c551",
+   "label": "troubled",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 56 lines of production code added with no test changes."
+   ],
+   "after_reasons": [
+    "Score 97.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "6c00c4bca3f0",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 107 lines of production code added with no test changes."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "08aa6a629ad9",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 37% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "kstenerud/KSCrash",
+   "sha": "43138995ff70",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 37% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "4534c3a23cc9",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "5282634650a0",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 36% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "c3b3588ed38e",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Touches 54 production files.",
+    "[REVIEW] Defect-risk estimate 27% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "f20877eb51f0",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Very large change (2810 lines). Large PRs hide defects; split it."
+   ],
+   "after_reasons": [
+    "Score 97.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "bedc380503ff",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 97.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 32% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "7cb268c15ee4",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 38% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "4a3d1b81b1a5",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.2 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 39% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "46dae0d12510",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 100.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "ed2821f99961",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Touches 41 production files.",
+    "[REVIEW] Defect-risk estimate 47% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "7c3bbdffc876",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 49% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "11310c0c52d0",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 31% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "42ecc6ff57f1",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 26% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "5a38195aac55",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 35% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "625a4bdf5cdc",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 42% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "07d0a18a7a62",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 58% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "75fe1209bfe1",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 57 lines of production code added with no test changes."
+   ],
+   "after_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "913038da31ae",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 93.1 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Touches 50 production files.",
+    "[REVIEW] Defect-risk estimate 43% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "cf047e89fa0f",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 97.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 52% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "4993afa3bc15",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 35% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "0d8bd16e04ea",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "f6c8799f3ccf",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 94.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "6eb022a4aa7a",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 97.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Touches 48 production files.",
+    "[REVIEW] Defect-risk estimate 42% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "4101ad345c51",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 94.2 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 36% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "7d3d600484ff",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 94.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 42% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "a7e3520c877b",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 97.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "b88e5b316536",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 97.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "997de853af47",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "151bd98fae64",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "bd157672cb75",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "5bce59862dc4",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 94.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "219a8fdc76a3",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 94.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 38% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "88bf6f0d7989",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.2 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 31% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "163ce41370f0",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 150 lines of production code added with no test changes."
+   ],
+   "after_reasons": [
+    "Score 98.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "openhwgroup/cva6",
+   "sha": "306db18c437e",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 96.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 31% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "c1e7266e1408",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 35% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "fab1c642a1a6",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "6734c331e068",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 28% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "face79e4f077",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 40% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "0d50408118bd",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 25% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "efdd7db8bf56",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 34% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "41dce99fd101",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 97.3 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 27% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "d70e02a6b2fb",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 30% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "4910166123d7",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 28% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "df7f00ac0244",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 100.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history, and a title that says it fixes a bug, say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "de0fd9a2feb6",
+   "label": "troubled",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 28% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "9cda45836fdb",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 32% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "fieldtrip/fieldtrip",
+   "sha": "4875688e4d73",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] Defect-risk estimate 32% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  }
+ ]
+}

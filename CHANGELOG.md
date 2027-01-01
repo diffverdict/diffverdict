@@ -3,6 +3,28 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.11.0 (2027-01-01)
+
+**The most used languages on GitHub, read as code.** GitHub counts how many people push each language; the ones in the first 50 that DiffVerdict did not
+read are added. Checked on 64 more public repositories. Some verdicts get milder: read the last two points.
+
+- **Jupyter notebooks** are reviewed by their code. Text, outputs and pictures no longer count as code or as size. Credentials are still looked for everywhere
+  in the file, outputs included.
+- **New languages:** Objective-C and MATLAB (`.m` is told apart by what the file holds), Verilog and SystemVerilog, Assembly, GLSL, HLSL, QML, Batch,
+  VBScript, AWK, Makefile, CMake, M4, NSIS, BitBake, qmake, Yacc, TeX, Gherkin, and templates in Jinja, Twig, Liquid, Mako and Smarty.
+- **Unit tests are not asked for** in hardware descriptions, MATLAB, Assembly, shaders, QML, Batch, VBScript and AWK.
+- **Size counts what has to be reviewed.** A change that is large only because of documentation or translations no longer asks for a review.
+- **Removing a feature together with its tests** is no longer held against the change when its title names what goes.
+- **Fewer false alarms about credentials:** blanks to fill in, package names, names of secrets and sample hosts. Keys are looked for more
+  thoroughly, also when a line holds two.
+- **SQL:** text made only of constants is not an injection. Dynamic SQL inside a stored procedure, and dropping an index or table whose name Kotlin code fills
+  in, ask for a review instead of blocking.
+- **Example conversations in notebooks** are not reported as pasted chat text that blocks.
+- **The history backtest** no longer stops on commit messages that hold control characters.
+- **What gets stricter:** changes in the new languages count for defect risk, so some projects get more reviews: in one hardware project 31 of 396.
+- **What it costs:** on the 12,765 changes learned from, 109 verdicts turned to PASS and 4 of them needed a fix later. On 5,055 changes in repositories kept
+  unread, it was 34 and 5. Decision 0036 and the report have the numbers.
+
 ## 7.10.0 (2027-01-01)
 
 **Fewer wrong findings, more languages.** Learned from 46,000 changes in 123 more public repositories. Some verdicts get milder: read the last point.

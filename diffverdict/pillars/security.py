@@ -16,6 +16,7 @@ from .. import context as ctx
 from .. import deps
 from ..js_flow import QUOTED, first_statement, reads_user_input, statement_after
 from ..models import FileChange, Finding, PillarResult, PullRequest, Severity
+from ..notebook import is_notebook
 from . import security_config as cfgchecks
 from .base import Pillar
 
@@ -40,7 +41,10 @@ def R(id, rx, sev, msg, sug="", langs=None, blocking=False, kind="code", taint=F
 
 PY = {"python"}
 JS = {"javascript", "typescript"}
-CONFIG_LANGS = {"yaml", "toml", "json", "shell", "other", "text", "terraform", "dockerfile", "xml", "plist", "nix", "starlark"}
+CONFIG_LANGS = {"yaml", "toml", "json", "shell", "other", "text", "terraform", "dockerfile", "xml", "plist", "nix", "starlark",
+                # v7.11: these were "other" before they had a name
+                "makefile", "cmake", "meson", "m4", "nsis", "jinja", "liquid", "mako", "smarty", "tex", "qmake", "bitbake", "yacc", "gherkin",
+                "assembly", "glsl", "hlsl", "qml", "batch", "vbscript", "awk", "verilog", "matlab"}
 TEMPLATE = re.compile(r"\.(?:hbs|ejs|eex|heex|leex)$")       # often a configuration file with blanks in it
 JVM = {"java", "kotlin"}
 CODE = {"python", "javascript", "typescript", "go", "java", "kotlin", "ruby", "php", "rust", "csharp", "c",
@@ -70,6 +74,15 @@ REFERENCE_NAME = re.compile(r"(?i)(_|^)(name|id|arn|path|file|url|uri|field|labe
                             r"length|len|type|key_id|hint|placeholder|regex|pattern|endpoint|expiry|expires|ttl|count|limit|"
                             # v7.10
                             r"identifier|format|charset|alphabet|class|scheme|policy|mac|duration|interval|disabled|enabled|version)$")
+# v7.11: a provider's prefix with nothing behind it but a blank to fill in, as in a `.env.example`
+BLANK_TOKEN = re.compile(r"(?i)^['\"]?(?:sk|pk|rk|ghp|glpat|xox[bp]|api)[-_](?:ant[-_]|proj[-_]|live[-_]|test[-_]|api\d\d[-_]){0,3}"
+                         r"(?:\.{3,}|…|[x*]{4,}|<[^>]*>|your[-_]\w[\w-]*|(?:api[-_])?key[-_]here|replace[-_]?me)['\"]?$")
+# `f"postgres://{user}:{password}@db"`: the blanks of a string that the program fills in
+FILLED_LATER = re.compile(r"^\{[A-Za-z_][\w.]*\}$")
+# the name of an Android or Java package
+PACKAGE_NAME = re.compile(r"^(?:com|org|net|io|dev|android|androidx)(?:\.[a-z][a-z0-9_]{0,40}){2,}$")
+# a workflow step that is told which secrets to fetch gives their names, separated by commas
+SECRET_NAMES = re.compile(r"^(?:[A-Za-z]{2,}(?:[-_][A-Za-z]{2,}){1,8})(?:,(?:[A-Za-z]{2,}(?:[-_][A-Za-z]{2,}){1,8}))*$")
 CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
 
 
@@ -216,6 +229,12 @@ DEMO_VALUE = re.compile(r"(?i)pass(word|wd|w0rd)|p@ss|secret|changeme|change_me|
                         r"my[-_]?(token|key)")
 # values of credential-named keys that are settings or references, not credentials: `http_tokens = "required"`
 # (IMDSv2), `secret_string = "arn:aws:secretsmanager:..."`, a KMS alias, a GCP/Azure resource path
+# v7.11: the documented way to build images for other processors: it registers QEMU with the kernel and exits
+BINFMT = re.compile(r"\bdocker\s+run(?:\s+--?[a-z][\w-]{0,40}(?:=[\w.-]+)?){1,8}\s+(?:tonistiigi/binfmt|multiarch/qemu-user-static|docker/binfmt)(?:[:@][\w.:-]+)?(?:\s+[\w.,:-]+){0,8}\s*$")
+# a name or value that a procedure quotes: QUOTENAME(@db), REPLACE(@name, '''', '''''')
+SQL_QUOTED = re.compile(r"(?i)\b(?:quotename|quote_ident|quote_literal)\s*\([^()]*\)|\breplace\s*\([^()']*,\s*N?''''\s*,\s*N?''''''\s*\)")
+KEY_SEARCH = re.compile(r"""(?i)\b(?:includes|contains|starts_?with|has_?prefix|index_?of|strpos|str_contains|str_starts_with)\s*\(\s*(?:\$?\w+\s*,\s*)?[brf]{0,2}['"`]$""")
+SAMPLE_HOST = re.compile(r"(?i)@(?:localhost|127\.0\.0\.1|host\.docker\.internal|db|database|postgres(?:ql)?|mysql|mariadb|redis|mongo(?:db)?|rabbitmq)(?![\w.-])")
 NOT_A_CREDENTIAL = re.compile(r"(?i)^(required|optional|enabled|disabled|true|false|none|auto|default)$|"
                               # v7.10: what a package manager reads: `"css-tokenizer": "npm:^4.0.3"`
                               r"^(?:npm|workspace|catalog|link|portal|patch|file):|^(?:[\^~]|[<>]=?)\s?v?\d|"
@@ -570,8 +589,8 @@ class SecurityPillar(Pillar):
                     findings.append(self.finding("SEC-SQLI", sev, msg, file=f.path, line=line.number,
                                                  blocking=blocking, evidence=masked[idx].strip()[:160],
                                                  suggestion="Use parameterised queries / bound parameters."))
-            if bundle:
-                _soften_bundle(findings[before:])
+            if bundle or is_notebook(f.path):
+                _soften_bundle(findings[before:], "in a notebook" if is_notebook(f.path) else "in a minified or installed file; check its source")
             findings.extend(self._file_level(f, raw, masked, findings))
         # dependency changes in manifests and lockfiles (deps.py): install scripts, non-registry sources,
         # dependency confusion, typosquats, and, opt-in, OSV advisories for every added name@version
@@ -603,6 +622,15 @@ class SecurityPillar(Pillar):
                 return None
             if rule.id == "SEC-SECRET-ASSIGN" and (ctx.is_lockfile(f.path) or _names_a_secret(text, value)):
                 return None         # v7.8.1: `secretlint: 10.2.2(...)`, `secret_name: ...`, `token_auth: piwik.token_auth`
+            if BLANK_TOKEN.match(value) or rule.id == "SEC-SECRET-URL" and FILLED_LATER.match(value) or \
+                    rule.id == "SEC-SECRET-GENERIC" and (PACKAGE_NAME.match(value) or lang == "yaml" and m.group(1) == "secrets"
+                                                         and SECRET_NAMES.match(value)):
+                return None
+            if rule.id == "SEC-SECRET-PRIVKEY":
+                # v7.11: `if (!key.includes("-----BEGIN PRIVATE KEY-----"))` looks for a key, it holds none
+                m = next((x for x in rule.pattern.finditer(text) if not _looks_for_key(text, x)), None)
+                if m is None:
+                    return None
             if rule.id == "SEC-SECRET-PRIVKEY" and not _has_key_body(text[m.end():], _lines_below(f, idx)):
                 return None         # v7.8.1: a header with nothing between it and the END line
             if m.group(0) in allow or value in allow or any(a in text for a in allow):
@@ -634,6 +662,10 @@ class SecurityPillar(Pillar):
                     return self.finding(rule.id, Severity.MEDIUM, "Development login in a connection URL (the password "
                                         "repeats the user name)", file=f.path, line=line.number, evidence=_redact(text),
                                         suggestion="Fine for a local database; never use it for one others can reach.")
+                if rule.id == "SEC-SECRET-URL" and ctx.is_docs(f.path) and not ctx.is_code(f.path) and SAMPLE_HOST.match(text, m.end(1)):
+                    return self.finding(rule.id, Severity.MEDIUM, "Sample login for a local database in documentation",
+                                        file=f.path, line=line.number, evidence=_redact(text),
+                                        suggestion="Fine as an example; make sure nobody uses this password.")
                 ent = ctx.shannon_entropy(value)
                 if is_test:
                     return None if ent < 4.0 else self.finding(
@@ -652,7 +684,7 @@ class SecurityPillar(Pillar):
                     sev, blocking = Severity.HIGH, False
                 # v7.5: demo values and IaC example configurations still deserve a look, but they don't block
                 # a demo value is mostly demo words ("UberSecretPassword"); "Password2024Prod!" is a password
-                rest = DEMO_VALUE.sub("", value)
+                rest = re.sub(r"(?i)testing|test|some|your|only", "", DEMO_VALUE.sub("", value))      # v7.11: "Testing-Only-Passw0rd!"
                 if rule.id in {"SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN"} and DEMO_VALUE.search(value) \
                         and (len(rest) < 6 or (ctx.is_docs(f.path) and not ctx.is_code(f.path) and ent < 4.0)):
                     sev, blocking = Severity.MEDIUM, False
@@ -779,6 +811,8 @@ class SecurityPillar(Pillar):
         if rule.id == "SEC-CSRF-OFF" and ctx.sensitive_area(f.path):
             sev, blocking = Severity.CRITICAL, True
             msg += f" on a {ctx.sensitive_area(f.path)} endpoint"
+        if rule.id == "SEC-PRIVILEGED" and all(BINFMT.search(x) for x in re.split(r"&&|;|\|\|?", text) if rule.pattern.search(x)):
+            return None
         if rule.id == "SEC-SECRET-IN-LOG" and is_test:
             return None
         if rule.id == "SEC-CURL-BASH" and ctx.is_ci(f.path):
@@ -815,6 +849,9 @@ class SecurityPillar(Pillar):
         parts = _interpolated_parts(t)
         if not parts and not SQL_INTERP.search(t):
             return None
+        if not parts and re.search(r"""\b[fF]['"]""", t) and not re.search(r"""['"]\s*(?:%|\+|\.format)|\+\s*['"]""", t) and \
+                FSTRING_PART.search(t) and not re.search(r"(?i)\b(?:drop|create|alter|reindex|truncate)\b", t) and not re.search(r"[{}]", re.sub(r"\{[A-Z][A-Z0-9_]{2,}\}", "", t)):
+            return None         # v7.11: f"SELECT name FROM `{TABLE_ID}`", a constant of the module
         if parts and all(SAFE_PART.match(x) for x in parts) and not OTHER_INTERP.search(t):
             return None     # v6.1: only constants / integer casts are spliced in
         if _only_placeholders(t, masked[max(0, idx - 12): idx]):
@@ -832,6 +869,14 @@ class SecurityPillar(Pillar):
                 return (Severity.HIGH, False,
                         "Dynamic index/table name in a schema statement: make sure it is a fixed name")
         spliced = _interpolated_parts(t, with_pos=True)
+        if lang == "sql":       # v7.11: a procedure that puts a statement together from its own variables
+            plain = SQL_QUOTED.sub("''", masked[idx])
+            quoted = plain != masked[idx] and not re.search(r"(?i)(?:\+|\|\|)\s*(?!N?')[@\w(]|[\w)]\s*(?:\+|\|\|)|%s|\bconcat", plain)
+            return (Severity.MEDIUM if quoted else Severity.HIGH, False,
+                    "Dynamic SQL in a procedure: quote every name (QUOTENAME, quote_ident) and pass values as parameters")
+        if spliced and all(DDL_NAME.search(b.rsplit(";", 1)[-1]) for _, b in spliced) and not OTHER_INTERP.search(re.sub(r"\$\{[^{}]*\}", "", t)):
+            return (Severity.HIGH, False,       # v7.11: Kotlin's "DROP INDEX IF EXISTS ${index.name}", as with an f-string above
+                    "Dynamic index/table name in a schema statement: make sure it is a fixed name")
         if cs_name and all(x.startswith("$") for x, _ in spliced) and \
                 all(TABLE_POS.search(t[:m.start()]) for m in FSTRING_PART.finditer(t)):
             return (Severity.HIGH, False,
@@ -886,19 +931,28 @@ class SecurityPillar(Pillar):
         return out
 
 
-def _soften_bundle(findings: list[Finding]) -> None:
+def _soften_bundle(findings: list[Finding], where: str) -> None:
     """v7.8.1: built or downloaded code is reviewed at its source, and one minified line holds a whole program, so a
-    pattern and the "user input" beside it are rarely related. Secrets count as anywhere else."""
+    pattern and the "user input" beside it are rarely related. Secrets count as anywhere else.
+    v7.11: a notebook is run by whoever reads it, on their own data."""
     for x in findings:
         secret = x.rule.startswith("SEC-SECRET") and x.rule != "SEC-SECRET-IN-LOG"
+        if x.rule == "SEC-CURL-BASH" and where == "in a notebook":
+            continue            # `!curl ... | bash` runs as it does anywhere
         if not secret and (x.blocking or x.severity.rank > Severity.MEDIUM.rank):
             x.severity, x.blocking = Severity.MEDIUM, False
-            x.message += " (in a minified or installed file; check its source)"
+            x.message += f" ({where})"
 
 
 def _lines_below(f: FileChange, idx: int) -> str:
     """The added lines right below line `idx`, up to the end of a key's first lines."""
     return "\n".join(l.text for l in f.added[idx + 1: idx + 5])
+
+
+def _looks_for_key(text: str, m: re.Match) -> bool:
+    rest = text[m.end():]
+    return KEY_SEARCH.search(text[:m.start()]) is not None and re.match(r"""(?: BLOCK)?-----(?:\\[nr])*['"`]\s*\)""", rest) is not None or \
+        re.match(r"""(?: BLOCK)?-----(?:\\[nr])*['"`]\s+(?:not\s+)?in\s+\w""", rest) is not None
 
 
 def _has_key_body(rest: str, below: str) -> bool:

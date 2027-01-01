@@ -31,7 +31,7 @@ If the repository uses [pre-commit](https://pre-commit.com), add to `.pre-commit
 ```yaml
 repos:
   - repo: https://github.com/diffverdict/diffverdict
-    rev: v7.10.0
+    rev: v7.11.0
     hooks:
       - id: diffverdict            # every commit: the staged changes
       - id: diffverdict-push       # every push: all commits being pushed

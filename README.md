@@ -255,6 +255,9 @@ See **[benchmark/REPORT.md](benchmark/REPORT.md)**. Short version:
 * **v7.10, 136 more repositories**: 52,559 mainline commits in 49 languages, 13 repositories of them kept unread until the rules were final. No new rule was
   worth adding; wrong findings were corrected and eleven more languages are read. FAILs on merged code drop from 270 to 182. On the unread repositories 32 of
   6,448 verdicts change, one of them a PASS that needed a fix later. See [REPORT.md#v710](benchmark/REPORT.md#v710-136-more-repositories-and-what-the-engine-got-wrong-in-them).
+* **v7.11, the languages most people push**: Jupyter notebooks, Objective-C, MATLAB, Verilog, Assembly, shaders, Makefile, CMake, templates and more are read as
+  code, measured on 17,820 commits in 64 more repositories. On the 14 kept unread 100 of 5,055 verdicts change, 66 of them stricter; 5 of the 34 that now pass
+  needed a fix later. See [REPORT.md#v711](benchmark/REPORT.md#v711-the-languages-most-people-push-and-64-more-repositories).
 * **v7.7, more languages**: 24 rules for Java, Kotlin and Python, migrations on live tables, public API changes, and a
   review when several likely defects add up.
 * **v7.6, language packs**: 51 rules for C# and JavaScript / TypeScript / React, and general rules that say less.

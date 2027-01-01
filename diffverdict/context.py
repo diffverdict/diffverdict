@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+from contextvars import ContextVar
 from functools import lru_cache
 
 LANG_BY_EXT = {
@@ -38,7 +39,24 @@ LANG_BY_EXT = {
     ".scss": "css", ".sass": "css", ".less": "css",
     # .NET project files: not code, but the C# pack reads their target frameworks
     ".csproj": "msbuild", ".fsproj": "msbuild", ".vbproj": "msbuild", ".props": "msbuild", ".targets": "msbuild",
+    # v7.11: the languages most used on GitHub that were still missing (decision 0036). `.m`, `.v` and `.l` are shared with
+    # other languages: `shared_extension` reads what the file holds
+    ".ipynb": "python", ".m": "objc", ".v": "verilog", ".sv": "verilog", ".svh": "verilog", ".vh": "verilog",
+    ".s": "assembly", ".asm": "assembly", ".nasm": "assembly",
+    ".glsl": "glsl", ".vert": "glsl", ".frag": "glsl", ".geom": "glsl", ".comp": "glsl", ".tesc": "glsl", ".tese": "glsl",
+    ".wgsl": "glsl", ".metal": "glsl", ".hlsl": "hlsl", ".hlsli": "hlsl", ".fx": "hlsl", ".fxh": "hlsl", ".cginc": "hlsl",
+    ".usf": "hlsl", ".ush": "hlsl", ".shader": "hlsl",
+    ".qml": "qml", ".bat": "batch", ".cmd": "batch", ".vbs": "vbscript", ".awk": "awk",
+    ".mk": "makefile", ".mak": "makefile", ".cmake": "cmake", ".m4": "m4", ".nsi": "nsis", ".nsh": "nsis",
+    ".jinja": "jinja", ".jinja2": "jinja", ".j2": "jinja", ".twig": "jinja", ".liquid": "liquid", ".mako": "mako", ".tpl": "smarty",
+    ".tex": "tex", ".sty": "tex", ".ltx": "tex", ".dtx": "tex", ".bib": "tex",
+    ".pro": "qmake", ".pri": "qmake", ".bb": "bitbake", ".bbclass": "bitbake", ".bbappend": "bitbake",
+    ".y": "yacc", ".yy": "yacc", ".l": "yacc", ".feature": "gherkin", ".xsl": "xml", ".xslt": "xml",
+    ".pgsql": "sql", ".plsql": "sql", ".pls": "sql", ".pkb": "sql", ".pks": "sql", ".tsql": "sql",
 }
+BY_NAME = {"makefile": "makefile", "gnumakefile": "makefile", "makefile.am": "makefile", "makefile.in": "makefile",
+           "cmakelists.txt": "cmake", "meson.build": "meson", "meson_options.txt": "meson", "meson.options": "meson",
+           "configure.ac": "m4", "configure.in": "m4"}
 # v7.5: templates committed next to real Terraform (`build_github.tf.example`, `terraform.tfvars.example`)
 TF_TEMPLATE = re.compile(r"\.(tf|tfvars|tofu)\.(example|sample|template|tpl|dist)$", re.I)
 
@@ -50,7 +68,12 @@ CODE_LANGS = {"python", "javascript", "typescript", "go", "java", "kotlin", "rub
               "crystal", "gdscript",
               # v7.10. Not Nix, Starlark and Vim: packages, build rules and editor files. Their comments are read, but on
               # Neovim and grpc-java asking for unit tests there was wrong each time
-              "astro", "cython", "d", "odin", "gleam", "elm", "fortran", "pascal", "elisp", "tcl", "racket"}
+              "astro", "cython", "d", "odin", "gleam", "elm", "fortran", "pascal", "elisp", "tcl", "racket",
+              # v7.11
+              "verilog", "matlab", "assembly", "glsl", "hlsl", "qml", "batch", "vbscript", "awk"}
+# v7.11: code that is rarely tested by unit tests in the same change, so their absence says nothing about it: of 46 commits in
+# MATLAB and Verilog that were asked for tests, 3 needed a fix later. Its size, its functions and where it lies count as for other code
+NO_UNIT_TESTS = {"verilog", "matlab", "assembly", "glsl", "hlsl", "qml", "batch", "vbscript", "awk"}
 
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
              "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock", "uv.lock",
@@ -62,8 +85,51 @@ MANIFESTS = {"package.json", "requirements.txt", "pyproject.toml", "Pipfile", "C
              "Directory.Packages.props", "packages.config"}
 
 
+# what the files of the review at hand are written in, where the extension does not say (path to language)
+_SHARED: ContextVar[dict[str, str]] = ContextVar("shared_extensions", default={})
+_OBJC = re.compile(r"^\s*(?:#\s*(?:import|include|define|if|ifdef|ifndef|pragma|endif)\b|@(?:interface|implementation|end|property|"
+                   r"import|class|protocol|synthesize|selector|autoreleasepool|try|catch)\b|[-+]\s*\(|//|/\*|\*\s|[}\]].*;?\s*$)|"
+                   r"\{\s*$|@\"|\[\w+ \w+|->|\bnil\b|\bself\.|\b\w+ \*\w+")
+_MATLAB = re.compile(r"^\s*(?:%|function\b(?!\s*\()|end\s*;?\s*(?:%.*)?$|elseif\b|(?:if|for|while|switch)\s+[^({]*[^{]$|"
+                     r"(?:parfor|otherwise|classdef|methods|properties|persistent|global)\b|\[[\w,~ ]+\]\s*=)|\.\.\.\s*(?:%.*)?$|"
+                     r"\.[*/^']|~=|\bfprintf\(|\bnumel\(|\bisempty\(|\{:\}|\(:,|,:\)")
+_WOLFRAM = re.compile(r"^\s*\(\*|:=|\[\[|\w\[[^\]]*_")
+_VERILOG = re.compile(r"\b(?:module|endmodule|assign|always\w*|wire|reg|logic|input|output|inout|posedge|negedge|parameter|localparam|"
+                      r"genvar|generate|begin|endcase|endfunction)\b|\d+'[bhdo]|<=|^\s*`\w")
+_COQ = re.compile(r"^\s*(?:Theorem|Lemma|Proof|Qed|Defined|Definition|Fixpoint|Inductive|Require|From|Section|End|Ltac|Notation|Hint|"
+                  r"Variable|Hypothesis|Instance|Global|Local|Corollary|Import|Export|Record|Class)\b|\(\*|\bintros\b|\brewrite\b|"
+                  r"\bdestruct\b|\bforall\b|\.\s*$")
+_VLANG = re.compile(r"^\s*(?:pub\s+)?(?:fn|struct|enum|const|import|module\s+\w+\s*$|mut)\b(?!.*;)|:=|\bor\s*\{")
+
+
+def shared_extension(f) -> str | None:
+    """The language of a file whose extension several languages use, from the lines that the diff shows."""
+    ext = os.path.splitext(f.path)[1]
+    if ext.lower() not in (".m", ".v"):
+        return None
+    text = [l.text for l in f.added + f.removed if l.text.strip()] + \
+        [t[1:] for h in f.hunks for t in h.split("\n")[1:] if t[:1] == " " and t.strip()]
+    text = [t[:200] for t in text[:2000]]
+    count = lambda rx: sum(1 for t in text if rx.search(t))  # noqa: E731
+    if ext.lower() == ".m":
+        rest, objc = {"matlab": count(_MATLAB), "other": count(_WOLFRAM) if not count(_OBJC) else 0}, count(_OBJC)
+        best = max(rest, key=rest.get)
+        return best if rest[best] > objc else "objc"
+    rest, verilog = max(count(_COQ), count(_VLANG)), count(_VERILOG)
+    return "other" if rest > verilog else "verilog"
+
+
+def read_shared_extensions(files) -> None:
+    """Remember the languages of this review's files for `language`, which sees only a path."""
+    _SHARED.set({p: lang for f in files if (lang := shared_extension(f)) for p in (f.path, f.old_path) if p})
+
+
 def language(path: str) -> str:
     base = os.path.basename(path)
+    if path in (shared := _SHARED.get()):
+        return shared[path]
+    if base.lower() in BY_NAME:
+        return BY_NAME[base.lower()]
     if base == "Dockerfile" or base.startswith("Dockerfile."):
         return "dockerfile"
     if TF_TEMPLATE.search(base):
@@ -79,7 +145,7 @@ MORE_TESTS = re.compile(r"(?:(?:^|[_./-])(?:browser_?|unit_?)?tests?|(?<=[a-z0-9
                         r"(?:^|/)(?:e2e|integration_test|unittests?|cypress)/|\.(?:phpt|bats)$")
 # a file in a test folder that is a test script in a language we have no name for: Tcl (Redis), Composer's .test,
 # nvm's scripts without an extension. Not the data, pages and build files next to them.
-TEST_SCRIPT = re.compile(r"\.(?:tcl|test|exp|tst)$")
+TEST_SCRIPT = re.compile(r"\.(?:tcl|test|exp|tst|feature)$")
 TEST_DATA_DIR = re.compile(r"(?i)(^|/)(resources|fixtures?|testdata|data|assets|snapshots?|expected|goldens?)/")
 NOT_A_SCRIPT = re.compile(r"(?i)^(?:makefile|dockerfile|build|readme|license|notice|owners|codeowners|authors|changelog|"
                           r"procfile|gemfile|rakefile|vagrantfile|jenkinsfile|cname|version)$|^\.")
@@ -107,6 +173,7 @@ def is_test(path: str) -> bool:
         or "/spec/" in f"/{p}"
         or "/androidtest/" in f"/{p}" or "/uitests/" in f"/{p}" or "/testing/" in f"/{p}"
         # v7: test assets and manual test apps (React's top-level fixtures/ was blocked for innerHTML)
+        or re.search(r"(?:^|/)(?:spec|test)[-_]data/", p) is not None       # v7.11
         or "/fixtures/" in f"/{p}" or "/__fixtures__/" in f"/{p}" or "/__mocks__/" in f"/{p}"
         or base.startswith("test_") or base.endswith(("_test.py", "_test.go", "_spec.rb", "_test.rb"))
         or re.search(r"\.(test|spec)\.[cm]?[jt]sx?$", base) is not None
@@ -131,6 +198,13 @@ def is_test(path: str) -> bool:
         # v7.10: foo_test.gleam, magit-tests.el, test_foo.vim is known already, FooTest.elm, TestFoo.pas, foo_test.odin
         or re.search(r"[-_]tests?\.(gleam|el|odin|d|vim|f90|rkt|tcl|bzl|pyx|pas|elm)$", base) is not None
         or re.search(r"^(?:Test[A-Z_]\w*|test_\w+|(?:\w*[a-z0-9_])?Tests?)\.(?:pas|elm)$", os.path.basename(path)) is not None
+        # v7.11: FooTests.m, testFoo.m, alu_tb.sv, tb/ and dv/ (hardware test benches), Gherkin
+        or re.search(r"^(?:test[A-Z_]\w*|(?:\w*[a-z0-9_])?(?:Tests?|_tests?))\.m$", os.path.basename(path)) is not None
+        or re.search(r"(?:^|/)(?:tb_\w+|\w+_tb|testbench\w*)\.(?:v|sv|svh|vh)$|(?:^|/)(?:tb|testbench(?:es)?|dv)/.*\.(?:v|sv|svh|vh)$", p) is not None
+        or p.endswith(".feature")
+        # Jasmine's Specs/ folder (not React Native's `specs/NativeFoo.ts`). Not every `fooSpec.js`: `openApiSpec.js` and
+        # `abTest.js` are production code
+        or re.search(r"(?:^|/)Specs/.*\.[cm]?[jt]sx?$", path) is not None
     )
 
 
@@ -151,6 +225,19 @@ def is_docs(path: str) -> bool:
     p = path.lower()
     return language(path) == "markdown" or p.startswith("docs/") or "/docs/" in p \
         or os.path.basename(p) in {"license", "authors", "changelog", "contributing"}
+
+
+# v7.11: text that people read, and its translations. Not the text that an agent works by: that is its program
+_PROSE = re.compile(r"(?i)\.(?:mdx?|rst|adoc|asciidoc)$|(^|/)docs?/.*\.txt$")
+_TRANSLATION = re.compile(r"(?i)\.lproj/.*\.(?:strings|stringsdict)$|\.xcstrings$|(^|/)values-(?:b\+)?[a-z]{2,3}(?:[-+]r?[a-z0-9]+)*/[\w-]+\.xml$|"
+                          r"\.(?:po|pot|mo|xlf|xliff|arb)$|(^|/)(?:locales?|_locales|i18n|l10n|langs?|translations?)/.*\.(?:json|ya?ml|properties|resx)$")
+_AGENT_TEXT = re.compile(r"(?i)(^|/)(?:agents|claude|gemini|copilot-instructions|skill|[\w-]*prompts?)\.mdx?$|"
+                         r"(^|/)(?:\.claude|\.cursor|\.codex|\.agents?|\.github|prompts?|skills|agents|mdtest)/")
+
+
+def is_reading(path: str) -> bool:
+    """Documentation or a translation: long ones hide no defect."""
+    return (_PROSE.search(path) is not None or _TRANSLATION.search(path) is not None) and not _AGENT_TEXT.search(path) and not is_test(path)
 
 
 def is_lockfile(path: str) -> bool:
@@ -189,6 +276,11 @@ def is_bundle(path: str) -> bool:
 
 def is_code(path: str) -> bool:
     return language(path) in CODE_LANGS
+
+
+def asks_for_tests(path: str) -> bool:
+    """Code whose change should come with a unit test. Not notebooks, hardware descriptions, shaders, assembly or batch files."""
+    return language(path) in CODE_LANGS - NO_UNIT_TESTS and not path.lower().endswith(".ipynb")
 
 
 def is_ci(path: str) -> bool:
@@ -318,17 +410,25 @@ def test_counterpart_names(path: str) -> set[str]:
 # ---------------------------------------------------------------------------------------------
 # v2: comment / docstring masking, so "we never call eval()" in a docstring is not a finding.
 _HASH_COMMENT = {"python", "ruby", "shell", "yaml", "toml", "terraform", "dockerfile",
-                 "powershell", "elixir", "perl", "r", "julia", "nim", "crystal", "gdscript", "cython", "starlark", "tcl", "nix"}
+                 "powershell", "elixir", "perl", "r", "julia", "nim", "crystal", "gdscript", "cython", "starlark", "tcl", "nix",
+                 "makefile", "cmake", "meson", "m4", "qmake", "bitbake", "awk", "gherkin"}
 _SLASH_COMMENT = {"javascript", "typescript", "go", "java", "kotlin", "rust", "csharp", "c", "cpp",
                   "swift", "php", "terraform", "objc", "dart", "scala", "groovy", "zig", "solidity", "vue",
-                  "svelte", "fsharp", "astro", "d", "odin", "gleam", "pascal"}
+                  "svelte", "fsharp", "astro", "d", "odin", "gleam", "pascal",
+                  "verilog", "glsl", "hlsl", "qml", "yacc"}
 # v7.2: other line-comment markers, and block comments outside the C family (start, end)
 _OTHER_LINE_COMMENT = {"lua": ("--",), "haskell": ("--",), "erlang": ("%",), "clojure": (";",),
-                       "elm": ("--",), "fortran": ("!",), "elisp": (";",), "racket": (";",)}
+                       "elm": ("--",), "fortran": ("!",), "elisp": (";",), "racket": (";",),
+                       "sql": ("--",), "matlab": ("%",), "assembly": (";", "//"), "nsis": (";", "#"), "vbscript": ("'",)}
+# v7.11: a comment that takes the whole line. The same sign inside a line is something else, or only may be a comment
+_WHOLE_LINE_COMMENT = {"vim": re.compile(r'"'), "batch": re.compile(r"(?i)@?\s*rem(?:\s|$)|::"), "assembly": re.compile(r"[#@*](?!\s*(?:include|define|if|else|endif)\w*\b)"),
+                       "m4": re.compile(r"dnl\b"), "tex": re.compile(r"%"), "mako": re.compile(r"##"), "vbscript": re.compile(r"(?i)rem\s")}
 _BLOCK_COMMENT = {"lua": ("--[[", "]]"), "haskell": ("{-", "-}"), "powershell": ("<#", "#>"),
                   "ocaml": ("(*", "*)"), "fsharp": ("(*", "*)"), "vue": ("<!--", "-->"),
                   "svelte": ("<!--", "-->"), "astro": ("<!--", "-->"), "elm": ("{-", "-}"), "d": ("/+", "+/"),
-                  "pascal": ("{", "}"), "racket": ("#|", "|#"), "julia": ("#=", "=#")}
+                  "pascal": ("{", "}"), "racket": ("#|", "|#"), "julia": ("#=", "=#"),
+                  "sql": ("/*", "*/"), "assembly": ("/*", "*/"), "nsis": ("/*", "*/"), "matlab": ("%{", "%}"), "cmake": ("#[[", "]]"),
+                  "jinja": ("{#", "#}"), "smarty": ("{*", "*}"), "liquid": ("{% comment %}", "{% endcomment %}"), "mako": ("<%doc>", "</%doc>")}
 
 
 def hash_comments(lang: str) -> bool:
@@ -336,7 +436,11 @@ def hash_comments(lang: str) -> bool:
     return lang in _HASH_COMMENT or lang in ("php", "other")
 
 
-def _strip_inline_comment(text: str, markers: tuple[str, ...]) -> str:
+# where `#` starts a comment only after a space: `${TAG#v}` and `$#` are code
+_SPACED_HASH = {"shell", "makefile", "m4", "bitbake", "cmake"}
+
+
+def _strip_inline_comment(text: str, markers: tuple[str, ...], spaced: bool = False) -> str:
     if not any(m in text for m in markers):
         return text
     quote = None
@@ -353,7 +457,7 @@ def _strip_inline_comment(text: str, markers: tuple[str, ...]) -> str:
             quote = ch
         else:
             for m in markers:
-                if text.startswith(m, i):
+                if text.startswith(m, i) and not (spaced and i and text[i - 1] not in " \t;"):
                     return text[:i]
         i += 1
     return text
@@ -375,7 +479,7 @@ def code_only(lines: list[str], lang: str) -> list[str]:
     above = ""
     for t in lines:
         s = t.strip()
-        if lang == "vim" and s.startswith('"'):     # the same sign opens a string, so only a whole line is surely a comment
+        if not in_doc and lang in _WHOLE_LINE_COMMENT and _WHOLE_LINE_COMMENT[lang].match(s) and not (lang == "matlab" and s == "%{"):
             out.append("")
             continue
         if lang in _DOCSTRINGS:
@@ -412,7 +516,8 @@ def code_only(lines: list[str], lang: str) -> list[str]:
                 in_doc = doc.group(1) if len(doc.group(1)) == 3 and s.count(doc.group(1)) == 1 else None
                 continue
         block = _BLOCK_COMMENT.get(lang)
-        if block and (in_doc == block[1] or (not in_doc and s.startswith(block[0]))):
+        if block and (in_doc == block[1] or (not in_doc and s.startswith(block[0])
+                                                     and (lang != "matlab" or s == "%{"))):
             # code after the closing mark is code, as with `*/` below
             head, closed, t = s.partition(block[1]) if in_doc else s[len(block[0]):].partition(block[1])
             in_doc, s = None if closed else block[1], t.strip()
@@ -436,13 +541,13 @@ def code_only(lines: list[str], lang: str) -> list[str]:
         if lang in _SLASH_COMMENT:
             markers += ("//",)
         markers += _OTHER_LINE_COMMENT.get(lang, ())
-        out.append(_strip_inline_comment(t, markers) if markers else t)
+        out.append(_strip_inline_comment(t, markers, lang in _SPACED_HASH) if markers else t)
     return out
 
 
 _PYTHON_CODE = re.compile(r"^\s*(?:@\w|(?:async\s+)?def\s|class\s+\w+.*:|import\s|from\s+\S+\s+import\b|return\b|raise\b|"
                           r"(?:if|for|while|with|try|else|elif|except)\b.*:\s*$|(?:await\s+)?[\w.]+\(|"
-                          r"[\w.\[\]\"', ]+\s*(?::\s*[\w.\[\], |]+)?[-+*/|&]?=[^=]|[)\]}])")
+                          r"[\w.\[\]\"',][\w.\[\]\"', ]*(?::[\w.\[\], |]+)?[-+*/|&]?=[^=]|[)\]}])")
 
 
 def _python_code(lines: list[str]) -> list[str]:
@@ -522,4 +627,12 @@ def is_moved(text: str, moved: set[str]) -> bool:
 
 def new_line_count(f, moved: set[str]) -> int:
     """Added lines in a file that are genuinely new (not moved from elsewhere in the PR)."""
-    return sum(1 for l in f.added if not is_moved(l.text, moved))
+    return sum(1 for l in read_lines(f) if not is_moved(l.text, moved))
+
+
+def read_lines(f, side: str = "+") -> list:
+    """The changed lines somebody has to read: of a notebook only its code, not its outputs and metadata."""
+    lines = f.added if side == "+" else f.removed
+    if not f.path.lower().endswith(".ipynb"):
+        return lines
+    return [l for l in lines if l.text.strip() and not l.text.lstrip().startswith("#")]

@@ -6,6 +6,7 @@ from collections import Counter
 
 from .. import context as ctx
 from .. import langs
+from ..notebook import is_notebook
 from ..models import FileChange, PillarResult, PullRequest, Severity
 from .base import Pillar
 
@@ -81,6 +82,10 @@ MORE_FUNCS = {
     "vim": re.compile(r"^\s*(?:export\s+)?(?:def|fu(?:n(?:ction)?)?)!?\s+[\w:#.<>]+\("), "tcl": re.compile(r"^\s*proc\s"),
     "cython": re.compile(r"^\s*(?:cp?def|def)\s.*\("),
     "csharp": re.compile(_TYPED), "java": re.compile(_TYPED),
+    "glsl": re.compile(_C_FUNC), "hlsl": re.compile(_C_FUNC), "qml": re.compile(r"^\s*function\s+\w+\s*\("),
+    "matlab": re.compile(r"^\s*function\s"), "awk": re.compile(r"^\s*func(?:tion)?\s+\w"),
+    "verilog": re.compile(r"^\s*(?:virtual\s+|static\s+|protected\s+|local\s+)*(?:task|function)\b"),
+    "vbscript": re.compile(r"(?i)^\s*(?:(?:public|private)\s+)?(?:sub|function)\s+\w"),
     "javascript": re.compile(_JS_FUNC), "typescript": re.compile(_JS_FUNC),
     "vue": re.compile(_JS_FUNC), "svelte": re.compile(_JS_FUNC), "astro": re.compile(_JS_FUNC),
 }
@@ -208,15 +213,15 @@ class QualityPillar(Pillar):
             lang = ctx.language(f.path)
             if not ctx.is_code(f.path) or f.is_binary or ctx.is_generated(f.path):
                 continue
-            added_code_lines += f.additions
+            added_code_lines += len(ctx.read_lines(f))
             long_lines = 0
-            dbg_rx = DEBUG_STMT.get(lang)
+            dbg_rx = None if is_notebook(f.path) else DEBUG_STMT.get(lang)      # a notebook prints to show its results
             cli_output = _printed_by_main(langs.FileView(f, lang, False, pr)) if lang == "python" else set()
             hash_is_code = lambda t, on=not ctx.hash_comments(lang): on and t.lstrip().startswith("#")  # noqa: E731
             prev = ""
             in_dead_block, last_no = False, 0
             ef_migration = EF_MIGRATION.search(f.path) is not None
-            for ln in f.added:
+            for ln in ctx.read_lines(f):
                 t = ln.text
                 in_dead_block = in_dead_block and ln.number <= last_no + 2 and \
                     (not t.strip() or bool(COMMENT_LINE.match(t)))
@@ -240,7 +245,7 @@ class QualityPillar(Pillar):
                                           suggestion="Catch the specific exceptions you can handle."))
                 if SWALLOW.search(t) and BROAD_EXCEPT.search(prev):
                     # v2: HIGH, a silent `except: pass` turns failures into silent data loss
-                    F.append(self.finding("QUAL-SWALLOW", Severity.HIGH, "Exception silently swallowed.",
+                    F.append(self.finding("QUAL-SWALLOW", Severity.MEDIUM if is_notebook(f.path) else Severity.HIGH, "Exception silently swallowed.",
                                           file=f.path, line=ln.number,
                                           suggestion="Log or re-raise; silent failures are hard to debug."))
                 if SUPPRESS.search(t) or lang == "csharp" and not ef_migration and CS_SUPPRESS.search(t):

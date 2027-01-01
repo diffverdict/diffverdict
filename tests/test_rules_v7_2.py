@@ -23,8 +23,9 @@ class Classification(unittest.TestCase):
             self.assertTrue(ctx.is_code(path), path)
 
     def test_ambiguous_and_data_files_stay_out(self):
-        # .m is Objective-C *and* MATLAB; manifests, resources and build scripts are not production code
-        for path in ("src/solver.m", "Module.psd1", "Strings.resx", "build.gradle", "packer.pkr.hcl", "app.arb"):
+        # manifests, resources and build scripts are not production code. v7.11 tells Objective-C and MATLAB, which share
+        # `.m`, apart by what the file holds (tests/test_top_languages.py)
+        for path in ("Module.psd1", "Strings.resx", "build.gradle", "packer.pkr.hcl", "app.arb"):
             self.assertFalse(ctx.is_code(path), path)
 
     def test_test_conventions(self):
