@@ -30,6 +30,8 @@ decision, write a new record that supersedes the old one; don't edit history.
 | [0030](0030-a-missing-tool-is-no-verdict.md) | A git hook whose DiffVerdict is gone lets the commit through, and says so | Accepted |
 | [0032](0032-one-answer-for-agents.md) | Coding agents get the same review from every door, and hooks never pretend to ask | Accepted |
 | [0033](0033-user-input-is-followed.md) | HTML sinks block when user input can be followed into them, and examples in tests don't block | Accepted |
+| [0034](0034-panel-of-january-2027.md) | 124 repositories to learn from, 14 kept unread to check with | Accepted |
+| [0035](0035-correct-before-adding.md) | Correct what is wrong before adding rules, and read more languages | Accepted |
 
 ## Writing a new record
 

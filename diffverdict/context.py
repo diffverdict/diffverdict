@@ -28,6 +28,14 @@ LANG_BY_EXT = {
     ".zsh": "shell", ".fish": "shell", ".ksh": "shell",
     # v7.5: the rest of the Terraform / OpenTofu family (variable files, Terragrunt, native tests, Packer)
     ".tfvars": "terraform", ".tofu": "terraform", ".hcl": "terraform",
+    # v7.10: languages of the January 2027 backtest that were not read at all (decision 0035). Not `.v` (V, Verilog and Coq
+    # share it) and not `.m` or `.scm`
+    ".gjs": "javascript", ".gts": "typescript", ".astro": "astro", ".rake": "ruby", ".gemspec": "ruby", ".sbt": "scala",
+    ".nf": "groovy", ".pyx": "cython", ".pxd": "cython", ".bzl": "starlark", ".star": "starlark", ".d": "d", ".odin": "odin",
+    ".gleam": "gleam", ".elm": "elm", ".f90": "fortran", ".f95": "fortran", ".f03": "fortran", ".f08": "fortran",
+    ".pas": "pascal", ".lpr": "pascal", ".dpr": "pascal", ".el": "elisp", ".vim": "vim", ".tcl": "tcl", ".rkt": "racket",
+    ".nix": "nix", ".mdx": "markdown", ".heex": "html", ".leex": "html", ".eex": "html", ".ejs": "html", ".hbs": "html",
+    ".scss": "css", ".sass": "css", ".less": "css",
     # .NET project files: not code, but the C# pack reads their target frameworks
     ".csproj": "msbuild", ".fsproj": "msbuild", ".vbproj": "msbuild", ".props": "msbuild", ".targets": "msbuild",
 }
@@ -39,7 +47,10 @@ CODE_LANGS = {"python", "javascript", "typescript", "go", "java", "kotlin", "rub
               # v7.2
               "objc", "dart", "scala", "groovy", "zig", "solidity", "vue", "svelte", "lua", "haskell",
               "powershell", "elixir", "erlang", "clojure", "ocaml", "fsharp", "perl", "r", "julia", "nim",
-              "crystal", "gdscript"}
+              "crystal", "gdscript",
+              # v7.10. Not Nix, Starlark and Vim: packages, build rules and editor files. Their comments are read, but on
+              # Neovim and grpc-java asking for unit tests there was wrong each time
+              "astro", "cython", "d", "odin", "gleam", "elm", "fortran", "pascal", "elisp", "tcl", "racket"}
 
 LOCKFILES = {"package-lock.json", "yarn.lock", "pnpm-lock.yaml", "poetry.lock", "Pipfile.lock",
              "Cargo.lock", "go.sum", "composer.lock", "Gemfile.lock", "uv.lock",
@@ -104,7 +115,7 @@ def is_test(path: str) -> bool:
                      os.path.basename(path)) is not None
         or re.search(r"(^|/)tests?/", p) is not None
         # v6.1: script-style test files (emailauth-test.php, smoke_test.sh, test.sh, run-tests.js)
-        or re.search(r"(^|[-_.])(tests?|spec)\.(php|sh|bash|js|mjs|cjs|ts|py|rb|pl|ps1|lua)$", base) is not None
+        or re.search(r"(^|[-_.])(tests?|spec)\.(php|sh|bash|js|mjs|cjs|gjs|gts|ts|py|rb|pl|ps1|lua)$", base) is not None
         or re.search(r"(^|/)\w*(Tests|UITests)/", path) is not None     # Xcode test targets
         # .NET test projects are named after what they test: Foo.Tests/, Foo.Bar.UnitTests/,
         # Foo.IntegrationTests.Shared/ (helpers in them read as untested production code)
@@ -117,6 +128,9 @@ def is_test(path: str) -> bool:
         # v7.5: Terraform / OpenTofu native tests (`terraform test`)
         or base.endswith((".tftest.hcl", ".tofutest.hcl"))
         or MORE_TESTS.search(path) is not None
+        # v7.10: foo_test.gleam, magit-tests.el, test_foo.vim is known already, FooTest.elm, TestFoo.pas, foo_test.odin
+        or re.search(r"[-_]tests?\.(gleam|el|odin|d|vim|f90|rkt|tcl|bzl|pyx|pas|elm)$", base) is not None
+        or re.search(r"^(?:Test[A-Z_]\w*|test_\w+|(?:\w*[a-z0-9_])?Tests?)\.(?:pas|elm)$", os.path.basename(path)) is not None
     )
 
 
@@ -160,6 +174,8 @@ def is_generated(path: str) -> bool:
         is_lockfile(path)
         or any(seg in f"/{p}" for seg in ("/vendor/", "/node_modules/", "/dist/", "/build/",
                                           "/__snapshots__/", "/generated/", "/.next/"))
+        # v7.10: Pigeon, build_runner, mockito, drift, jnigen; Sourcery's GeneratedMocks.swift
+        or re.search(r"\.(g|gen|freezed|mocks|gr)\.(dart|kt|java|swift)$|(^|/)generated(?:mocks?|assets|strings|\w*tests)\.swift$", p) is not None
         or p.endswith((".min.js", ".min.css", ".pb.go", "_pb2.py", ".snap", ".map"))
         or DOTNET_GENERATED.search(p) is not None
     )
@@ -191,17 +207,38 @@ def is_infra(path: str) -> bool:
 # lists migrations and test results that mention them.
 MIGRATION_DIR = re.compile(r"(^|/)(?:[\w.]*[_.-])?(?:migrations?|migrate)(?:[_.-][\w.]*)?/|(^|/)alembic/versions/|"
                            r"(^|/)\w+migrations/")
+MIGRATION_FOLDER = re.compile(r"(^|/)(?:migrations?|migrate)/")
 MIGRATION_FILE = re.compile(r"^(?:\d[\d_]{2,}|v\d[\d_.]*__).*migrat|migration\.(?:cs|java|kt|php|rb)$")
 
 
 def is_migration(path: str) -> bool:
     p = path.lower()
+    if is_test(path) or is_docs(path) or p.endswith("/strings.xml"):       # v7.10: nothing is deployed with these
+        return False
+    folder = MIGRATION_FOLDER.search(p)
+    if folder and not re.search(r"\d{2}", p[folder.end():]) and not p.endswith(".sql") \
+            and not re.search(r"(^|/)(db|database|sql|schemas?|prisma|drizzle|alembic|persistence|storage)/", p):
+        return False                    # `feature/migration/qrcode/`, `cli/commands/migrate/run.ts`: code about moving something
     if DOTNET_GENERATED.search(p):      # EF writes a .Designer.cs and a snapshot next to every migration
         return False
     if not (is_code(path) or p.endswith((".sql", ".sqm", ".xml", ".yml", ".yaml"))):
         return False                    # a migration guide, a JSON file of results
     return MIGRATION_DIR.search(p) is not None or MIGRATION_FILE.search(os.path.basename(p)) is not None \
         or p.endswith(".sql") and "migration" in p
+
+
+# v7.10: where projects write their tests as data or text that a runner reads: ruff's `mdtest/*.md`, Argo CD's
+# `health_test.yaml`, a snapshot or an expected output next to the tests. A new or changed one is a test of the change.
+TEST_CASES = re.compile(r"(^|/)mdtest/.*\.md$|(^|/)(?!ab_)[\w.-]+_tests?\.(?:ya?ml|toml)$|"
+                        r"\.(?:snap|approved\.\w+|verified\.\w+|ambr)$|(^|/)__snapshots__/(?!.*\.(?:png|jpe?g|webp)$)|"
+                        r"(?:^|/)(?:tests?|testdata|test-data|specs?|testing|fixtures?|snapshots?|expected|goldens?|corpus|corpora)/"
+                        r".*\.(?:snap|stderr|stdout|out|expected|exp|golden|approved|output|err|ref|reference|txtar|test|t|slt|mlir|ll)$|"
+                        r"(^|/)tests?/.*/(?:_?expected|output|input)[\w-]*\.\w+$")
+
+
+def is_test_case(path: str) -> bool:
+    """A test written as data or text, which `is_test_code` does not know."""
+    return TEST_CASES.search(path) is not None and not path.startswith((".github/", ".circleci/", ".gitlab/"))
 
 
 # a file that only its name says may be one (`migrations.go`, `org_migration.py`), and what a schema change looks like
@@ -215,7 +252,8 @@ def changes_schema(f) -> bool:
     """`is_migration`, or a changed file that is named like one and holds a schema change."""
     if is_migration(f.path):
         return True
-    return is_code(f.path) and not is_test(f.path) and MAYBE_MIGRATION.search(os.path.basename(f.path).lower()) is not None \
+    return is_code(f.path) and not is_test(f.path) and (MAYBE_MIGRATION.search(os.path.basename(f.path).lower()) is not None
+                                                        or MIGRATION_FOLDER.search(f.path.lower()) is not None) \
         and any(SCHEMA_CHANGE.search(l.text) for l in f.added + f.removed)
 
 
@@ -241,6 +279,28 @@ def sensitive_area(path: str) -> str | None:
     return None
 
 
+# v7.10: what lies in a sensitive folder without deciding anything there: lock files and package lists (RISK-DEPS has those),
+# translations, styles, mail layouts, workflows (RISK-CI), editor queries for the Ledger language, other people's code
+NOT_A_CONTROL = re.compile(r"(?i)\.(css|scss|sass|less|svg|png|jpe?g|gif|webp|ico|mdx?|rst|adoc|po|xlf|resx|strings|arb|hbs|mjml|liquid|"
+                           r"scm|csproj|fsproj|vbproj|props|targets|lock)$|(^|/)(strings\.xml|packages?\.json|build\.gradle(\.kts)?|"
+                           r"CMakeLists\.txt|BUILD(\.bazel)?|[\w-]*\.Dockerfile|Dockerfile(\.[\w-]+)?)$")
+# words with a second meaning, and what the changed file must mention for the first: an editor session, a key on a keyboard
+AMBIGUOUS = [(re.compile(r"(^|/)sessions?([/_.]|$)", re.I), re.compile(r"(?i)auth|token|cookie|log_?in|log_?out|sign_?in|password|jwt|csrf|expir|credential|identity|http_?only|same_?site|\bsecure\b")),
+             (re.compile(r"(^|/)keys?([/_.]|$)", re.I), re.compile(r"(?i)secret|crypt|private|public_?key|\bsign|cipher|hmac|\bhash|api_?key|rotat|token|credential"))]
+
+
+def touches_sensitive_area(f) -> str | None:
+    """`sensitive_area` for a changed file: what it holds counts as well as where it is."""
+    area = sensitive_area(f.path)
+    if not area or is_generated(f.path) or is_lockfile(f.path) or is_ci(f.path) or NOT_A_CONTROL.search(f.path):
+        return None
+    for word, meaning in AMBIGUOUS:
+        rest = word.sub("/", f.path)
+        if word.search(f.path) and not sensitive_area(rest):
+            return area if meaning.search(rest) or any(meaning.search(h) for h in f.hunks) or not f.hunks else None
+    return area
+
+
 def test_counterpart_names(path: str) -> set[str]:
     """Plausible basenames of a test file that would cover `path`."""
     base = os.path.basename(path)
@@ -258,15 +318,17 @@ def test_counterpart_names(path: str) -> set[str]:
 # ---------------------------------------------------------------------------------------------
 # v2: comment / docstring masking, so "we never call eval()" in a docstring is not a finding.
 _HASH_COMMENT = {"python", "ruby", "shell", "yaml", "toml", "terraform", "dockerfile",
-                 "powershell", "elixir", "perl", "r", "julia", "nim", "crystal", "gdscript"}
+                 "powershell", "elixir", "perl", "r", "julia", "nim", "crystal", "gdscript", "cython", "starlark", "tcl", "nix"}
 _SLASH_COMMENT = {"javascript", "typescript", "go", "java", "kotlin", "rust", "csharp", "c", "cpp",
                   "swift", "php", "terraform", "objc", "dart", "scala", "groovy", "zig", "solidity", "vue",
-                  "svelte", "fsharp"}
+                  "svelte", "fsharp", "astro", "d", "odin", "gleam", "pascal"}
 # v7.2: other line-comment markers, and block comments outside the C family (start, end)
-_OTHER_LINE_COMMENT = {"lua": ("--",), "haskell": ("--",), "erlang": ("%",), "clojure": (";",)}
+_OTHER_LINE_COMMENT = {"lua": ("--",), "haskell": ("--",), "erlang": ("%",), "clojure": (";",),
+                       "elm": ("--",), "fortran": ("!",), "elisp": (";",), "racket": (";",)}
 _BLOCK_COMMENT = {"lua": ("--[[", "]]"), "haskell": ("{-", "-}"), "powershell": ("<#", "#>"),
                   "ocaml": ("(*", "*)"), "fsharp": ("(*", "*)"), "vue": ("<!--", "-->"),
-                  "svelte": ("<!--", "-->"), "julia": ("#=", "=#")}
+                  "svelte": ("<!--", "-->"), "astro": ("<!--", "-->"), "elm": ("{-", "-}"), "d": ("/+", "+/"),
+                  "pascal": ("{", "}"), "racket": ("#|", "|#"), "julia": ("#=", "=#")}
 
 
 def hash_comments(lang: str) -> bool:
@@ -301,6 +363,10 @@ def _strip_inline_comment(text: str, markers: tuple[str, ...]) -> str:
 _VALUE_FOLLOWS = re.compile(r"(?:[(,=\[{+%\\]|\b(?:return|yield|in|and|or|not))\s*$")
 
 
+_DOCSTRINGS = {"python", "cython", "starlark"}
+_ELIXIR_DOC = re.compile(r'@(?:module|type|short)?doc\s+(?:~[sS])?("""|\'\'\'|")')
+
+
 def code_only(lines: list[str], lang: str) -> list[str]:
     """Return the lines with comments and docstrings blanked out (same length as input)."""
     out: list[str] = []
@@ -309,7 +375,10 @@ def code_only(lines: list[str], lang: str) -> list[str]:
     above = ""
     for t in lines:
         s = t.strip()
-        if lang == "python":
+        if lang == "vim" and s.startswith('"'):     # the same sign opens a string, so only a whole line is surely a comment
+            out.append("")
+            continue
+        if lang in _DOCSTRINGS:
             if in_doc:
                 out.append("")
                 if in_doc in s:
@@ -333,12 +402,23 @@ def code_only(lines: list[str], lang: str) -> list[str]:
             if in_value:
                 out.append(t)
                 continue
+        if lang == "elixir":            # v7.10: @doc and @moduledoc hold Markdown
+            if in_doc:
+                out.append("")
+                in_doc = None if s.startswith(in_doc) else in_doc
+                continue
+            if doc := _ELIXIR_DOC.match(s):
+                out.append("")
+                in_doc = doc.group(1) if len(doc.group(1)) == 3 and s.count(doc.group(1)) == 1 else None
+                continue
         block = _BLOCK_COMMENT.get(lang)
         if block and (in_doc == block[1] or (not in_doc and s.startswith(block[0]))):
-            rest = s if in_doc else s[len(block[0]):]
-            in_doc = None if block[1] in rest else block[1]
-            out.append("")
-            continue
+            # code after the closing mark is code, as with `*/` below
+            head, closed, t = s.partition(block[1]) if in_doc else s[len(block[0]):].partition(block[1])
+            in_doc, s = None if closed else block[1], t.strip()
+            if not s:
+                out.append("")
+                continue
         if lang in _SLASH_COMMENT:
             # v7.6: code after the closing `*/` is code: `/* note */ run(x)` used to be blanked whole
             while in_doc or s.startswith("/*"):
@@ -428,6 +508,11 @@ def _norm(text: str) -> str:
 def moved_lines(files) -> set[str]:
     """Normalised text of non-trivial removed lines anywhere in the PR."""
     return {n for f in files for l in f.removed if len(n := _norm(l.text)) >= 6}
+
+
+def added_lines(files) -> set[str]:
+    """Normalised text of non-trivial added lines anywhere in the PR."""
+    return {n for f in files for l in f.added if len(n := _norm(l.text)) >= 6}
 
 
 def is_moved(text: str, moved: set[str]) -> bool:

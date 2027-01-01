@@ -3,6 +3,24 @@
 Accuracy numbers for every engine version are in [benchmark/REPORT.md](benchmark/REPORT.md).
 DiffVerdict was called MergeGuard up to and including 7.2.0.
 
+## 7.10.0 (2027-01-01)
+
+**Fewer wrong findings, more languages.** Learned from 46,000 changes in 123 more public repositories. Some verdicts get milder: read the last point.
+
+- **More languages read as code:** Astro, Cython, D, Odin, Gleam, Elm, Fortran, Pascal, Emacs Lisp, Tcl and Racket, and the files `.gjs`, `.gts`, `.rake`,
+  `.gemspec`, `.sbt` and `.nf`. Comments are also read right in Nix, Starlark and Vim script.
+- **Tests in more languages are recognised,** and so are their assertions: R, Julia, Lua, Nim, Racket, Odin, Zig, D, PHPStan, MockK, ScalaTest. Recorded outputs and
+  test cases kept as data count as tests. "This test checks nothing" needs the whole test in the change.
+- **Long and complicated functions** are measured in C, C++, Zig, Dart, Elixir, PowerShell, shell and 15 more languages.
+- **Names are no longer taken for secrets:** constants such as `PasswordPreloginFromSdk`, encrypted SOPS values, paths, alphabets. A password made of words
+  asks for a review instead of blocking. Random values block as before.
+- **Fewer false alarms** about SQL and commands in Ruby and PowerShell, commands without a variable part, debug output, commented code, `any` in TypeScript
+  tests, migrations that are not database migrations, `session` and `key` folders about something else, and titles that mention "do not merge".
+- **Stricter in one place:** a change that only deletes code in a sensitive file, such as an access check, now asks for a review. Before, it did not count.
+- **A comment line with thousands of spaces** could stall a review. It no longer does.
+- **What it costs:** on those changes 525 verdicts turned to PASS and 27 of them (5%) needed a fix later, little more than the 3.4% of all passed
+  changes. 212 turned from PASS to REVIEW, most in languages that were not read before.Decision 0035 and the report have the numbers.
+
 ## 7.9.1 (2026-12-29)
 
 - **Fewer false alarms that block.** HTML written into a page (`innerHTML` and the like) blocked whenever the file read its address

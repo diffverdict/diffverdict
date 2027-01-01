@@ -1,0 +1,898 @@
+{
+ "summary": {
+  "v7.9.1": {
+   "pass": {
+    "commits": 5008,
+    "troubled": 189
+   },
+   "review": {
+    "commits": 1424,
+    "troubled": 303
+   },
+   "fail": {
+    "commits": 16,
+    "troubled": 4
+   }
+  },
+  "v7.10.0": {
+   "pass": {
+    "commits": 5026,
+    "troubled": 190
+   },
+   "review": {
+    "commits": 1411,
+    "troubled": 304
+   },
+   "fail": {
+    "commits": 11,
+    "troubled": 2
+   }
+  }
+ },
+ "commits": 6448,
+ "troubled": 496,
+ "per_repo": {
+  "Automattic/pocket-casts-android": {
+   "commits": 500,
+   "troubled": 28,
+   "v7.9.1": {
+    "pass": {
+     "commits": 347,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 153,
+     "troubled": 21
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 346,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 154,
+     "troubled": 21
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.815
+  },
+  "decidim/decidim": {
+   "commits": 491,
+   "troubled": 7,
+   "v7.9.1": {
+    "pass": {
+     "commits": 447,
+     "troubled": 4
+    },
+    "review": {
+     "commits": 44,
+     "troubled": 3
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 446,
+     "troubled": 4
+    },
+    "review": {
+     "commits": 45,
+     "troubled": 3
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.939
+  },
+  "elixir-lang/elixir": {
+   "commits": 500,
+   "troubled": 13,
+   "v7.9.1": {
+    "pass": {
+     "commits": 476,
+     "troubled": 9
+    },
+    "review": {
+     "commits": 24,
+     "troubled": 4
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 476,
+     "troubled": 9
+    },
+    "review": {
+     "commits": 24,
+     "troubled": 4
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.775
+  },
+  "ente-io/ente": {
+   "commits": 495,
+   "troubled": 22,
+   "v7.9.1": {
+    "pass": {
+     "commits": 312,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 182,
+     "troubled": 15
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 312,
+     "troubled": 7
+    },
+    "review": {
+     "commits": 182,
+     "troubled": 15
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.862
+  },
+  "nushell/nushell": {
+   "commits": 496,
+   "troubled": 100,
+   "v7.9.1": {
+    "pass": {
+     "commits": 351,
+     "troubled": 34
+    },
+    "review": {
+     "commits": 144,
+     "troubled": 65
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 1
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 352,
+     "troubled": 34
+    },
+    "review": {
+     "commits": 143,
+     "troubled": 65
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 1
+    }
+   },
+   "auc_defect_risk": 0.835
+  },
+  "openfga/openfga": {
+   "commits": 499,
+   "troubled": 45,
+   "v7.9.1": {
+    "pass": {
+     "commits": 410,
+     "troubled": 20
+    },
+    "review": {
+     "commits": 87,
+     "troubled": 25
+    },
+    "fail": {
+     "commits": 2,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 411,
+     "troubled": 20
+    },
+    "review": {
+     "commits": 86,
+     "troubled": 25
+    },
+    "fail": {
+     "commits": 2,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.869
+  },
+  "opensearch-project/OpenSearch": {
+   "commits": 490,
+   "troubled": 26,
+   "v7.9.1": {
+    "pass": {
+     "commits": 389,
+     "troubled": 13
+    },
+    "review": {
+     "commits": 99,
+     "troubled": 12
+    },
+    "fail": {
+     "commits": 2,
+     "troubled": 1
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 393,
+     "troubled": 14
+    },
+    "review": {
+     "commits": 95,
+     "troubled": 11
+    },
+    "fail": {
+     "commits": 2,
+     "troubled": 1
+    }
+   },
+   "auc_defect_risk": 0.823
+  },
+  "ppy/osu": {
+   "commits": 498,
+   "troubled": 39,
+   "v7.9.1": {
+    "pass": {
+     "commits": 416,
+     "troubled": 23
+    },
+    "review": {
+     "commits": 81,
+     "troubled": 16
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 416,
+     "troubled": 23
+    },
+    "review": {
+     "commits": 81,
+     "troubled": 16
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.803
+  },
+  "qbittorrent/qBittorrent": {
+   "commits": 495,
+   "troubled": 14,
+   "v7.9.1": {
+    "pass": {
+     "commits": 411,
+     "troubled": 6
+    },
+    "review": {
+     "commits": 80,
+     "troubled": 6
+    },
+    "fail": {
+     "commits": 4,
+     "troubled": 2
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 419,
+     "troubled": 6
+    },
+    "review": {
+     "commits": 76,
+     "troubled": 8
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.753
+  },
+  "saleor/saleor": {
+   "commits": 495,
+   "troubled": 16,
+   "v7.9.1": {
+    "pass": {
+     "commits": 355,
+     "troubled": 10
+    },
+    "review": {
+     "commits": 137,
+     "troubled": 6
+    },
+    "fail": {
+     "commits": 3,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 360,
+     "troubled": 10
+    },
+    "review": {
+     "commits": 132,
+     "troubled": 6
+    },
+    "fail": {
+     "commits": 3,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.796
+  },
+  "snipe/snipe-it": {
+   "commits": 492,
+   "troubled": 107,
+   "v7.9.1": {
+    "pass": {
+     "commits": 264,
+     "troubled": 19
+    },
+    "review": {
+     "commits": 228,
+     "troubled": 88
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 264,
+     "troubled": 19
+    },
+    "review": {
+     "commits": 228,
+     "troubled": 88
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.83
+  },
+  "sveltejs/kit": {
+   "commits": 499,
+   "troubled": 44,
+   "v7.9.1": {
+    "pass": {
+     "commits": 445,
+     "troubled": 22
+    },
+    "review": {
+     "commits": 53,
+     "troubled": 22
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 446,
+     "troubled": 22
+    },
+    "review": {
+     "commits": 53,
+     "troubled": 22
+    },
+    "fail": {
+     "commits": 0,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.838
+  },
+  "systemd/systemd": {
+   "commits": 498,
+   "troubled": 35,
+   "v7.9.1": {
+    "pass": {
+     "commits": 385,
+     "troubled": 15
+    },
+    "review": {
+     "commits": 112,
+     "troubled": 20
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 0
+    }
+   },
+   "v7.10.0": {
+    "pass": {
+     "commits": 385,
+     "troubled": 15
+    },
+    "review": {
+     "commits": 112,
+     "troubled": 20
+    },
+    "fail": {
+     "commits": 1,
+     "troubled": 0
+    }
+   },
+   "auc_defect_risk": 0.771
+  }
+ },
+ "changed": [
+  {
+   "repo": "Automattic/pocket-casts-android",
+   "sha": "0d22f6d014d8",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "16ceede761ca",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: payments / money movement."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "20884d9db576",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: payments / money movement."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "4993361d39d2",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Destructive schema change (data loss on deploy).",
+    "[REVIEW] Pillar(s) below floor 60: risk=44"
+   ],
+   "after_reasons": [
+    "Score 90.8 \u2265 pass threshold 88 for a high-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "e9b9dcdb5a84",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Destructive schema change (data loss on deploy).",
+    "[REVIEW] Pillar(s) below floor 60: risk=52"
+   ],
+   "after_reasons": [
+    "Score 93.0 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "cfd5519bbca3",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Destructive schema change (data loss on deploy)."
+   ],
+   "after_reasons": [
+    "Score 93.8 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "ecb6cdc7ff1b",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Destructive schema change (data loss on deploy).",
+    "[REVIEW] Pillar(s) below floor 60: risk=52"
+   ],
+   "after_reasons": [
+    "Score 92.2 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "ddf48d82e4a1",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Destructive schema change (data loss on deploy).",
+    "[REVIEW] Pillar(s) below floor 60: risk=52"
+   ],
+   "after_reasons": [
+    "Score 91.9 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "e5e4625a231d",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Destructive schema change (data loss on deploy)."
+   ],
+   "after_reasons": [
+    "Score 93.5 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "saleor/saleor",
+   "sha": "419ddefeb171",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] Score 87.4 is below the pass threshold 88 for high-risk changes."
+   ],
+   "after_reasons": [
+    "Score 89.5 \u2265 pass threshold 88 for a high-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "openfga/openfga",
+   "sha": "92a663b9eddd",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: Destructive schema change (data loss on deploy).",
+    "[REVIEW] Pillar(s) below floor 60: risk=58"
+   ],
+   "after_reasons": [
+    "Score 97.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "opensearch-project/OpenSearch",
+   "sha": "6235986eda6f",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "opensearch-project/OpenSearch",
+   "sha": "a7c306f21f04",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 54 lines of production code added with no test changes."
+   ],
+   "after_reasons": [
+    "Score 99.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "opensearch-project/OpenSearch",
+   "sha": "41d6c8b2e924",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 99.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "opensearch-project/OpenSearch",
+   "sha": "b62087db6667",
+   "label": "troubled",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 95.5 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "nushell/nushell",
+   "sha": "bcc69ebd4dc5",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 68 lines of production code added with no test changes."
+   ],
+   "after_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "ente-io/ente",
+   "sha": "c253dc1b3b62",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: payments / money movement.",
+    "[REVIEW] Pillar(s) below floor 60: risk=58"
+   ],
+   "after_reasons": [
+    "Score 95.6 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "ente-io/ente",
+   "sha": "d72e8735881c",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 100.0 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ]
+  },
+  {
+   "repo": "sveltejs/kit",
+   "sha": "3d8ace1e3b45",
+   "label": "clean",
+   "before": "fail",
+   "after": "pass",
+   "before_reasons": [
+    "[FAIL] 1 blocking finding(s): pull_request_target workflow checks out untrusted PR code (secrets exposed to forks)",
+    "[REVIEW] Pillar(s) below floor 60: security=55"
+   ],
+   "after_reasons": [
+    "Score 93.3 \u2265 pass threshold 80 for a medium-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "decidim/decidim",
+   "sha": "e4e2b7525375",
+   "label": "clean",
+   "before": "pass",
+   "after": "review",
+   "before_reasons": [
+    "Score 98.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "c45dfb66625b",
+   "label": "troubled",
+   "before": "fail",
+   "after": "review",
+   "before_reasons": [
+    "[FAIL] 1 finding(s) at or above 'critical': 1061 lines of production code added with no test changes, including authentication / authorization code.",
+    "[REVIEW] 2 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization.; Very large change (1654 lines). Large PRs hide defects; s"
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: 1061 lines of production code added with no test changes.; Very large change (1654 lines). Large PRs hide defects; sp",
+    "[REVIEW] Defect-risk estimate 42% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "b5d16dfeee2f",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_reasons": [
+    "[FAIL] 1 finding(s) at or above 'critical': 443 lines of production code added with no test changes, including authentication / authorization code.",
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 443 lines of production code added with no test changes.",
+    "[REVIEW] Defect-risk estimate 29% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "351b065553b9",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "cade7c28fec2",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: security controls."
+   ],
+   "after_reasons": [
+    "Score 99.6 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "4974a96e1da4",
+   "label": "troubled",
+   "before": "fail",
+   "after": "review",
+   "before_reasons": [
+    "[FAIL] 1 finding(s) at or above 'critical': 331 lines of production code added with no test changes, including authentication / authorization code.",
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: 331 lines of production code added with no test changes.",
+    "[REVIEW] Defect-risk estimate 28% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "6303a90afa56",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 98.4 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "6f98f164baf3",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: security controls."
+   ],
+   "after_reasons": [
+    "Score 99.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "1c2a69a696fa",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "8cded3ceb276",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 99.8 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "78bf5f0c715b",
+   "label": "clean",
+   "before": "fail",
+   "after": "review",
+   "before_reasons": [
+    "[FAIL] 1 finding(s) at or above 'critical': 828 lines of production code added with no test changes, including authentication / authorization code.",
+    "[REVIEW] 2 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization.; Very large change (1097 lines). Large PRs hide defects; s"
+   ],
+   "after_reasons": [
+    "[REVIEW] 2 'high' finding(s) need a human: 828 lines of production code added with no test changes.; Very large change (1097 lines). Large PRs hide defects; spl",
+    "[REVIEW] Defect-risk estimate 43% is in the riskiest band (\u2265 25%): size, spread and history say a human should look."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "cd86b0d2485c",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  },
+  {
+   "repo": "qbittorrent/qBittorrent",
+   "sha": "9f6534734e26",
+   "label": "clean",
+   "before": "review",
+   "after": "pass",
+   "before_reasons": [
+    "[REVIEW] 1 'high' finding(s) need a human: Modifies a sensitive area: authentication / authorization."
+   ],
+   "after_reasons": [
+    "Score 98.2 \u2265 pass threshold 75 for a low-risk change; no gating findings."
+   ]
+  }
+ ]
+}

@@ -40,7 +40,8 @@ def R(id, rx, sev, msg, sug="", langs=None, blocking=False, kind="code", taint=F
 
 PY = {"python"}
 JS = {"javascript", "typescript"}
-CONFIG_LANGS = {"yaml", "toml", "json", "shell", "other", "text", "terraform", "dockerfile", "xml", "plist"}
+CONFIG_LANGS = {"yaml", "toml", "json", "shell", "other", "text", "terraform", "dockerfile", "xml", "plist", "nix", "starlark"}
+TEMPLATE = re.compile(r"\.(?:hbs|ejs|eex|heex|leex)$")       # often a configuration file with blanks in it
 JVM = {"java", "kotlin"}
 CODE = {"python", "javascript", "typescript", "go", "java", "kotlin", "ruby", "php", "rust", "csharp", "c",
         "cpp", "swift", "shell"}
@@ -56,7 +57,7 @@ TAINT_SOURCE = re.compile(
     r"|\.getParameter\(|\.getHeader\(|\$_(GET|POST|REQUEST|COOKIE)\b|\.FormValue\(|\.URL\.Query\(\)"
     r"|\bparams\[:|\.PostForm\b")
 
-PASSWORD_HASH = re.compile(r"^\$(2[abxy]?\$\d\d\$[./A-Za-z0-9]{53}|argon2(id|i|d)\$|scrypt\$|[156]\$[./A-Za-z0-9]{1,16}\$)")
+PASSWORD_HASH = re.compile(r"^\$(2[abxy]?\$\d\d\$[./A-Za-z0-9]{53}|argon2(id|i|d)\$|scrypt\$|[156]\$[./A-Za-z0-9]{1,16}\$|pbkdf2(-\w+)?\$\d+\$)")
 CLI_SOURCE = re.compile(r"\bsys\.argv\b(\[\d+\])?|\binput\(")
 
 KNOWN_EXAMPLE_SECRETS = {"AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
@@ -66,8 +67,58 @@ PLACEHOLDER_VALUE = re.compile(r"(?i)^(\$\{.*\}|\{\{.*\}\}|<.*>|x+|\*+|changeme|
                                r"(?-i:PLACEHOLDER.*|your[A-Z][A-Za-z]*)|\w+[-_]your[-_](?:api[-_])?(?:key|token|secret|password)(?:[-_]here)?)$")
 # variable names that hold a *reference* to a secret, not the secret itself
 REFERENCE_NAME = re.compile(r"(?i)(_|^)(name|id|arn|path|file|url|uri|field|label|env|var|header|prefix|"
-                            r"length|len|type|key_id|hint|placeholder|regex|pattern|endpoint|expiry|expires|ttl|count|limit)$")
+                            r"length|len|type|key_id|hint|placeholder|regex|pattern|endpoint|expiry|expires|ttl|count|limit|"
+                            # v7.10
+                            r"identifier|format|charset|alphabet|class|scheme|policy|mac|duration|interval|disabled|enabled|version)$")
 CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+# v7.10: a name or a sentence, not something random: "TwoFactorUserVerificationToken", "pm-27060-password-prelogin-from-sdk"
+WORDS = re.compile(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+")
+RANDOM_CAPITALS = re.compile(r"[^AEIOUY]{5}")
+CREDENTIAL_WORDS = {"password", "passwd", "pwd", "secret", "secrets", "token", "tokens", "apikey", "api", "credential", "credentials"}
+KEY_SUFFIX = {"prod", "production", "dev", "development", "staging", "live", "test", "base", "value", "default", "v"}
+ENCRYPTED = re.compile(r"^ENC\[AES256_GCM,")       # SOPS: the value is encrypted, that is the point of the file
+
+
+def _is_alphabet(value: str) -> bool:
+    """Most characters follow the one before: a list of the characters that a password may have."""
+    return len(value) >= 20 and sum(ord(b) - ord(a) == 1 for a, b in zip(value, value[1:])) * 10 >= len(value) * 6
+
+
+def _words(text: str) -> list[str]:
+    return [w.lower() for w in WORDS.findall(text)]
+
+
+def _is_wording(value: str) -> bool:
+    """Whether the value is made of words, as an identifier, a key or a path is. A random string breaks into short
+    pieces without vowels. One short abbreviation (sdk, jwt) is fine."""
+    words = _words(value)
+    long = [w for w in words if len(w) >= 3]
+    return re.fullmatch(r"[\w.:/%{},-]+", value) is not None and len(long) >= 2 and \
+        sum(map(len, words)) >= 4 * len(words) and sum(len(w) for w in long if not re.search("[aeiouy]", w)) * 5 <= sum(map(len, words)) and \
+        sum(c.isdigit() for c in value) * 4 <= len(value) and not re.search(r"\d[A-Za-z]+\d", value)
+
+
+def _wording_verdict(name: str, value: str) -> str:
+    """`drop`: the text repeats its key, as the value of a constant that names something does. `ask`: it is made of words."""
+    if not _is_wording(value):
+        return ""
+    key, words = _words(name), _words(value)
+    about = CREDENTIAL_WORDS & set(words)
+    own = set(words) - CREDENTIAL_WORDS
+    echoes = len(own & set(key)) * 2 >= max(len(own), 1)
+    if not about and not echoes:
+        return ""
+    return "drop" if echoes and not _holds(name) else "ask"
+
+
+def _holds(name: str) -> bool:
+    """Whether the key says that its value is the credential: `db_password`, `JWT_SECRET_PROD`, `secret_key_base`."""
+    key = _words(name)
+    while len(key) > 1 and key[-1] in KEY_SUFFIX:
+        key = key[:-1]
+    return bool(key) and (key[-1] in CREDENTIAL_WORDS or key[-2:] in (["api", "key"], ["secret", "key"], ["private", "key"]))
 
 
 def _is_reference_name(name: str) -> bool:
@@ -90,7 +141,7 @@ GENERIC_SQL_CALL = re.compile(r"""(?i)\.(query|exec|execute)\s*\(\s*[fF]?['"`]""
 SQL_WORDS = re.compile(r"""(?i)\b(select|insert|update|delete|from|where|values|into|join|set|order\s+by|"""
                        r"""group\s+by|limit|create|drop|alter|truncate|table|union|call|pragma|returning|vacuum|grant|revoke|explain|describe|reindex)\b""")
 SQL_INTERP = re.compile(r"""['"`]\s*(\+|\.(?!\w)|\|\|)\s*[\w$(]|[\w)\]]\s*(\+|\.(?=\s*['"]))\s*['"`]|\$\{|#\{|"""
-                        r"""\bf['"].*\{\w|['"]\s*%\s*[\w(]|\.format\(|Sprintf\(""")
+                        r"""\bf['"].*\{\w|['"]\s*%(?![YmdHMSjWwfGVuseIpFT][-%:'"\s/])\s*[\w(]|\.format\(|Sprintf\(""")
 # v6.1: "$var" / "{$var}" interpolation is checked *inside* double-quoted literals (PHP, Ruby, Kotlin,
 # shell). The old `"[^"]*\$var` form also matched from a closing quote, e.g. q("... = ?", [$id]).
 DQ_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -100,7 +151,7 @@ DQ_LITERAL = re.compile(r'"((?:[^"\\]|\\.)*)"')
 STR_LITERAL = re.compile(r"""(['"`])(?:\\.|(?!\1)[^\\])*\1""")
 DQ_INTERP = re.compile(r"\$\{?[A-Za-z_]\w*|\{\$")
 # interpolation idioms other than concatenation / "$var" (those are listed by _interpolated_parts)
-OTHER_INTERP = re.compile(r"""\$\{|#\{|\bf['"].*\{\w|['"]\s*%\s*[\w(]|\.format\(|Sprintf\(""")
+OTHER_INTERP = re.compile(r"""\$\{|#\{|\bf['"].*\{\w|['"]\s*%(?![YmdHMSjWwfGVuseIpFT][-%:'"\s/])\s*[\w(]|\.format\(|Sprintf\(""")
 # placeholders of a parameterised statement: ?, :name, $1, %s / %(name)s
 BOUND_PARAM = re.compile(r"""['"`][^'"`]*(\?|:[a-z_]\w*|\$\d|%s|%\([a-z_]+\)s)[^'"`]*['"`]""", re.I)
 # a value concatenated into SQL that is a constant or a cast, not data: ' . TTL_DAYS . ' / (int)$x / intval($x)
@@ -118,9 +169,18 @@ TEST_RELAXED = {"SEC-TLS-OFF", "SEC-DEBUG", "SEC-EVAL", "SEC-DESER", "SEC-CMDI",
                 "SEC-XSS",   # v7: test code and fixture apps do not ship to users (React fixtures/ was blocked)
                 # v7.5: IaC under test (`*.tftest.hcl`, fixtures, Terraform snippets in a rule's unit tests) is not
                 # deployed; DiffVerdict's own push gate blocked `acl = "public-read"` inside a Python test string
-                "SEC-PUBLIC-EXPOSURE", "SEC-OPEN-INGRESS", "SEC-INFRA-WEAKENED"}
+                "SEC-PUBLIC-EXPOSURE", "SEC-OPEN-INGRESS", "SEC-INFRA-WEAKENED", "SEC-PRIVILEGED"}
 # a backtick is no syntax in Python and delimits a string in the others, so it never runs a command
-NO_BACKTICK_COMMAND = {"python", "javascript", "typescript", "go"}
+# v7.10: the languages where backticks run something; elsewhere they quote a name in a comment or a string
+BACKTICK_COMMAND = {"ruby", "crystal", "perl", "php", "shell", "julia", "groovy"}
+# a Ruby command in backticks starts an expression; after a word it is Markdown in a heredoc, in quotes it is text
+RUBY_COMMAND = re.compile(r"""^(?:[^"']|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')*(?:^|[=(,{|&?:\[;!]|(?<=[\w)\]"'=])\s?[+<>]|\b[A-Za-z_]\w*(?:\.|::)\w+[!?]?|\b(?:return|puts|print|p|if|unless|and|or|not|do|then|else|elsif|when|while|until|yield|raise|in))\s*$""")
+# a command without a single variable part has nothing to inject into: `execSync('git rev-parse HEAD', {...})`
+_FIXED = r"""(?:'[^'\\]*'|"[^"\\$#]*"|`[^`$\\]*`)"""
+_SHELL = r"""["'`](?:[\w./-]*/)?(?:(?:ba|z|da|k|fi)?sh|cmd(?:\.exe)?|powershell|pwsh)["'`]"""
+# either every argument is fixed, or the program is and it is not a shell that runs the next argument
+STARTS_COMMAND = re.compile(r"\b(?:exec\w*|system|popen|proc_open|passthru|shell_exec|spawn\w*|Command|ProcessBuilder)\s*\(")
+FIXED_COMMAND = re.compile(rf"""^[^'"`(]*\(\s*(?:{_FIXED}(?:\s*,\s*{_FIXED})*\s*\)|(?!{_SHELL}){_FIXED}\s*,)""")
 PATH_SANITIZER = re.compile(r"basename|secure_filename|realpath|getCanonicalPath|filepath\.(Clean|Base)|normpath|"
                             r"is_relative_to|HasPrefix|startsWith\(|startswith\(|safe_?join|path\.resolve")
 ADMIN_PORTS = {"22", "23", "3389", "3306", "5432", "6379", "27017", "9200", "5601", "11211", "2375"}
@@ -128,6 +188,12 @@ ADMIN_PORTS = {"22", "23", "3389", "3306", "5432", "6379", "27017", "9200", "560
 # v7.5: Terraform and other IaC. The Terraform backtest (15 module repositories, 546 PRs) sent 16 PRs to FAIL,
 # none for a real problem: HCL references read as secrets, demo passwords in examples/, default routes and
 # egress rules read as open ingress, and public subnets read as public exposure.
+# v7.10: naming the PR head in an API call or a status check runs nothing from it
+CHECKS_OUT = re.compile(r"\buses:\s*\S+\.ya?ml\b|actions/checkout|\bref:\s*\$\{\{|\bgit\s+(?:-C\s+\S+\s+)?(?:fetch|checkout|clone|pull|worktree|merge)\b|\bgh\s+(?:pr\s+checkout|repo\s+clone)\b|"
+                        # the head as an archive or as a package
+                        r"\b(?:curl|wget)\b.*(?:tarball|zipball|archive|refs/pull|head[._](?:sha|ref))|"
+                        r"\b(?:npm|pnpm|yarn|bun|pip3?|uv|pipx|gem|cargo|go)\s+(?:install|add|i|get)\b.*(?:head[._](?:sha|ref|repo)|refs/pull)")
+OWN_BRANCHES = re.compile(r"head\.repo\.full_name\s*==\s*(?:github\.repository|github\.event\.pull_request\.base\.repo\.full_name)\b")
 IAC_LANGS = {"terraform", "yaml", "json"}
 # 0.0.0.0/0 as a route destination or in an egress rule is the default route or outbound access, not ingress
 EGRESS_KEY = re.compile(r"(?i)\b(destination(_ipv[46])?_cidr_blocks?|destination_(address_)?prefix(es)?|"
@@ -151,10 +217,20 @@ DEMO_VALUE = re.compile(r"(?i)pass(word|wd|w0rd)|p@ss|secret|changeme|change_me|
 # values of credential-named keys that are settings or references, not credentials: `http_tokens = "required"`
 # (IMDSv2), `secret_string = "arn:aws:secretsmanager:..."`, a KMS alias, a GCP/Azure resource path
 NOT_A_CREDENTIAL = re.compile(r"(?i)^(required|optional|enabled|disabled|true|false|none|auto|default)$|"
+                              # v7.10: what a package manager reads: `"css-tokenizer": "npm:^4.0.3"`
+                              r"^(?:npm|workspace|catalog|link|portal|patch|file):|^(?:[\^~]|[<>]=?)\s?v?\d|"
                               r"^(arn:aws[\w-]*:|alias/|projects/|/subscriptions/|organizations/|urn:ietf:params:)")
 
 # v7.8.1: more values that point at a secret: `$DB_PASSWORD` in a script, Traefik's `urn:k8s:secret:name:key`
-SECRET_REFERENCE = re.compile(r"^(?:\$[A-Z][A-Z0-9]*_[A-Z0-9_]+|urn:k8s:secret:[\w.:/-]+|(?:import\.meta|process\.env)\.\w+)$")
+SECRET_REFERENCE = re.compile(r"^(?:\${1,2}[A-Z][A-Z0-9]*_[A-Z0-9_]+|urn:k8s:secret:[\w.:/-]+|(?:import\.meta|process\.env|this|self|props|params|config|options|opts|env)(?:\.[A-Za-z_]\w*)+)$")
+# v7.10: a file that holds the key, or an address to ask for one (without a query, which can carry the key itself)
+POINTS_AT = re.compile(r"^@?[\w.$/{}-]+/[\w.-]+\.(?:json|ya?ml|pem|key|crt|txt|md|[jt]s|env)$|^https?://[\w.-]+(?:/[\w.-]{1,20}){0,4}/?$")
+# a value that a script works out when it runs, or a blank to fill in (AI-PLACEHOLDER-CONFIG reports those)
+COMPUTED_VALUE = re.compile(r"^env[.:][A-Z][A-Z0-9_]+$|^(?i:replace|insert|put|enter)_(?i:with_|me|this|your)")
+DOLLAR_VARIABLE = re.compile(r"^@?\$[A-Za-z_]+$")
+DOLLAR_LANGS = {"shell", "php", "perl", "powershell", "nix"}
+# `PLUGIN_SECRETS_DIR=/opt/app/secrets`, `TOKENSERVER__EMAIL_DOMAIN=api.example.com`: where it is, not what it is
+PLACE_NAME = re.compile(r"(?i)_(?:dir|directory|path|file|folder|domain|host|hostname|url|uri|endpoint|issuer)\s*[=:]")
 LOCAL_HOST = re.compile(r"@(?:localhost|127\.0\.0\.1|[a-z][a-z0-9_-]*)(?![\w.-])", re.I)
 # a key such as TokenAuth in lang/de.json holds a label
 TRANSLATION = re.compile(r"(?i)(?:^|/)(?:lang|langs|locales?|i18n|l10n|translations?)/(?:.*/)?[\w.@-]+\.(?:json|ya?ml|php|js|ts)$")
@@ -163,6 +239,11 @@ NO_DOLLAR_INTERP = {"csharp", "java", "go", "c", "cpp", "rust", "python"}
 # a value put into the statement: `... a='"$A"'`, `... id='$(clean "$id")'`
 SHELL_SPLICED = re.compile(r"""(?<=\S)["']\$\{?\w|(?i:\b(?:select|insert|update|delete)\b)[^\n]*(?:\$\(|`)""")
 SHELL_ARGUMENT = re.compile(r"""(?<=\s)"\$(?:\w+|\{\w+\})"(?=\s)""")
+# v7.10: `#{topics.select(1).to_sql}`, `#{STARTS_AT_SQL}`, `${quoteSqlId(table)}`: text that was SQL or an escaped name already
+SQL_MADE = re.compile(r"(?i:\.to_sql|(?:^|_|\.)sql|^\w*(?:quote|escape)\w*\([^()]*\))$|^(?:[\w]+(?:\.|::))*[A-Z][A-Z0-9_]{2,}$")
+WQL = re.compile(r"(?i)\bfrom\s+(?:win32|cim|msft|mssql\w*|__)_?\w*\s*(?:\bwhere\b|[\"'])|-namespace\s+[\"']?root\b")
+PS_FIXED = re.compile(r"\"[^\"$]*\"")
+PS_SPLICED = re.compile(r"\"[^\"]*\$[\w({]|[\"']\s*(?:\+|-f\b)\s*[$(]|[$)\w]\s*\+\s*[\"']")
 TABLE_POS = re.compile(r"(?i)\b(?:from|into|update|join|table|order\s+by|group\s+by)\s+[\[\"`]?$")
 # an index or table name in a schema statement can't be bound, whatever the driver
 DDL_NAME = re.compile(r"(?i)\b(?:reindex|drop|create|alter)\b[^{}'\"]*\b(?:index|table|view|schema|concurrently|exists)\s+\"?$")
@@ -202,10 +283,10 @@ RULES: list[Rule] = [
     R("SEC-CMDI", r"subprocess\.\w+\([^)]*shell\s*=\s*True|os\.system\(|os\.popen\(|child_process.*\bexec\("
       r"|\bexecSync\(|Runtime\.getRuntime\(\)\.exec\(\s*(?!new\s+String\[\])|new\s+ProcessBuilder\([^)]*\+"
       r"|exec\.Command\(\s*\"(ba|z)?sh\"\s*,\s*\"-c\"|\b(shell_exec|passthru|proc_open|popen)\s*\("
-      r"|(?<![\w.>])system\s*\(\s*[\"'$]|`[^`]*#\{",
+      r"|(?<![\w.>])system\s*\(\s*[\"'$](?!(?!(?:[\w./-]*/)?(?:(?:ba|z|da|k)?sh|cmd)[\"'])[\w./-]+[\"']\s*,(?!.{0,200}[\"'](?:[\w./-]{0,40}/)?(?:(?:ba|z|da|k)?sh|cmd)[\"']))|`[^`]*#\{",
       Severity.HIGH, "Shell command execution (command-injection risk)",
       "Pass an argument vector to the process API; never build a shell string.", taint=True),
-    R("SEC-EVAL", r"(?<![\w.])(eval|exec)\s*\(|new\s+Function\s*\(", Severity.HIGH,
+    R("SEC-EVAL", r"(?<![\w.$])(eval|exec)\s*\(|new\s+Function\s*\(", Severity.HIGH,
       "Dynamic code evaluation", "Avoid eval/exec; use a parser or explicit dispatch.", langs=PY | JS, taint=True),
     R("SEC-DESER", r"pickle\.loads?\(|yaml\.load\((?![^)]*Loader\s*=\s*yaml\.SafeLoader)|marshal\.loads\(|"
       r"jsonpickle\.decode\(|shelve\.open\(", Severity.HIGH,
@@ -340,7 +421,7 @@ RULES: list[Rule] = [
       "Unsafe deserialization (.NET)", "Use System.Text.Json without type name handling.", langs={"csharp"}, taint=True),
     R("SEC-DESER", r"""NSKeyedUnarchiver\.unarchiveObject\(|node-serialize|serialize\.unserialize\(""", Severity.HIGH,
       "Unsafe deserialization", "Use NSSecureCoding / JSON.", taint=True),
-    R("SEC-PHP-SINK", r"""\bextract\(\s*\$_(GET|POST|REQUEST)|preg_replace\(\s*['"].*/[a-z]*e[a-z]*['"]|\bassert\(\s*\$""",
+    R("SEC-PHP-SINK", r"""\bextract\(\s*\$_(GET|POST|REQUEST)|preg_replace\(\s*['"].*/[a-z]*e[a-z]*['"]|\bassert\(\s*(?:\$_(?:GET|POST|REQUEST|COOKIE)\b|"[^"]*\$|['"][^'"]*['"]\s*\.\s*\$|(?!\$this\b)\$\w+(?:\[[^\]]*\])*\s*[,)])""",
       Severity.CRITICAL, "Dangerous PHP construct (variable injection / code execution)",
       "Remove extract()/the /e modifier/assert() on input.", langs={"php"}, blocking=True),
     R("SEC-PHP-LOOSE-COMPARE", r"""(md5|sha1|hash|hash_hmac)\([^)]*\)\s*==[^=]|[^=!]==\s*(md5|sha1|hash|hash_hmac)\(""",
@@ -371,7 +452,7 @@ RULES: list[Rule] = [
     R("SEC-K8S-ESCALATION", r"""allowPrivilegeEscalation\s*:\s*true|runAsUser\s*:\s*0\b|add\s*:\s*\[?.*\b(SYS_ADMIN|NET_ADMIN|ALL)\b""",
       Severity.HIGH, "Container can escalate privileges / runs as root / gains broad capabilities",
       "Set allowPrivilegeEscalation: false, runAsNonRoot: true and drop ALL capabilities.", langs={"yaml", "json"}),
-    R("SEC-DOCKER-SOCKET", r"""/var/run/docker\.sock""", Severity.CRITICAL,
+    R("SEC-DOCKER-SOCKET", r"""(?<!unix://)/var/run/docker\.sock""", Severity.CRITICAL,
       "Docker socket mounted (root on the host)", "Don't mount the Docker socket; use a rootless builder.",
       langs={"yaml", "json", "dockerfile", "shell", "terraform"}, blocking=True),
     R("SEC-INFRA-WEAKENED", r"""(?i)\b(storage_)?encrypted\s*=\s*false|enable_key_rotation\s*=\s*false|"""
@@ -380,6 +461,69 @@ RULES: list[Rule] = [
       Severity.MEDIUM, "Infrastructure safeguard disabled (encryption, key rotation, deletion protection, logging or IMDSv2)",
       "Keep encryption, rotation, deletion protection and audit logging on.", langs={"terraform", "yaml", "json"}),
 ]
+
+
+RUBY_PART = re.compile(r"#\{((?:[^{}]|\{[^{}]*\})*)\}")
+RUBY_SAFE = re.compile(r"\bsanitize_sql\w*\(.*\)$|\b(?:quote|quote_\w+)\(.*\)$|^(?:[A-Z]\w*::)*[A-Z][A-Z0-9_]+$|"
+                       r"^(?:[A-Z]\w*(?:::\w+)*|self\.class|klass)\.(?:quoted_)?table_name$")
+
+
+def _forks_left_out(text: str) -> bool:
+    """v7.10: whether every job that fetches code, or the step that does, runs only for the repository's own branches."""
+    jobs = re.search(r"(?m)^jobs:\s*\n(?:\s*\n)*( +)", text)
+    parts = re.split(rf"(?m)^(?={jobs.group(1)}[\w-]+:\s*$)", text) if jobs else [text]
+
+    def guarded(part: str, indent: int | None) -> bool:
+        m = re.search(r"(?m)^( *)(?:- )?if:(.*(?:\n\1 +.*)*)", part)
+        return m is not None and (indent is None or len(m.group(1)) == indent) and OWN_BRANCHES.search(m.group(2)) is not None \
+            and "||" not in m.group(2) and re.search(r"!\s*\(", m.group(2)) is None
+
+    def fine(job: str) -> bool:
+        keys = re.search(r"\n( +)", job)
+        if jobs and keys and guarded("\n".join(x for x in job.split("\n") if not x.startswith(keys.group(1) + " -")), len(keys.group(1))):
+            return True
+        return all(guarded(s, None) for s in re.split(r"(?m)^(?= *- )", job) if CHECKS_OUT.search(s))
+    fetching = [p for p in parts if CHECKS_OUT.search(p)]
+    return bool(fetching) and all(fine(p) for p in fetching)
+
+
+def _points_at(value: str) -> bool:
+    """A file or an address. A web hook's address is a credential: its last part is long and random."""
+    last = value.rstrip("/").rsplit("/", 1)[-1]
+    return POINTS_AT.search(value) is not None and not (
+        value.startswith("http") and len(last) >= 12 and re.search(r"\d", last) and re.search(r"[a-z]", last)
+        and (re.search(r"[A-Z]", last) or not re.search(r"[-_.]", last)))
+
+
+def _ruby_bound(t: str) -> bool:
+    """v7.10: every `#{...}` is a constant or quoted, or part of a value bound to the first string's `?`:
+    `where("name ILIKE ?", "%#{term}%")`."""
+    strings = DQ_LITERAL.findall(t)
+    spliced = [m for m in DQ_LITERAL.finditer(t) if "#{" in m.group(1)]
+    if not spliced:
+        return False
+    first_ends = next(DQ_LITERAL.finditer(t)).end()
+    first_binds = "#{" not in strings[0] and re.search(r"\?|:[a-z_]\w*", strings[0]) is not None and \
+        re.search(r"\bwhere\b|\.(?:exec|query\w*|not|having|find_by_sql)\b", t) is not None
+    return all(first_binds and not SQL_TEXT.search(m.group(1)) and _same_call(t[first_ends:m.start()])
+               or all(RUBY_SAFE.search(x.strip()) for x in RUBY_PART.findall(m.group(1))) for m in spliced)
+
+
+def _fixed(rule, text: str) -> bool:
+    """Every command that the rule finds on the line is fixed text."""
+    starts = {m.start() for p in (rule.pattern, STARTS_COMMAND) for m in p.finditer(text)}
+    return all(FIXED_COMMAND.search(text[x:]) for x in starts) and not re.search(rf",\s*{_SHELL}\s*,", text)
+
+
+def _same_call(between: str) -> bool:
+    """Whether the call that is open at the start of the text is still open at its end: in
+    `where("a = ?", x).order("#{y}")` it is not, and nothing binds `y`."""
+    depth = 0
+    for c in STR_LITERAL.sub("", between):
+        depth += (c == "(") - (c == ")")
+        if depth < 0:
+            return False
+    return True
 
 
 class SecurityPillar(Pillar):
@@ -398,7 +542,8 @@ class SecurityPillar(Pillar):
             is_test = ctx.is_test(f.path)
             # SQL quoted in documentation is an example; code that lives under docs/ (a docs-site server,
             # a Django `docs` app, a migration under docs/) is still code
-            prose = ctx.is_docs(f.path) and not (ctx.is_code(f.path) or lang == "sql")
+            prose = ctx.is_docs(f.path) and not (ctx.is_code(f.path) or lang == "sql") or \
+                lang in ("yaml", "json") and TRANSLATION.search(f.path) is not None      # v7.10: sentences
             raw = [l.text for l in f.added]
             masked = ctx.changed_code(f)
             bundle = ctx.is_bundle(f.path)
@@ -407,7 +552,7 @@ class SecurityPillar(Pillar):
             for idx, line in enumerate(f.added):
                 was_moved = ctx.is_moved(line.text, moved)
                 for rule in RULES:
-                    if rule.langs and lang not in rule.langs:
+                    if rule.langs and lang not in rule.langs and not (rule.id == "SEC-SECRET-ASSIGN" and TEMPLATE.search(f.path)):
                         continue
                     if was_moved and rule.kind != "secret":   # v6: moved code is not a new change
                         continue
@@ -445,6 +590,13 @@ class SecurityPillar(Pillar):
         if rule.kind == "secret":
             value = m.group(m.lastindex) if m.lastindex else m.group(0)
             lang = ctx.language(f.path)
+            if rule.id in ("SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN"):
+                value = value.rstrip(",;") if rule.id == "SEC-SECRET-ASSIGN" else value
+                # v7.10: a package called css-tokenizer in yarn.lock, a path in package.json, an encrypted value, a list
+                # of the characters that a password may have
+                if ctx.is_lockfile(f.path) or re.match(r"\.{1,2}/|npm:", value) or \
+                        lang == "json" and re.fullmatch(r"[A-Z]+", value) and not RANDOM_CAPITALS.search(value) or ENCRYPTED.match(value) or _is_alphabet(value):
+                    return None
             if rule.id == "SEC-SECRET-ASSIGN" and lang == "terraform" and not SHELL_ASSIGN.match(text):
                 # v7.5: an unquoted HCL value is an expression (var.x, local.y, each.value, optional(string));
                 # only a shell-style line (a user_data script in a heredoc) is a literal
@@ -459,9 +611,11 @@ class SecurityPillar(Pillar):
                     file=f.path, line=line.number, evidence=_redact(text),
                     suggestion="Nothing to rotate; an empty value or an environment variable would be clearer.")
             if rule.id in {"SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN", "SEC-SECRET-URL", "SEC-CRYPTO-HARDCODED-KEY"}:
-                if PLACEHOLDER_VALUE.match(value) or "${" in value or "{{" in value or SECRET_REFERENCE.match(value):
+                if PLACEHOLDER_VALUE.match(value) or "${" in value or "{{" in value or "#{" in value or value.startswith("$(") or re.search(r"\$\([^)]*\)", value) or _points_at(value) or SECRET_REFERENCE.match(value) or \
+                        COMPUTED_VALUE.match(value) or lang in DOLLAR_LANGS and DOLLAR_VARIABLE.match(value) or \
+                        rule.id == "SEC-SECRET-ASSIGN" and PLACE_NAME.search(text):
                     return None
-                if rule.id == "SEC-SECRET-GENERIC" and sum(not c.isascii() for c in value) * 3 > len(value):
+                if sum(not c.isascii() for c in value) * 3 > len(value):
                     return None     # v7.8.1: a translated message ("PasswordChanged": "密码已更改"), written without spaces
                 if PASSWORD_HASH.match(value):
                     # v6.1: a bcrypt/argon2/scrypt/crypt hash (e.g. a dummy hash for constant-time login)
@@ -506,10 +660,19 @@ class SecurityPillar(Pillar):
                 if lang in IAC_LANGS and ctx.is_example(f.path) and blocking:
                     sev, blocking = Severity.MEDIUM, False
                     msg += " (in an example configuration)"
-                if rule.id == "SEC-SECRET-GENERIC" and blocking and TRANSLATION.search(f.path) \
+                if rule.id in ("SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN") and sev.rank >= Severity.HIGH.rank and TRANSLATION.search(f.path) \
                         and not re.search(r"\d", value):
                     sev, blocking = Severity.MEDIUM, False
                     msg = "Credential-like value in a translation file"
+                if rule.id in ("SEC-SECRET-GENERIC", "SEC-SECRET-ASSIGN") and sev.rank >= Severity.HIGH.rank:
+                    name = m.group(1) if rule.id == "SEC-SECRET-GENERIC" else re.split(r"\s*[=:]", text.strip())[0]
+                    wording = _wording_verdict(name, value)
+                    if wording == "drop":
+                        return None
+                    if wording == "ask":
+                        # words under a key such as SECRET_KEY may well be the real one; words in capitals name a variable
+                        sev, blocking = Severity.MEDIUM if re.fullmatch(r"[A-Z][A-Z0-9_]+", value) or not _holds(name) else Severity.HIGH, False
+                        msg = "Credential-like value that reads like a name or a placeholder"
             elif is_test or rule.id == "SEC-SECRET-PRIVKEY" and lang == "markdown":
                 # real-looking token in tests: still rotate it. v7.8.1: private keys too, most are made for the test
                 sev, blocking = Severity.HIGH, False
@@ -526,13 +689,22 @@ class SecurityPillar(Pillar):
             args = STR_LITERAL.sub("", text)
             if not re.search(r"(?i)\b(password|passwd|secret|token|api_?key|ssn|card_?number|cvv)\b", args):
                 return None
+        if rule.id == "SEC-EVAL" and ctx.language(f.path) in JS and not re.search(r"(?<![\w.$])eval\s*\(|new\s+Function\s*\(", text) and \
+                (_fixed(rule, text) or re.search(r"\bexec\s*\(\s*(?:\w+\??\s*:.*)?\)[^;]*\{\s*$", text)):
+            return None         # v7.10: JavaScript's exec() starts a program; a fixed one is harmless, and so is a method called exec
         if rule.id == "SEC-EVAL" and (is_test or REGEX_TEXT.search(text)) and \
                 all(_in_plain_string(text, x.start()) for x in rule.pattern.finditer(text)):
             # `re.compile(r"exec(?:ute)?")`: text about eval, not a call. Not every string: a program handed to
             # `python -c` as text does run it
             return None
-        if rule.id == "SEC-CMDI" and ctx.language(f.path) in NO_BACKTICK_COMMAND and \
-                all(x.group(0).startswith("`") for x in rule.pattern.finditer(text)):
+        if rule.id == "SEC-SSRF" and is_test:
+            return None         # v7.10: `self.client.get(url)` asks the application under test
+        if rule.id == "SEC-CMDI" and _fixed(rule, text) and ctx.language(f.path) not in PY:
+            return None
+        if rule.id == "SEC-CMDI" and all(
+                x.group(0).startswith("`") and (ctx.language(f.path) not in BACKTICK_COMMAND or
+                                                ctx.language(f.path) in ("ruby", "crystal") and not RUBY_COMMAND.search(text[:x.start()]))
+                for x in rule.pattern.finditer(text)):
             return None         # `cmd #{x}` runs a command in Ruby; here the backticks are Markdown or a string
         if rule.id == "SEC-XSS" and m.group(1):
             # v6.1: look at the whole assigned value, which often starts on the next line. The first assignment
@@ -628,6 +800,8 @@ class SecurityPillar(Pillar):
         elif lang == "shell" and not SHELL_SPLICED.search(t):
             # `sqlite3 "$DB" "UPDATE ..."`: the file is an argument of its own, not SQL
             t = SHELL_ARGUMENT.sub(" ", t)
+        elif lang == "powershell" and (WQL.search(t) or not PS_SPLICED.search(PS_FIXED.sub('""', t))):
+            return None     # v7.10: a WMI query, which takes no SQL; `"SELECT a + '|' + b WHERE name = @Name"` is one fixed string
         has_sql = SQL_TEXT.search(t) or SQL_CALL.search(t)
         if not has_sql:
             return None
@@ -636,6 +810,8 @@ class SecurityPillar(Pillar):
                                                                                   r"'((?:[^'\\]|\\.)*)'", t))
             if not SQL_WORDS.search(re.sub(r"\$\{[^}]*\}|\{[^}]*\}|\$\w+", " ", literals)):
                 return None     # v7: a generic execute()/query() whose string is not SQL
+        if lang == "ruby" and _ruby_bound(t):
+            return None
         parts = _interpolated_parts(t)
         if not parts and not SQL_INTERP.search(t):
             return None
@@ -673,6 +849,10 @@ class SecurityPillar(Pillar):
             # still worth a look — not a merge blocker on its own
             return (Severity.HIGH, False,
                     "Dynamic identifier in a parameterised query: make sure it comes from an allow-list")
+        made = [x.strip() for x in re.findall(r"[$#]\{([^{}]+)\}", t)]
+        if made and len(made) == len(re.findall(r"[$#]\{", t)) and all(SQL_MADE.search(x) for x in made) and \
+                not re.search(r"""['"`]\s*\+|\+\s*['"`]""", t):
+            return Severity.HIGH, False, "SQL put together from other SQL text: make sure every part of it is fixed or quoted"
         return Severity.CRITICAL, True, "SQL built by string interpolation (SQL injection)"
 
     # -- whole-file rules -------------------------------------------------------------------
@@ -689,11 +869,13 @@ class SecurityPillar(Pillar):
         if ctx.is_ci(f.path):
             text = "\n".join(masked)
             if "pull_request_target" in text and re.search(
-                    r"github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref|refs/pull/", text):
+                    r"github\.event\.pull_request\.head\.(sha|ref)|github\.head_ref|refs/pull/", text) and \
+                    (CHECKS_OUT.search(text) or any(CHECKS_OUT.search(h) for h in f.hunks)):
+                own = _forks_left_out(text)
                 out.append(self.finding(
-                    "SEC-CI-PWN-REQUEST", Severity.CRITICAL,
+                    "SEC-CI-PWN-REQUEST", Severity.HIGH if own else Severity.CRITICAL,
                     "pull_request_target workflow checks out untrusted PR code (secrets exposed to forks)",
-                    file=f.path, blocking=True,
+                    file=f.path, blocking=not own,
                     suggestion="Use `pull_request`, or never check out the PR head in a privileged job."))
             out.extend(cfgchecks.github_actions(self, f, raw, text))
             if re.search(r"permissions\s*:\s*write-all", text):
@@ -723,7 +905,8 @@ def _has_key_body(rest: str, below: str) -> bool:
     """Whether anything follows a private key's header before its END line. Unsure means yes."""
     text = rest + "\n" + below
     end = text.find("-----END")
-    return end < 0 or re.search(r"\w", re.sub(r"^ BLOCK|\\[nr]", "", text[:end])) is not None
+    body = re.sub(r"^ BLOCK|\\+[nr]|\s", "", text[:end]) if end >= 0 else ""
+    return end < 0 or re.search(r"[A-Za-z0-9+/=]{24,}", body) is not None and not re.match(r"(?i)-*(?:fake|example|dummy|test|raw)", body)
 
 
 def _names_a_secret(text: str, value: str) -> bool:

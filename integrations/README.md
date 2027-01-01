@@ -43,7 +43,7 @@ diffverdict doctor    # checks the setup, here or inside a CI job, with a fix fo
 * **Config from the base branch.** `diffverdict.toml` ([reference](../diffverdict.toml)) is read from the
   branch the PR targets, so a pull request can't loosen the rules that judge it.
 * **Pinned releases.** Templates install the DiffVerdict release they were written for
-  (`git+https://github.com/diffverdict/diffverdict.git@v7.9.1`), or a copy you vendor under
+  (`git+https://github.com/diffverdict/diffverdict.git@v7.10.0`), or a copy you vendor under
   `tools/diffverdict` for runners without internet access.
 * **Gentle rollout.** `--fail-on never` (or `[gates] mode = "observe"`) reports without blocking anyone.
 * **DiffVerdict Cloud, optional.** Set `DIFFVERDICT_SERVER` and `DIFFVERDICT_API_KEY` and any integration

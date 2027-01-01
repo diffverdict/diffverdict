@@ -1098,6 +1098,45 @@ The gate failed 10 of this repository's own CI runs in December 2026. Replayed o
 * What it costs: input that reaches the page through code outside the change is now a REVIEW instead of a FAIL.
 * Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_9_1.json`).
 
+## v7.10: 136 more repositories, and what the engine got wrong in them
+
+The lists were written down before any repository was cloned ([decision 0034](../docs/decisions/0034-panel-of-january-2027.md)): 124 to learn from, in
+49 languages, and 14 kept unread until the rules were final. Two gave no commits because the history reader stopped on them (`tuskyapp/Tusky`,
+`duckduckgo/apple-browsers`); they were not replaced. The engine used the same commits, labels and history for both versions.
+
+**Learned from, so not a blind score:** 46,111 commits, 2,986 of them fixed or reverted within 60 days (`backtest/git-panel-2027_01-study.json`).
+
+| Study sets | 7.9.1 | went wrong | 7.10.0 | went wrong |
+|---|---:|---:|---:|---:|
+| PASS | 37,309 | 1,273 (3.4%) | 37,622 | 1,296 (3.4%) |
+| REVIEW | 8,548 | 1,672 (19.6%) | 8,318 | 1,668 (20.1%) |
+| FAIL | 254 | 41 (16.1%) | 171 | 22 (12.9%) |
+
+**Kept unread until the end:** 13 repositories, 6,448 commits, 496 of them troubled (`backtest/git-panel-2027_01-check.json`).
+
+| Check set | 7.9.1 | went wrong | 7.10.0 | went wrong |
+|---|---:|---:|---:|---:|
+| PASS | 5,008 | 189 (3.8%) | 5,026 | 190 (3.8%) |
+| REVIEW | 1,424 | 303 (21.3%) | 1,411 | 304 (21.5%) |
+| FAIL | 16 | 4 | 11 | 2 |
+
+* **The effect on unread repositories is small:** 32 of 6,448 verdicts change, 27 milder and 5 stricter. We read the title and the deciding reason of
+  each. One milder PASS was fixed later. There is no new FAIL. Most of the gain is in languages and projects that the check set has few of.
+* **No new rule.** Five agents read more than 1,000 changes next to their later fixes and tried about 90 rules; none was right often enough. What changed
+  is what existing rules report: [decision 0035](../docs/decisions/0035-correct-before-adding.md).
+* **What it costs:** 27 commits that later went wrong now pass where 7.9.1 asked for a review or stopped them, and 18 more move from FAIL to REVIEW. Most
+  of their old reasons were wrong (a Markdown fence in a Julia docstring, tests that were there but not recognised), so they were stopped by luck.
+* **FAIL got less precise:** 12.9% of the stopped commits went wrong, against 16.1%. A FAIL is about what a change does, not about whether it needs a fix later.
+* **Languages that were not read before get more reviews:** 170 of the 212 changes from PASS to REVIEW are in the 20 repositories in smaller languages,
+  89 of them in Double Commander (Pascal), which has few tests. In nearly all, new code came without a test or the defect-risk estimate was high. No commit
+  there could be linked to a later fix, so nothing shows that these reviews help. Such projects can turn `TEST-MISSING` down.
+* **Defect risk** ranks a troubled commit above a clean one 82% of the time on average, over the 98 study repositories with enough of both. It did not change.
+* Corpus unchanged: 112 cases, 95% exact, 100% tolerant, 0 false passes, 0 false blocks (`results/v7_10_0.json`).
+* An agent that attacked the corrections found 15 ways through them, and a code review 21 more. All but a few harmless ones are closed and kept as tests.
+* **On the 10,377 older public pull requests** 106 verdicts change: 95 milder (73 REVIEW to PASS, 18 FAIL to REVIEW, 4 FAIL to PASS) and 11 stricter. PASS 7,499 to 7,565,
+  REVIEW 2,751 to 2,707, FAIL 127 to 105. We read the finding behind every former FAIL. This replay showed that a hard-coded
+  `SECRET_KEY` made of words had become a PASS. It asks for a review now, and every number above was measured again with that fix.
+
 ## Tried and dropped: "read these files first"
 
 For a change of 6 or more code files, could the report name the files to read first? The test was written down before it

@@ -34,22 +34,43 @@ XML_HARDENED = re.compile(r"disallow-doctype-decl|FEATURE_SECURE_PROCESSING|ACCE
                           r"setExpandEntityReferences\(\s*false")
 
 
+def _script_lines(f: FileChange) -> dict[int, str]:
+    """What the added lines hold inside run:/script: blocks, by line number. v7.10: unchanged lines open and close blocks
+    too: an `env:` between two added lines had its values, the safe place for event data, read as shell."""
+    out: dict[int, str] = {}
+    for hunk in f.hunks:
+        number, in_run, run_indent = 0, False, 0
+        for row in hunk.rstrip("\n").split("\n"):
+            row = row or " "            # some tools strip the space that stands for an unchanged empty line
+            at = re.match(r"@@ -\S+ \+(\d+)", row)
+            if at:
+                number, in_run = int(at.group(1)), False
+                continue
+            if row[:1] not in ("+", " "):
+                continue
+            t = row[1:]
+            ind = len(t) - len(t.lstrip())
+            m = re.match(r"\s*(-\s*)?(run|script)\s*:\s*(.*)$", t)
+            if m:
+                in_run, run_indent, body = True, m.start(2), m.group(3)     # `- run:` and the `env:` below it share a column
+            elif in_run and (not t.strip() or ind > run_indent):
+                body = t
+            else:
+                in_run, body = False, ""
+            if row[0] == "+":
+                out[number] = body
+            number += 1
+    return out
+
+
 def github_actions(pillar, f: FileChange, raw: list[str], text: str) -> list:
     """Script injection through ${{ github.event.* }} in run:/script: blocks; unpinned third-party actions."""
     out = []
     privileged = bool(GHA_PRIVILEGED.search(text))
-    in_run, run_indent = False, 0
+    scripts = _script_lines(f)
     for idx, line in enumerate(f.added):
         t = raw[idx]
-        ind = len(t) - len(t.lstrip())
-        m = re.match(r"\s*(-\s*)?(run|script)\s*:\s*(.*)$", t)
-        if m:
-            in_run, run_indent, body = True, ind, m.group(3)
-        elif in_run and (not t.strip() or ind > run_indent):
-            body = t
-        else:
-            in_run, body = False, ""
-        if body and GHA_UNTRUSTED.search(body):
+        if GHA_UNTRUSTED.search(scripts.get(line.number, t)):      # past a hunk's kept text: read as shell
             out.append(pillar.finding(
                 "SEC-GHA-SCRIPT-INJECTION", Severity.CRITICAL if privileged else Severity.HIGH,
                 "Untrusted event data interpolated into a workflow script (shell injection)",

@@ -22,8 +22,16 @@ SWALLOW = re.compile(r"^\s*(pass|continue)\s*$")
 SUPPRESS = re.compile(r"#\s*type:\s*ignore|#\s*noqa|#\s*pylint:\s*disable|eslint-disable|@ts-ignore|"
                       r"@ts-nocheck|@SuppressWarnings|//\s*nolint")
 TODO = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
-COMMENTED_CODE = re.compile(r"^\s*(#|//)\s*(def |class |return |import |if .*:|for .*:|\w+\s*=\s*\w+\(|"
-                            r"\w+\(.*\);?\s*$|const |let |var |function )")
+# v7.10: a sentence often wraps so that a comment line starts with "return", "class", "for" or "let". The word alone made
+# most of these findings prose, so what follows it has to have the shape of code as well
+_CALL = r"[\w.$]+\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
+COMMENTED_CODE = re.compile(
+    r"^\s*(#|//)\s*(?:def\s+\w+\s*[(:]|class\s+\w+\s*(?:[({:<]|(?:extends|implements)\b)|function\s*\w*\s*\(|"
+    r"import\s+(?:[\w*{][\w.*{}, ]{0,200}?\sfrom\s+)?['\"][^'\"]+['\"];?\s*$|import\s+(?:static\s+)?[\w.]+\.[\w.*]+;?\s*$|"
+    r"import\s+\w+(?:\s+as\s+\w+)?;?\s*$|(?:if|for|while)\s*\(.*\)\s*(?:\{.*|.*;)?\s*$|(?:if|while)\s[^.]*[=<>(\[][^.]*:\s*$|"
+    r"for\s+\w+(?:\s*,\s*\w+)*\s+in\s+.*:\s*$|(?:if|for)\s.*\{\s*$|\w+\s*:?=\s*\w+\(|" + _CALL + r";?\s*$|"
+    r"return\s+(?:[^ ].*;|None|True|False|nil|null|true|false|" + _CALL + r")\s*$|return;\s*$|"
+    r"(?:const|let|var)\s+(?:mut\s+)?[\w${\[][^=.]{0,60}=[^=])")
 # C# statements end in `;` or open a block, which prose does not: `// var x = Load();`, `// if (x) {`
 CS_COMMENTED = re.compile(r"^\s*//\s*(?:(?:public|private|protected|internal|await|var|throw|using|if|foreach|return|"
                           r"else)\b.*[;{]\s*$|[\w.]+\s*=\s*[^=].*;\s*$|[\w.]+\(.*\);\s*$)")
@@ -45,6 +53,7 @@ _JS_FUNC = (r"^\s*export\s+(?:default\s+)?(?:async\s+)?function\b|^\s*async\s+fu
             r"^\s*export\s+const\s+\w+\s*=\s*(?:async\s*)?\([^)]*\)[^=]*=>\s*\{\s*$|"
             r"^\s*(?:(?:static|async|get|set|override|readonly)\s+|\*\s*)*"
             r"(?!(?:if|for|while|switch|catch|with|function|return)\b)[#\w$]+\s*\([^()]*\)\s*(?::\s*[^{=]+)?\{\s*$")
+_C_FUNC = _TYPED + r"|^[\w:<>]+::~?\w+\([^;]*$"          # a constructor outside its class has no type: `Parser::Parser(int x)`
 _MODS = r"^\s*(?:@\w+\s+)*(?:(?:public|private|protected|internal|open|override|final|static|class|abstract|inline|" \
         r"suspend|operator|implicit|mutating|local|fileprivate|package)(?:\[\w+\])?\s+)*"
 MORE_FUNCS = {
@@ -53,10 +62,32 @@ MORE_FUNCS = {
     "kotlin": re.compile(_MODS + r"fun\b"), "scala": re.compile(_MODS + r"def\s"),
     "swift": re.compile(_MODS + r"(?:func\s|init\??\()"), "php": re.compile(_MODS + r"function\s+&?\w"),
     "lua": re.compile(_MODS + r"function\s"),
+    # v7.10: these had no function at all for the length and complexity checks (decision 0035)
+    "c": re.compile(_C_FUNC), "cpp": re.compile(_C_FUNC), "d": re.compile(_TYPED), "groovy": re.compile(_TYPED),
+    "objc": re.compile(r"^[-+]\s*\(|" + _C_FUNC),
+    # not `build`, nor Phoenix's `render`: a page is long because it is a page
+    "dart": re.compile(r"^\s*(?!(?:const|final|new|return|else|throw|await|yield|if|for|while|switch|case|var|assert|late|in)\b)"
+                       r"(?:[\w<>?,.\[\]]+\s+)+(?!build\b|get\b)\w+(?:<[^()]*>)?\([^;]*(?:\{|\(|,)\s*$"),
+    "zig": re.compile(r"^\s*(?:(?:pub|export|inline|noinline|extern(?:\s+\"\w+\")?)\s+)*fn\s+\w"),
+    "odin": re.compile(r"^\w+\s*::\s*(?:#\w+\s+)*proc\b"), "gleam": re.compile(r"^\s*(?:pub\s+)?fn\s+\w"),
+    "nim": re.compile(r"^\s*(?:proc|func|method|iterator|template|macro)\s+\S"),
+    "elixir": re.compile(r"^\s*def(?:p|macrop?)?\s+(?!render\b)\w"), "erlang": re.compile(r"^[a-z]\w*\(.*(?:->|,|\()\s*$"),
+    "shell": re.compile(r"^\s*(?:function\s+)?[\w:.-]+\s*\(\)\s*[{(]?\s*$|^\s*function\s+[\w:.-]+\s*\{?\s*$"),
+    "powershell": re.compile(r"(?i)^\s*(?:function|filter)\s+[\w:-]+"), "perl": re.compile(r"^\s*sub\s+\w"),
+    "r": re.compile(r"^\s*[\w.]+\s*(?:<-|=)\s*function\s*\("), "clojure": re.compile(r"^\(def(?:n-?|macro|method)\s"),
+    "fortran": re.compile(r"(?i)^\s*(?!end\b)(?:[\w()=*]+\s+)*(?:subroutine|function)\s+\w+\s*(?:\(|$)"),
+    "pascal": re.compile(r"(?i)^\s*(?:class\s+)?(?:procedure|function|constructor|destructor)\s+[\w.]+"),
+    "elisp": re.compile(r"^\((?:cl-)?def(?:un|macro|subst|method|generic)\s"), "racket": re.compile(r"^\s*\(define\s+\("),
+    "vim": re.compile(r"^\s*(?:export\s+)?(?:def|fu(?:n(?:ction)?)?)!?\s+[\w:#.<>]+\("), "tcl": re.compile(r"^\s*proc\s"),
+    "cython": re.compile(r"^\s*(?:cp?def|def)\s.*\("),
     "csharp": re.compile(_TYPED), "java": re.compile(_TYPED),
     "javascript": re.compile(_JS_FUNC), "typescript": re.compile(_JS_FUNC),
+    "vue": re.compile(_JS_FUNC), "svelte": re.compile(_JS_FUNC), "astro": re.compile(_JS_FUNC),
 }
 TS_ANY = re.compile(r":\s*any\b|as\s+any\b")
+# what a script or a command prints is its output. A debugger statement is a leftover there too
+PRINTS = re.compile(r"(^|/)(scripts?|bin|cmd|cli|hack|tools?|ci|\.github|benchmarks?|benches|examples?)/|(^|/)[\w-]*cli\.\w+$")
+STOPS = re.compile(r"^\s*(breakpoint\(|import pdb|pdb\.|debugger\b)")
 
 
 # Blocks that make code harder to follow (the set SonarSource's S134 counts, in every language's spelling).
@@ -100,9 +131,18 @@ def _deepest_new_block(view: langs.FileView, limit: int) -> tuple[langs.CodeLine
 def is_function(text: str, lang: str) -> bool:
     """Does this line start a function? A property, field or class with an access modifier does not."""
     m = FUNC_DEF.search(text)
+    if m and lang == "elixir":
+        m = None
     if m and (m.group(2) not in {"public", "private", "protected"} or MODIFIED_FUNC.search(text)):
         return True
     return lang in MORE_FUNCS and MORE_FUNCS[lang].search(text) is not None
+
+
+def _catches(text: str, lang: str) -> bool:
+    """v7.10: the handler is code, not a comment about one, text in a string or Ruby's `except: nil`."""
+    code = langs.blank_strings(ctx.code_only([text], lang)[0])
+    m = BROAD_EXCEPT.search(code)
+    return m is not None and (lang in ("python", "gdscript") or "except" not in m.group(0))
 
 
 # EF Core writes migrations named <timestamp>_Name.cs: their length and repetition are not the author's
@@ -187,11 +227,13 @@ class QualityPillar(Pillar):
                 if len(t) > max_line:
                     long_lines += 1
                 if dbg_rx and dbg_rx.search(t) and not ctx.is_test(f.path) and \
+                        (STOPS.search(t) or not PRINTS.search(f.path) and not (f.added and f.added[0].number == 1
+                                                                               and f.added[0].text.startswith("#!"))) and \
                         not (lang == "python" and ln.number in cli_output):
                     F.append(self.finding("QUAL-DEBUG", Severity.LOW, "Debug statement left in code.",
                                           file=f.path, line=ln.number, evidence=t.strip()[:120],
                                           suggestion="Use the project logger or remove it."))
-                if BROAD_EXCEPT.search(t):
+                if BROAD_EXCEPT.search(t) and _catches(t, lang):
                     F.append(self.finding("QUAL-BROAD-EXCEPT", Severity.MEDIUM,
                                           "Overly broad exception handler.", file=f.path, line=ln.number,
                                           evidence=t.strip()[:120],
@@ -207,11 +249,12 @@ class QualityPillar(Pillar):
                 if TODO.search(t):
                     F.append(self.finding("QUAL-TODO", Severity.LOW, "TODO/FIXME added.", file=f.path,
                                           line=ln.number, evidence=t.strip()[:120]))
-                if not in_dead_block and (COMMENTED_CODE.search(t) and not hash_is_code(t) or lang == "csharp" and CS_COMMENTED.search(t)):
+                if not in_dead_block and (len(t) < 400 and COMMENTED_CODE.search(t) and not hash_is_code(t) or lang == "csharp" and CS_COMMENTED.search(t)):
                     in_dead_block = True      # one finding per commented-out block, not one per line
                     F.append(self.finding("QUAL-COMMENTED-CODE", Severity.LOW, "Commented-out code.",
                                           file=f.path, line=ln.number, evidence=t.strip()[:120]))
-                if lang == "typescript" and TS_ANY.search(t):
+                if lang == "typescript" and not ctx.is_test(f.path) and TS_ANY.search(
+                        langs.blank_strings(ctx.code_only([t], lang)[0])):
                     F.append(self.finding("QUAL-TS-ANY", Severity.LOW, "`any` type weakens type safety.",
                                           file=f.path, line=ln.number))
                 prev = t
@@ -261,7 +304,7 @@ class QualityPillar(Pillar):
             n = sum(1 for l in body if l.raw.strip())
             branches = sum(1 for l in body if BRANCH.search(l.text))
             name = body[0].raw.strip()[:60]
-            if n > max_func and s >= long_until:
+            if n > max_func and s >= long_until and not view.is_test:      # v7.10: a table of cases is long, and fine
                 long_until = s + len(body)
                 yield self.finding("QUAL-LONG-FUNC", Severity.MEDIUM,
                                    f"Long function ({n} lines): `{name}`", file=view.file.path,

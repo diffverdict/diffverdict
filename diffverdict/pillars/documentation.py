@@ -17,7 +17,12 @@ WHY = re.compile(r"(?i)\b(because|so that|in order to|fix(es|ed)?\s*#?\d+|closes
 # replay were failed for it. It marks work in progress as a prefix (after any ticket tag or `feat:`), in brackets,
 # in capitals at the start, or after a final dash.
 WIP_TITLE = re.compile(
-    r"(?i:\b(?:wip|do not merge|dnm)\b)"
+    # v7.10: as a prefix, in brackets, in capitals or at the end. "close abandoned wip prs" and a workflow that handles the
+    # "do not merge" label are about such pull requests
+    r"(?i:^\W*(?:\[[^\]]*\]\s*|[A-Z][A-Z0-9]+-\d+:?\s+|\w+(?:\([^)]*\))?!?:\s*)*(?:wip|do not merge|dnm)\b"
+    r"(?!\s+(?:prs?|pull\s+requests?|labels?|limits?)\b))"
+    r"|(?i:[\[(]\s*(?:wip|do not merge|dnm)\b)|\b(?:WIP|DNM|DO NOT MERGE)\b"
+    r"|(?i:(?<=[\s:,;\u2013\u2014-])(?:wip|do not merge|dnm)(?:\s+(?:it|this|yet))?[\s.!]*$)"
     r"|^\W*(?:\[[^\]]*\]\s*|[A-Z][A-Z0-9]+-\d+:?\s+)*(?i:(?:\w+(?:\([^)]*\))?!?:\s*)?draft\s*"
     r"(?:[:|\])]|[-\u2013\u2014]\s|$|(?:pr|pull request)\b))"
     r"|^\W*DRAFT\b|(?i:\[\s*draft\b|\(\s*draft\s*[),/;])|(?i:\s[-\u2013\u2014]\s*draft\s*(?:$|,))")

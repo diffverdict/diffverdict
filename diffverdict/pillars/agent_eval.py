@@ -54,6 +54,10 @@ DEFAULT_SUITE_PATHS = ["evals/*", "*/evals/*", "eval/*", "*/eval/*"]
 FALLBACK_SAFETY_TYPES = {"forbidden_patterns", "pii_leak", "prompt_injection"}
 
 
+# v7.10: a skill's display name for an assistant, and the notes an agent file links to, are not an agent to evaluate
+NOT_AN_AGENT = re.compile(r"(^|/)skills/[^/]+/agents/openai\.ya?ml$|(^|/)references?/")
+
+
 def _matches(path: str, patterns: list[str]) -> bool:
     return any(fnmatch.fnmatch(path, p) for p in patterns)
 
@@ -117,7 +121,7 @@ class AgentEvalPillar(Pillar):
         paths = c.get("agent_paths", DEFAULT_AGENT_PATHS)
         # v7.1: deleting an agent file or editing its tests doesn't change what an agent does, and with the
         # default patterns a front-end page under `pages/agents/` isn't an agent (the top-200 replay)
-        agent_files = [f.path for f in pr.files if _matches(f.path, paths) and f.status != "deleted"
+        agent_files = [f.path for f in pr.files if _matches(f.path, paths) and not (paths is DEFAULT_AGENT_PATHS and NOT_AN_AGENT.search(f.path)) and f.status != "deleted"
                        and not is_test(f.path) and not (paths is DEFAULT_AGENT_PATHS and FRONTEND.search(f.path)
                                 and not PROMPTISH.search(f.path))]
         F = []

@@ -15,13 +15,14 @@ from .base import Pillar
 from .security import _in_plain_string
 
 # v7.8.1: a product noun after "an AI" (an AI chatbot, an AI request) means the text is about a product
-CHAT_LEAK = re.compile(r"(?i)(as\s+an\s+ai\b(?!\s+(?:chatbot|agent|bot|crawler|tool|product|feature|request|provider)s?\b)|as\s+a\s+language\s+model|here('s| is) the (updated|corrected|full|complete|"
+CHAT_LEAK = re.compile(r"(?i)(as\s+an\s+ai\b(?!\s+(?:chatbot|assistant|agent|bot|crawler|tool|product|feature|request|provider)s?\b)|as\s+a\s+language\s+model|here('s| is) the (updated|corrected|full|complete|"
                        r"revised) (code|version|implementation)|i hope this helps|certainly!|let me know if you"
                        r"|feel free to (adjust|modify)|^\s*```)")
 # people write these too, to whoever maintains the code after them: ask, don't block
 PEOPLE_SAY = re.compile(r"(?i)^(?:feel\s+free\s+to|let\s+me\s+know\s+if\s+you)")
-STUB = re.compile(r"(?i)raise\s+NotImplementedError|throw\s+new\s+Error\(\s*['\"]not implemented|"
-                  r"\b(your|insert|add)\s+(code|logic|implementation)\s+here\b|\bimplement (this|me)\b|"
+# v7.10: "must implement #scope" and "Implement this method to ..." speak to whoever writes the subclass
+STUB = re.compile(r"(?i)raise\s+NotImplementedError(?!\s*[(,]\s*[frbu]?['\"][^'\"]*(?:must|should|need|subclass|overrid|abstract|does\s?n.t\s+support|not\s+supported))|throw\s+new\s+Error\(\s*['\"]not implemented|"
+                  r"\b(your|insert|add)\s+(code|logic|implementation)\s+here\b|\bimplement (?:this|me)\b(?:[.!:]*['\"`]\s*\)|[ \t.!:]*$|[ \t.!:]*(?:\*/|-->)|\s*(?:later|here)\b|!)|"
                   r"^\s*pass\s*#\s*(todo|implement)|lorem ipsum|"
                   r"\b(dummy|fake|mock)\s+(implementation|data|response)\b")
 # "placeholder" on its own is mostly an input's hint text or a template slot: on 10,377 public PRs it made 1,099 of
@@ -33,8 +34,8 @@ STUB_NOTE = re.compile(r"(?i)(?://|#|/\*|^\s*\*|<!--|--)\s*(?:"
                        r"(?:\w+\s+){0,2}placeholder\b|"
                        r".*\bplaceholder\s+(?:implementation|logic|until|for\s+now|for\b.*\bimplementation)\b)|"
                        r"\breturn\s+['\"]placeholder['\"]")
-PLACEHOLDER_CFG = re.compile(r"(?i)(your[-_]?(api[-_]?)?(key|token|secret|password)[-_]?here|YOUR_[A-Z_]*KEY|"
-                             r"<your[-_ ]\w+>|changeme|replace[-_ ]me|xxx+[-_]?key)")
+PLACEHOLDER_CFG = re.compile(r"(?i)(your[-_]?(api[-_]?)?(key|token|secret|password)[-_]?here|(?-i:YOUR_[A-Z_]*KEY)|['\"]your[-_](?:api[-_])?(?:key|token|secret|password)['\"]|"
+                             r"<your[-_ ]\w+>|(?<![A-Za-z])change[-_]?me(?![A-Za-z])|replace[-_ ]me|xxx+[-_]?key)")
 NARRATING = re.compile(r"(?i)^\s*(#|//)\s*(this (function|method|line|code)|we (now|then)|now we|"
                        r"(increment|decrement|initiali[sz]e|loop (through|over)|iterate (through|over)|"
                        r"return (the|a)|define (a|the)|create (a|the)|call (the|a)|import (the|necessary)|"
@@ -163,7 +164,11 @@ class AIHygienePillar(Pillar):
                 # v7.5: a markdown fence inside a YAML/JSON value (cloudposse's README.yaml, issue templates) is
                 # documentation, not a pasted chat; in code files it still is
                 fence_only = leak is not None and leak.group(0).strip() == "```"
-                if fence_only and (not ctx.is_code(f.path) or l.number in quoted):
+                # v7.10: an indented fence where strings span lines is an example in a docstring that opens above the hunk
+                # (Julia writes docstrings at column 0)
+                in_text = lang in TRIPLE_QUOTE_LANGS | {"rust"} and l.number not in ends and \
+                    (lang == "julia" or re.match(r"\s{2,}|\t", t))
+                if fence_only and (not ctx.is_code(f.path) or l.number in quoted or in_text):
                     leak = None
                 if leak and fence_only and lang not in NO_FENCE_IN_STRINGS and l.number not in ends:
                     # v7.6: it may be content of a string that opens outside the diff: ask, don't block

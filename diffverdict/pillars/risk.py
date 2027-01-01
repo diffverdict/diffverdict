@@ -12,10 +12,14 @@ from .. import langs, path_rules
 from ..models import PillarResult, PullRequest, Severity
 from .base import Pillar
 
-DESTRUCTIVE_SQL = re.compile(r"(?i)\b(drop\s+(table|column|index|database)|truncate\s+table?|"
-                             r"alter\s+table\s+\w+\s+drop|remove_column|drop_table|op\.drop_)")
+DESTRUCTIVE_SQL = re.compile(r"(?i)\b(drop\s+(table|column|database)|truncate\s+table?|"
+                             r"alter\s+table\s+\S+\s+drop\s+(?!(?:index|constraint|foreign|check|default)\b)|remove_column|drop_table|op\.drop_(table|column))")
 
 
+# v7.10: TypeScript and Knex spell it `export async function down(`, `async down(queryRunner`, `exports.down = `
+_FN = r"\s*(?:(?:export|public|private|protected|static|async|override|final)\s+)*(?:def\s+(?:self\.)?|function\s+|fun\s+|func\s+|exports\.)?"
+DOWN = re.compile(r"(?!.*;\s*$)" + _FN + r"(?:downgrade|down|rollback|safeDown)\b\s*(?:\(|$|[=:](?!\s*(?i:true|false|none|null|bool\w*|\d|['\"])))")
+UP = re.compile(_FN + r"(?:up|upgrade|change|safeUp)\b\s*(?:\(|=|$|:)|\s*(?:def|(?:export\s+)?(?:async\s+)?function|public\s+function)\s+\w+")
 # substrings on purpose: `pytest`, `jest`, `eslint`, `npm run typecheck` are all check steps
 CI_CHECK = re.compile(r"(?i)test|lint|check|scan|audit|verify|codeql|diffverdict|semgrep|coverage|security|"
                       r"sast|trivy|gitleaks|jest|vitest|clippy|vet\b")
@@ -37,12 +41,32 @@ CONTROL = re.compile(
     r"|@PreAuthorize|@Secured|@RolesAllowed|\bGate::|->authorize\(|\bcan\?|\.can\(|\bcheck_?(access|owner|perm)"
     r"|\bensure_?(owner|access|admin)|\b(tenant|org(anization)?|owner|user)_?id\s*(==|!=|===|!==)"
     r"|\bfilepath\.(Clean|Rel)\b|\bpath\.(normalize|resolve)\(|\brealpath\(|\bos\.path\.(abspath|realpath|commonpath)"
-    r"|\bsafe_?join\b|\bsecure_filename\b|\.\.[/\\\\]|\bstarts_?with\(\s*\w*(root|base|dir|prefix)"
+    r"|\bsafe_?join\b|\bsecure_filename\b|['\"`]\.\.[/\\]{0,2}['\"`]|\bstarts_?with\(\s*\w*(root|base|dir|prefix)"
     r"|\bescape\w*\(|\bsanitiz|\bhtmlspecialchars|\bhtmlentities|\bDOMPurify|\bbleach\.|\bquote(_ident|_literal)?\("
-    r"|\bmax_?(size|length|len|bytes|depth|count|items|body)\b|\bMaxBytesReader|\b(too[ _](large|many|long|deep))"
-    r"|\bverify\w*\(|\bvalidat\w*\(|\bsignature\b|\bhmac\b|\bcompare_digest|\btimingSafeEqual|\bconstant_?time"
-    r"|\bcsrf|\bnonce\b|\bexpir(y|es|ed|ation)\b|\bdeny\b|\bforbidden\b|\bunauthori[sz]ed\b|\breject\w*\("
+    r"|\bmax_?(size|length|len|bytes|depth|count|items|body)\b|\bMaxBytesReader|(?<!clippy::)\b(too[ _](large|many|long|deep))"
+    r"|\bverify\w*\(|\bvalidat\w*\(|(?:verif|valid|check|compar)\w*\W.{0,40}\bsignature\b|\bsignature\b.{0,40}(?:verif|valid|mismatch)|\bsignature\w*\s*(?:[!=]==?|is\s+not\b)|[!=]==?\s*[\w.]{0,40}signature\b"
+    r"|\b(?:contains|includes|index_?of|index|has_?prefix|starts_?with|match|test|find)\w*\([^)]{0,80}?['\"`/][^'\"`]{0,40}\.\.[^'\"`]{0,40}['\"`/]|['\"][^'\"]{0,40}\.\.[^'\"]{0,40}['\"]\s+in\b"
+    r"|\bhmac\b|\bcompare_digest|\btimingSafeEqual|\bconstant_?time"
+    r"|\bcsrf|\bnonce\b|\bexpir(y|es|ed|ation)\b|\bdeny\b|\bforbidden\b|\bunauthori[sz]ed\b|\breject\w*\((?!\s*(?:e|ex|err|error|reason|\w*(?:Err|Error|Reason))\b)"
     r"|\[\s*['\"]--['\"]|,\s*['\"]--['\"]\s*,)")
+
+
+# v7.10: bringing a name into the file checks nothing: `import { x } from '../emoji/html'`, `use crate::auth::Session;`
+IMPORTS = re.compile(r"^\s*(?:import\b(?!\s*\()|from\s+\S+\s+import\b|(?:pub\s+)?use\s+[\w\\]|using\s+\w[\w.= ]*;|#\s*include\b|"
+                     r"export\s+(?:\*|\{[^}]*\}|type\s+\{[^}]*\})\s+from\b|\}?\s*from\s+['\"]|(?:const|let|var)\s.*=\s*require\(|require_relative\b|"
+                     r"package\s|namespace\s)")
+
+# v7.10: a path built from the file's own place (`path.resolve(__dirname, '../public')`) keeps nobody out
+FIXED_PATH = re.compile(r"""\bpath\.(?:resolve|normalize)\(\s*(?:(?:__dirname|__filename|dirname|import\.meta\.\w+|process\.cwd\(\)|"""
+                        r"""'[^']*'|"[^"]*")\s*(?:,\s*|(?=\))))+\)""")
+
+
+LOGS = re.compile(r"^\s*(?:console\.\w+|print(?:ln|f)?!?|(?:self\.|this\.)?_?log(?:ger|ging)?\.\w+|Log\.\w+|fmt\.Print\w*|puts|dbg!)\s*\(.*\)\s*;?\s*$", re.I)
+
+
+def _is_control(code: str) -> bool:
+    """Whether a line, without its comments, checks or limits something."""
+    return IMPORTS.search(code) is None and CONTROL.search(FIXED_PATH.sub("", code)) is not None
 
 
 # v7.5: a line that only pins a version (`version = "~> 6.0"`, `required_version`, `?ref=v1.2.3`, a
@@ -116,15 +140,38 @@ def _count_to_for_each(hunks: list[str]) -> list[str | None]:
     return found
 
 
-def _code_changed(f, moved: set[str]) -> bool:
-    """Does the file change code, not just comments, docblocks, whitespace or moved lines?"""
+def _code_changed(f, moved: set[str], kept: set[str] = frozenset()) -> bool:
+    """Does the file change code, not just comments, docblocks, whitespace or moved lines?
+
+    `moved` is what the PR removes and `kept` what it adds: up to v7.10 removed lines were looked up among the removed
+    ones, so a PR that only deleted an access check changed nothing."""
     if not ctx.is_code(f.path) and ctx.language(f.path) not in {"yaml", "json", "toml", "xml", "terraform"}:
         return True     # unknown formats: assume it matters
     added = [t for t, l in zip(ctx.changed_code(f), f.added)
              if t.strip() and not ctx.is_moved(l.text, moved)]
     removed = [t for t, l in zip(ctx.changed_code(f, "-"), f.removed)
-               if t.strip() and not ctx.is_moved(l.text, moved)]
+               if t.strip() and not ctx.is_moved(l.text, kept)]
+    if not added and all(LOGS.search(t) or IMPORTS.search(t) or not re.search(r"\w", t) for t in removed):
+        return False            # only logging and unused imports are gone
+    if added and removed and all(IMPORTS.search(t) for t in added + removed):
+        return _imported(added) != _imported(removed)       # the same names from another folder or package
     return bool(added or removed)
+
+
+def _imported(lines: list[str]) -> list[str]:
+    """The names that import lines bring in and where from. Within the project only the last part of a path counts:
+    `./session` and `../auth/session` are the same, `jsonwebtoken` and `./stubs/jsonwebtoken` are not."""
+    names: list[str] = []
+    for t in lines:
+        source = re.search(r"(?:\bfrom\s+|\brequire\(\s*)['\"]?([^'\";\s)]+)", t)
+        if not source:
+            names.append(t.strip())     # Java, C#, PHP, Rust: the whole path is the name
+            continue
+        where = re.sub(r"\.(?:[cm]?[jt]sx?|vue|svelte|astro|json|dart)$", "", source.group(1))
+        names.append("./" + re.split(r"[/.]", where.rstrip("/."))[-1] if re.match(r"[.~]|@/", where) else where)
+        m = re.match(r"\s*import\s+(?:type\s+)?(.+?)\s+from\s|\s*from\s+\S+\s+import\s+(.+)|.*?(\w+)\W*$", t)
+        names += re.findall(r"\w+", next((g for g in m.groups() if g), "")) if m else [t]
+    return sorted(names)
 
 
 class RiskPillar(Pillar):
@@ -175,9 +222,10 @@ class RiskPillar(Pillar):
         # v7: only a change to sensitive *code* needs a security reviewer: not its tests, docs, or
         # comment/docblock-only edits (94 REVIEWs at lift 0.57 in the git backtest, mostly those)
         areas: dict[str, str] = {}
+        kept = ctx.added_lines(files)
         for f in files:
-            a = ctx.sensitive_area(f.path)
-            if not a or a in areas or ctx.is_test(f.path) or ctx.is_docs(f.path) or not _code_changed(f, moved):
+            a = ctx.touches_sensitive_area(f)
+            if not a or a in areas or ctx.is_test(f.path) or ctx.is_docs(f.path) or not _code_changed(f, moved, kept):
                 continue
             if ctx.is_infra(f.path) and (ctx.is_example(f.path) or _version_only(f)):
                 continue    # v7.5: a sample configuration, or a version bump inside a sensitive-sounding module
@@ -200,9 +248,9 @@ class RiskPillar(Pillar):
                 in_down = False
                 for ln in f.added:
                     # v3: a drop inside downgrade()/down() is the expected rollback, not data loss on deploy
-                    if re.match(r"\s*(def|function|public function)\s+(downgrade|down|rollback)\b", ln.text):
+                    if ctx.is_code(f.path) and DOWN.match(ln.text):      # not the `rollback:` of a changelog in YAML
                         in_down = True
-                    elif re.match(r"\s*(def|function|public function)\s+\w+", ln.text):
+                    elif UP.match(ln.text):
                         in_down = False
                     if not in_down and DESTRUCTIVE_SQL.search(ln.text):
                         F.append(self.finding("RISK-DESTRUCTIVE-MIGRATION", Severity.HIGH,
@@ -333,11 +381,11 @@ class RiskPillar(Pillar):
         for f in prod:
             masked = ctx.changed_code(f, "-")
             for l, m in zip(f.removed, masked):
-                if CONTROL.search(m) and norm(l.text) not in added:
+                if _is_control(m) and norm(l.text) not in added:
                     removed += 1
                     first = first or (f, l)
         added_ctrl = sum(1 for f in prod for t in ctx.changed_code(f)
-                         if CONTROL.search(t))
+                         if _is_control(t))
         net = removed - added_ctrl
         if net < 1 or first is None:
             return []

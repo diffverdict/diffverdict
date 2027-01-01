@@ -54,7 +54,7 @@ def config_id(config: dict[str, Any]) -> str:
 def _signals(diff: str, report: ReviewReport, config: str) -> dict[str, Any]:
     """Counts whose movement explains a score that rose without a fix."""
     from .pillars.quality import CS_SUPPRESS, SUPPRESS
-    from .pillars.testing import TEST_DEF, _skips
+    from .pillars.testing import _is_test_def, _skips
     tests = skips = silenced = 0
     for f in parse_diff(diff):
         if not ctx.is_code(f.path):
@@ -63,7 +63,7 @@ def _signals(diff: str, report: ReviewReport, config: str) -> dict[str, Any]:
         for lines, sign in ((f.added, 1), (f.removed, -1)):
             for l in lines:
                 if ctx.is_test(f.path):
-                    tests += sign * bool(TEST_DEF.search(l.text))
+                    tests += sign * _is_test_def(l.text, ctx.language(f.path))
                     skips += sign * _skips(l.text, f.path)
                 silenced += sign * bool(SUPPRESS.search(l.text) or csharp and CS_SUPPRESS.search(l.text))
     return {"tests": tests, "skips": skips, "silenced": silenced, "config": config,
